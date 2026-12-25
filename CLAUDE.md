@@ -21,8 +21,8 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 | Fase | Contenuto | Stato | Note |
 |---|---|---|---|
 | 0 | Simulatore originale | visto nel simulatore | 8 schermate in `docs/ui/original/` |
-| 0 | Firmware originale | in corso | vedi "Ripresa" |
-| 0 | Backup 16 MB e `docs/restore.md` | da fare | serve il dispositivo |
+| 0 | Firmware originale | compilato | 2476912 byte, `dependencies.lock` invariato |
+| 0 | Backup 16 MB e `docs/restore.md` | in corso | procedura e script pronti; serve il dispositivo |
 | 0 | Flash V0.2 e controllo guidato | da fare | serve l'ok dell'utente |
 | 1 | Cartelle nel launcher + Dice | da fare | |
 | 2 | Partizioni 16 MB + OTA firmato con rollback | da fare | tabella validata con `gen_esp32part.py`; cancella storage |
@@ -37,9 +37,11 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 
 Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa blocca, prossimo passo.
 
-- La build del firmware richiede `dl.espressif.com` (vincoli Python di ESP-IDF), `components.espressif.com` e
-  `components-file.espressif.com` (componenti di `dependencies.lock`). Se la rete li rifiuta, vanno abilitati
-  nell'ambiente cloud.
+- **Prossimo passo:** l'utente esegue `tools/backup_flash.py` e comunica l'esito (byte, SHA-256, partizioni, eventuali
+  `WARNING`); si riporta lo SHA-256 in `docs/restore.md`; poi si chiede l'ok per il flash della V0.2.
+- La build del firmware richiede `dl.espressif.com`, `components.espressif.com` e `components-file.espressif.com`,
+  già abilitati nell'ambiente cloud Default.
+- I container cloud sono temporanei: branch `capitano` locale, pubblicato su `origin/claude/brave-heisenberg-bwcvo2`.
 - Il dispositivo non è raggiungibile dal container cloud: backup, flash e prove si fanno dal computer dell'utente.
 
 ## Come lavorare
@@ -152,6 +154,10 @@ cmake -S simu -B simu/build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build
 # Screenshot senza schermo
 python3 -m venv .venv && .venv/bin/pip install -r main/assets/requirements.txt pyzmq mss
 xvfb-run -a -s "-screen 0 800x600x24" .venv/bin/python tools/simu_shot.py docs/ui/NOME shot:launcher ok wait:1.5 shot:app
+
+# ESP-IDF, se manca
+git clone -b v5.5.5 --depth 1 --recurse-submodules --shallow-submodules https://github.com/espressif/esp-idf.git ~/esp/esp-idf
+~/esp/esp-idf/install.sh esp32s3 && . ~/esp/esp-idf/export.sh
 
 # Firmware (ESP-IDF v5.5.5 attivo)
 python3 ./fetch_repos.py && idf.py build
