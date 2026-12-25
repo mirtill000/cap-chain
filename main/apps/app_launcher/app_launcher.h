@@ -5,10 +5,13 @@
  */
 #pragma once
 
+#include "folders.h"
 #include "view/view.h"
 #include <apps/common/screensaver/controller.h>
 #include <memory>
 #include <mooncake_templates.h>
+#include <optional>
+#include <vector>
 
 class AppLauncher : public mooncake::templates::AppLauncherBase {
 public:
@@ -19,12 +22,23 @@ public:
     void onLauncherDestroy() override;
 
 private:
-    void _create_view();
+    void _create_view(std::optional<std::uint32_t> transitionColor = std::nullopt);
+    void _handle_click(int appId);
+    void _update_folder();
+    std::vector<mooncake::AppProps_t> _items();
 
     std::unique_ptr<view::LauncherView> _view;
     input::KeyManager _key_manager;
     screensaver::Controller _screensaver;
     std::uint32_t _last_input_poll = 0;
+
+    // Folders are carousels inside the launcher, so a closed app returns to the
+    // folder it was opened from. Switching waits until the view has finished updating.
+    std::optional<launcher::Folder> _folder;
+    std::optional<launcher::Folder> _folder_to_open;
+    bool _folder_to_leave = false;
+    int _root_index       = -1;
+    int _folder_index     = 0;
 
 #ifdef ESP_PLATFORM
     // Boot transition: the HAL shows a splash with the backlight off, then the

@@ -8,6 +8,7 @@
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
+#include <apps/common/toast/toast.h>
 #include <assets/assets.h>
 #include <cmath>
 #include <hal/hal.h>
@@ -79,8 +80,6 @@ constexpr float MotionHeightCompression          = 24.0F;
 constexpr float MotionColorFade                  = 0.58F;
 
 const lgfx::LVGLFont NameFont{&font_noto_sans_semibold_20};
-
-int last_selected_index = -1;
 
 int roundToInt(float value)
 {
@@ -198,7 +197,8 @@ LauncherView::~LauncherView()
     destroy();
 }
 
-void LauncherView::init(std::vector<mooncake::AppProps_t> appProps)
+void LauncherView::init(std::vector<mooncake::AppProps_t> appProps, int restoreIndex,
+                        std::optional<std::uint32_t> transitionColor)
 {
     destroy();
     _app_props = std::move(appProps);
@@ -232,9 +232,9 @@ void LauncherView::init(std::vector<mooncake::AppProps_t> appProps)
     _panel_y.move(PanelVisibleY);
     _panel_phase = PanelPhase::Showing;
 
-    if (last_selected_index >= 0) {
+    if (restoreIndex >= 0) {
         _is_restoring               = true;
-        _data.selected_option_index = std::clamp(last_selected_index, 0, static_cast<int>(_app_props.size()) - 1);
+        _data.selected_option_index = std::clamp(restoreIndex, 0, static_cast<int>(_app_props.size()) - 1);
         _panel_selected_index       = _data.selected_option_index;
 
         const auto& selected = getSelectedKeyframe();
@@ -243,7 +243,7 @@ void LauncherView::init(std::vector<mooncake::AppProps_t> appProps)
         getSelectorPostion().teleport(camera_x, 0.0F);
         getSelectorShape().teleport(ScreenWidth, ScreenHeight);
 
-        _selector_color.teleport(selectedThemeColor());
+        _selector_color.teleport(transitionColor.value_or(selectedThemeColor()));
         _selector_color.move(SelectorColor);
     } else {
         _is_restoring                = false;
@@ -372,6 +372,11 @@ void LauncherView::handleInput(input::KeyEvent event)
     switch (event) {
         case input::KeyEvent::Home:
             if (!isPressing()) {
+                if (onHome) {
+                    audio::play_ui_sfx(audio::UiSfx::Back);
+                    onHome();
+                    break;
+                }
                 if (getSelectedOptionIndex() != 0) {
                     audio::play_ui_sfx(audio::UiSfx::Navigate);
                 }
@@ -503,6 +508,9 @@ void LauncherView::onUpdate(std::uint32_t currentTime)
     if (_status_bar.update()) {
         _render_requested = true;
     }
+    if (getToastManager().update(currentTime)) {
+        _render_requested = true;
+    }
     _selector_color.update();
     updatePanel(currentTime);
 
@@ -607,7 +615,6 @@ void LauncherView::onOpenEnd()
 {
     _render_requested = true;
     onRender();
-    last_selected_index = getSelectedOptionIndex();
     if (onAppClicked) {
         onAppClicked(_app_props[getSelectedOptionIndex()].appID);
     }
@@ -663,6 +670,7 @@ void LauncherView::draw() const
     if (_render_state.selectorForeground) {
         draw_selector();
     }
+    getToastManager().draw(canvas, BackgroundColor);
 }
 
 }  // namespace view

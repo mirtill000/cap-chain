@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <functional>
 #include <mooncake.h>
+#include <optional>
 #include <smooth_ui_toolkit.hpp>
 #include <uitk/short_namespace.hpp>
 #include <vector>
@@ -21,8 +22,13 @@ public:
     ~LauncherView() override;
 
     std::function<void(int appId)> onAppClicked;
+    // When set, Home leaves this carousel instead of returning to its first item.
+    std::function<void()> onHome;
 
-    void init(std::vector<mooncake::AppProps_t> appProps);
+    // A nonnegative restoreIndex plays the return animation from that item. The
+    // animation starts from transitionColor, or from the item's own theme color.
+    void init(std::vector<mooncake::AppProps_t> appProps, int restoreIndex = -1,
+              std::optional<std::uint32_t> transitionColor = std::nullopt);
     void destroy();
     void handleInput(input::KeyEvent event);
     void redraw();

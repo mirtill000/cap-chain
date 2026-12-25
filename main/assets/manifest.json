@@ -54,6 +54,34 @@
             "height": 100
         },
         {
+            "source": "images/folders/daily.svg",
+            "symbol": "image_folder_daily",
+            "format": "GFX_RGB565_SWAPPED",
+            "width": 100,
+            "height": 100
+        },
+        {
+            "source": "images/folders/lab.svg",
+            "symbol": "image_folder_lab",
+            "format": "GFX_RGB565_SWAPPED",
+            "width": 100,
+            "height": 100
+        },
+        {
+            "source": "images/folders/tools.svg",
+            "symbol": "image_folder_tools",
+            "format": "GFX_RGB565_SWAPPED",
+            "width": 100,
+            "height": 100
+        },
+        {
+            "source": "images/folders/games.svg",
+            "symbol": "image_folder_games",
+            "format": "GFX_RGB565_SWAPPED",
+            "width": 100,
+            "height": 100
+        },
+        {
             "source": "images/status/no_sound.svg",
             "symbol": "image_status_no_sound",
             "format": "LVGL_A8",

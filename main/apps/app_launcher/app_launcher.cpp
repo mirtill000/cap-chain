@@ -9,8 +9,10 @@
 #include <cmath>
 #endif
 #include <apps/common/audio/audio.h>
+#include <apps/common/toast/toast.h>
 #include <hal/hal.h>
 #include <mooncake_log.h>
+#include <algorithm>
 
 void AppLauncher::onLauncherCreate()
 {
@@ -43,14 +45,63 @@ void AppLauncher::onLauncherOpen()
 #endif
 }
 
-void AppLauncher::_create_view()
+std::vector<mooncake::AppProps_t> AppLauncher::_items()
 {
+    auto items = getAppProps();
+    items.erase(std::remove_if(items.begin(), items.end(),
+                               [this](const auto& item) { return launcher::folderOf(item.appID) != _folder; }),
+                items.end());
+    if (!_folder) {
+        const auto folders = launcher::folderItems();
+        items.insert(items.end(), folders.begin(), folders.end());
+    }
+    return items;
+}
+
+void AppLauncher::_create_view(std::optional<std::uint32_t> transitionColor)
+{
+    _view.reset();
+    view::getToastManager().clear();
     _view = std::make_unique<view::LauncherView>();
-    _view->init(getAppProps());
-    _view->onAppClicked = [this](int appId) {
+    _view->init(_items(), _folder ? _folder_index : _root_index, transitionColor);
+    _view->onAppClicked = [this](int appId) { _handle_click(appId); };
+    if (_folder) {
+        _view->onHome = [this]() { _folder_to_leave = true; };
+    }
+}
+
+void AppLauncher::_handle_click(int appId)
+{
+    (_folder ? _folder_index : _root_index) = _view->getSelectedOptionIndex();
+    _folder_to_open                         = launcher::folderFromItemId(appId);
+    if (!_folder_to_open) {
         mclog::tagInfo(getAppInfo().name, "open app id: {}", appId);
         openApp(appId);
-    };
+    }
+}
+
+void AppLauncher::_update_folder()
+{
+    if (_folder_to_open) {
+        const auto folder = *_folder_to_open;
+        _folder_to_open.reset();
+        _folder           = folder;
+        _folder_index     = 0;
+        const bool filled = !_items().empty();
+        if (!filled) {
+            _folder.reset();
+        }
+        _create_view(launcher::folderColor(folder));
+        if (!filled) {
+            audio::play_ui_sfx(audio::UiSfx::Boundary);
+            view::pop_a_toast("No apps yet");
+        }
+    } else if (_folder_to_leave) {
+        const auto color = launcher::folderColor(*_folder);
+        _folder.reset();
+        _create_view(color);
+    }
+    _folder_to_leave = false;
 }
 
 void AppLauncher::onLauncherRunning()
@@ -106,6 +157,7 @@ void AppLauncher::onLauncherRunning()
         _view->handleInput(event);
     }
     _view->update(now);
+    _update_folder();
 }
 
 void AppLauncher::onLauncherClose()
@@ -114,6 +166,7 @@ void AppLauncher::onLauncherClose()
 
     _screensaver.reset(GetHAL().millis());
     _view.reset();
+    view::getToastManager().clear();
 }
 
 void AppLauncher::onLauncherDestroy()
