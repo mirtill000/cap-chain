@@ -41,7 +41,7 @@ Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa bloc
   `WARNING`); si riporta lo SHA-256 in `docs/restore.md`; poi si chiede l'ok per il flash della V0.2.
 - La build del firmware richiede `dl.espressif.com`, `components.espressif.com` e `components-file.espressif.com`,
   già abilitati nell'ambiente cloud Default.
-- I container cloud sono temporanei: branch `capitano` locale, pubblicato su `origin/claude/brave-heisenberg-bwcvo2`.
+- I container cloud sono temporanei: pubblicare sempre il lavoro su `origin/capitano` (autorizzato dall'utente).
 - Il dispositivo non è raggiungibile dal container cloud: backup, flash e prove si fanno dal computer dell'utente.
 
 ## Come lavorare
