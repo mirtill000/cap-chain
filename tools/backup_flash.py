@@ -71,7 +71,7 @@ def main() -> int:
         return 0 if check(args.check) else 1
 
     output = args.output.resolve()
-    if output == ROOT or ROOT in output.parents:
+    if (ROOT / ".git").exists() and (output == ROOT or ROOT in output.parents):
         parser.error("choose a folder outside the repository: the backup holds Wi-Fi passwords")
     output.mkdir(parents=True, exist_ok=True)
     path = output / f"chain-captain-{datetime.now():%Y%m%d-%H%M%S}.bin"
