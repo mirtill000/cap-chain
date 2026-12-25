@@ -1,0 +1,163 @@
+# Capitano
+
+Estensione del firmware originale del M5Stack Chain Captain (C160), con la stessa grafica.
+Questo file contiene regole, funzioni, fasi e avanzamento: **se una sessione si interrompe, si riparte da qui**.
+Con l'utente si parla in italiano; testi dell'interfaccia, codice e commenti sono in inglese come nell'originale.
+
+## Base
+
+- Upstream: <https://github.com/m5stack/M5Chain-Captain-UserDemo> (MIT, V0.2, commit `50260e6`), remote `upstream`.
+- Branch di lavoro locale: `capitano`.
+- Stack: ESP-IDF v5.5.5, C++, LVGL 9.5.0, M5GFX 0.2.28, Mooncake 2.3.3, smooth_ui_toolkit 2.14.0 (versioni in `repos.json`).
+- Hardware: ESP32-S3, 16 MB flash, 8 MB PSRAM, LCD 240x240 senza touch, 3 tasti più tasto rosso, IMU, RTC,
+  IR TX/RX, microfono, speaker, 800 mAh.
+- Da leggere prima di scrivere codice: `README.md`, `simu/README.md`, `main/assets/README.md`, `main/main.cpp`,
+  `main/hal/hal.h` e le app esistenti.
+
+## Avanzamento
+
+Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul dispositivo`. Non confonderli mai.
+
+| Fase | Contenuto | Stato | Note |
+|---|---|---|---|
+| 0 | Simulatore originale | visto nel simulatore | 8 schermate in `docs/ui/original/` |
+| 0 | Firmware originale | in corso | vedi "Ripresa" |
+| 0 | Backup 16 MB e `docs/restore.md` | da fare | serve il dispositivo |
+| 0 | Flash V0.2 e controllo guidato | da fare | serve l'ok dell'utente |
+| 1 | Cartelle nel launcher + Dice | da fare | |
+| 2 | Partizioni 16 MB + OTA firmato con rollback | da fare | tabella validata con `gen_esp32part.py`; cancella storage |
+| 3 | IR Copy esteso e macro | da fare | |
+| 4 | Wi-Fi Scan, BLE Scan | da fare | |
+| 5 | Motore giochi, Snake, Marble Maze, Reflex | da fare | |
+| 6 | Weather, QR | da fare | |
+| 7 | Funzioni B | da fare | |
+| 8 | Funzioni C | da fare | |
+
+### Ripresa
+
+Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa blocca, prossimo passo.
+
+- La build del firmware richiede `dl.espressif.com` (vincoli Python di ESP-IDF), `components.espressif.com` e
+  `components-file.espressif.com` (componenti di `dependencies.lock`). Se la rete li rifiuta, vanno abilitati
+  nell'ambiente cloud.
+- Il dispositivo non è raggiungibile dal container cloud: backup, flash e prove si fanno dal computer dell'utente.
+
+## Come lavorare
+
+- In autonomia, una fase alla volta, con un commit per ogni app.
+- Fermarsi e chiedere l'ok **solo**: prima di ogni flash, prima di cancellare dati sul dispositivo, per le prove
+  fisiche, o se una scelta è irreversibile.
+- Provare tutto prima nel simulatore, guardare gli screenshot e salvarli in `docs/ui/`. Il simulatore non prova
+  radio, IR, memoria o consumi: distinguere sempre "compilato", "visto nel simulatore", "provato sul dispositivo".
+- Non inventare API, pin o versioni: verificare nei sorgenti scaricati.
+- Modifiche piccole e isolate, per poter integrare gli aggiornamenti upstream.
+- Fine fase: firmware e simulatore compilano, app originali invariate; dimensione del firmware e heap minimo
+  annotati in `docs/size.md`.
+
+## Grafica
+
+- Le schermate esistenti restano identiche. Le nuove devono sembrare dello stesso autore: sfondo pastello per ogni
+  app, testo scuro della stessa tinta, forme grandi e arrotondate, Noto Sans, poche parole, animazioni a molla.
+- Launcher: sfondo `#CBDEEE`, selettore `#899BB9`, barra nome `#6C7FA2`, tessere `#F4F4F5`, icone 100x100 piatte a
+  contorno spesso e 2-4 colori pastello.
+- Riusare `status_bar`, `toast`, `key_manager`, `screensaver`, suoni e menu di Settings (`main/apps/common/`,
+  `main/apps/app_settings/view/menu/`).
+- PREV/NEXT scorrono, OK conferma, pressione breve del tasto rosso = Home. Nient'altro sul tasto rosso.
+- Le 6 app originali restano nel launcher; si aggiungono 4 cartelle, Daily, Lab, Tools, Games, che aprono lo stesso
+  carosello con le proprie app.
+
+## Funzioni
+
+A = prima versione, B = dopo, C = se resta spazio.
+
+| Gruppo | Pr. | Funzione |
+|---|---|---|
+| Estensioni | A | IR Copy: più slot, nomi, raccolte per apparecchio, macro. I segnali già salvati restano leggibili |
+| Estensioni | B | IR Copy: importa/esporta file `.ir` di Flipper Zero, parsed e raw |
+| Estensioni | B | Recorder: registrazioni più lunghe in ADPCM, invio a endpoint locale |
+| Daily | A | Weather (Open-Meteo), QR (Wi-Fi ospiti, contatto, link) |
+| Daily | B | Home (MQTT / Home Assistant, pulsanti da JSON), Remote (BLE HID) |
+| Lab | A | Wi-Fi Scan, BLE Scan |
+| Lab | B | Wi-Fi Channels, Wi-Fi Signal, Wi-Fi Guard (conta deauth, segnala SSID noti con BSSID nuovi), BLE Finder, BLE Trackers, LAN Devices (ARP, mDNS) |
+| Lab | C | LAN Ports, IR Analyzer |
+| Tools | B | Wake-on-LAN, Ping, Password (`esp_random` con radio attiva, mai salvata) |
+| Tools | C | Noise (livello relativo), I2C Scan (porta Grove) |
+| Games | A | Snake, Marble Maze a inclinazione, Reflex, Dice |
+| Games | B | Bricks, Sequence, 2048 a inclinazione |
+| Games | C | Pet |
+
+Games: motore comune, record in NVS, nomi e grafica originali.
+
+### Non implementare
+
+- Codici 2FA.
+- Funzioni senza hardware: sub-GHz, NFC, RFID, iButton, Wi-Fi 5 GHz, Bluetooth Classic. Niente voci di menu finte.
+- Deauth, access point falsi, portali per credenziali, spam BLE, cattura di handshake o traffico altrui, jamming,
+  payload HID.
+
+## Vincoli tecnici
+
+- Ogni nuova funzione HAL va sia in `main/hal/` sia in `simu/hal/`. Ogni app va registrata sia in `main/main.cpp` sia
+  in `simu/main.cpp`.
+- In `onClose()` rilasciare radio, IR, audio e memoria. Nessuna attesa bloccante in `onRunning()`: rete e file in task
+  separati, risultati via coda.
+- I file in `main/assets/res_c/` sono generati: modificare `manifest.json` e rigenerare.
+- Wi-Fi scan e BLE mai insieme. Attivare NimBLE solo dopo aver misurato l'heap interno, inizializzarlo all'apertura
+  delle app BLE e liberarlo alla chiusura.
+- Il ricevitore IR è demodulato a 38 kHz: la portante originale non si può misurare. Dopo un invio scartare l'eco.
+  Microfono e speaker mai insieme.
+- Partizioni (l'originale usa 8 MB su 16; aggiornare anche la dimensione flash in `sdkconfig.defaults`):
+
+  | Nome | Offset | Dimensione |
+  |---|---|---|
+  | nvs | 0x9000 | 0x6000 |
+  | phy_init | 0xF000 | 0x1000 |
+  | otadata | 0x10000 | 0x2000 |
+  | ota_0 | 0x20000 | 0x500000 |
+  | ota_1 | 0x520000 | 0x500000 |
+  | storage | 0xA20000 | 0x5E0000 |
+
+  **Spostare storage cancella segnali IR e registrazioni: avvisare prima l'utente.** `hal_fs.cpp` monta con
+  `format_if_mount_failed = true`, quindi la nuova partizione viene formattata al primo avvio senza chiedere.
+
+## Sicurezza
+
+- Non scrivere mai eFuse; non attivare secure boot o flash encryption.
+- Lab passivo. LAN Devices, LAN Ports e Ping solo sulla sottorete collegata e con conferma al primo uso su ogni rete.
+- Wi-Fi Guard legge solo intestazioni di frame di gestione e non salva pacchetti.
+- Nessun segreto nel repository o nei log. EzData resta spento di default.
+- Verificare la firma degli OTA nell'applicazione; la chiave privata resta fuori dal repository.
+- Mantenere le licenze. Non aggiungere al repository gli sprite del gatto, che hanno una licenza separata.
+
+## Fasi
+
+0. Simulatore e firmware originali compilati senza modifiche. Backup dei 16 MB: verificare 16777216 byte e SHA-256,
+   scrivere `docs/restore.md`. Poi, con l'ok dell'utente, flash della V0.2 e controllo guidato di ogni app.
+1. Cartelle nel launcher, con Dice come app di prova.
+2. Partizioni da 16 MB e OTA firmato con ritorno alla versione precedente.
+3. IR Copy esteso e macro: deve comandare due apparecchi reali.
+4. Wi-Fi Scan e BLE Scan: 20 aperture alternate senza riavvii né perdita di heap.
+5. Motore giochi, Snake, Marble Maze, Reflex: 30 fps stabili.
+6. Weather e QR: senza rete, un messaggio chiaro.
+7. Funzioni B, una alla volta, con criterio di verifica scritto prima.
+8. Funzioni C, solo se il firmware resta sotto l'85% della partizione.
+
+## Comandi
+
+```bash
+# Simulatore (libsdl2-dev, cmake, ninja)
+(cd simu && python3 ./fetch_repos.py)
+cmake -S simu -B simu/build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build simu/build
+
+# Screenshot senza schermo
+python3 -m venv .venv && .venv/bin/pip install -r main/assets/requirements.txt pyzmq mss
+xvfb-run -a -s "-screen 0 800x600x24" .venv/bin/python tools/simu_shot.py docs/ui/NOME shot:launcher ok wait:1.5 shot:app
+
+# Firmware (ESP-IDF v5.5.5 attivo)
+python3 ./fetch_repos.py && idf.py build
+
+# Asset (lv_font_conv 1.5.3 nel PATH o in LV_FONT_CONV)
+.venv/bin/python main/assets/generate_assets.py [--check]
+```
+
+Il simulatore usa i tasti A/D per PREV/NEXT, E per OK, Q per il tasto rosso.

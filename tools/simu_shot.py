@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Drive the simulator headless and save 240x240 screenshots.
+
+Usage (from the repository root, with pyzmq, mss and pillow installed):
+    xvfb-run -a -s "-screen 0 800x600x24" .venv/bin/python tools/simu_shot.py OUT_DIR STEP...
+
+Steps: shot:NAME  wait:SECONDS  home  ok  prev  next  hold:BUTTON:SECONDS  imu:X:Y:Z (g)
+Buttons are pressed through the simulator's ZeroMQ debugger endpoint.
+The simulator does not exercise radio, IR, heap or power consumption.
+"""
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+import mss
+import zmq
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parent.parent
+BUTTONS = {"home": "power", "ok": "a", "prev": "b", "next": "c"}
+SIZE = 240
+
+
+class Simulator:
+    def __init__(self, storage: str) -> None:
+        self.dir = tempfile.TemporaryDirectory()
+        endpoint = f"ipc://{self.dir.name}/debugger"
+        env = dict(
+            os.environ,
+            CHAIN_CAPTAIN_DEBUGGER_ENDPOINT=endpoint,
+            CHAIN_CAPTAIN_SIMU_STORAGE_DIR=storage,
+            SDL_AUDIODRIVER="dummy",
+        )
+        self.log = open(Path(storage) / "simulator.log", "wb")
+        self.process = subprocess.Popen(
+            [ROOT / "simu/build/chain_captain_simulator"],
+            cwd=storage, env=env, stdout=self.log, stderr=subprocess.STDOUT,
+        )
+        self.context = zmq.Context()
+        self.socket = self.context.socket(zmq.REQ)
+        self.socket.setsockopt(zmq.LINGER, 0)
+        self.socket.setsockopt(zmq.RCVTIMEO, 5000)
+        self.socket.connect(endpoint)
+        self.send("ping")
+
+    def send(self, kind: str, data: dict | None = None) -> None:
+        message = {"version": 1, "id": "shot", "type": kind}
+        if data is not None:
+            message["data"] = data
+        self.socket.send_json(message)
+        reply = self.socket.recv_json()
+        if not reply.get("ok"):
+            raise RuntimeError(f"{kind}: {reply}")
+
+    def press(self, button: str, seconds: float = 0.12) -> None:
+        for pressed in (True, False):
+            self.send("button", {"button": BUTTONS[button], "pressed": pressed})
+            time.sleep(seconds if pressed else 0.12)
+
+    def alive(self) -> bool:
+        return self.process.poll() is None
+
+    def close(self) -> None:
+        self.process.terminate()
+        try:
+            self.process.wait(5)
+        except subprocess.TimeoutExpired:
+            self.process.kill()
+        self.log.close()
+
+
+def screenshot(path: Path) -> None:
+    with mss.MSS() as screen:
+        frame = screen.grab(screen.monitors[0])
+    image = Image.frombytes("RGB", frame.size, frame.rgb)
+    # Without a window manager SDL places the borderless window on a black root.
+    box = image.getbbox()
+    if box is None:
+        raise RuntimeError("the simulator window is not visible")
+    if (box[2] - box[0], box[3] - box[1]) != (SIZE, SIZE):
+        raise RuntimeError(f"unexpected window area {box}")
+    image.crop(box).save(path, optimize=True)
+
+
+def main() -> None:
+    output = Path(sys.argv[1])
+    output.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as storage:
+        simulator = Simulator(storage)
+        try:
+            time.sleep(1.5)
+            for step in sys.argv[2:]:
+                name, *args = step.split(":")
+                if name == "shot":
+                    screenshot(output / f"{args[0]}.png")
+                elif name == "wait":
+                    time.sleep(float(args[0]))
+                elif name == "hold":
+                    simulator.press(args[0], float(args[1]))
+                elif name == "imu":
+                    x, y, z = map(float, args)
+                    simulator.send("imu", {"accel_x": x, "accel_y": y, "accel_z": z,
+                                           "gyro_x": 0, "gyro_y": 0, "gyro_z": 0})
+                else:
+                    simulator.press(name)
+                if not simulator.alive():
+                    raise RuntimeError(f"the simulator exited after {step}")
+        finally:
+            simulator.close()
+
+
+if __name__ == "__main__":
+    main()
