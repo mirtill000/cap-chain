@@ -6,6 +6,7 @@
 #include "hal.h"
 
 #include "hal_internal.h"
+#include "storage_migration.h"
 
 #include <M5GFX.h>
 #include <apps/common/common.h>
@@ -21,6 +22,7 @@
 #include <freertos/task.h>
 #include <lgfx/v1/panel/Panel_LCD.hpp>
 #include <lvgl.h>
+#include <algorithm>
 #include <cassert>
 
 namespace {
@@ -558,6 +560,34 @@ bool Hal::setDisplayRotation(int rotation)
     }
     lvgl_port_unlock();
     return true;
+}
+
+void Hal::migrateOldStorage()
+{
+    bool shown = false;
+    hal::internal::migrateStorage(fileSystemPath().c_str(), [this, &shown](int percent) {
+        // The splash is drawn with the backlight off and must not be interrupted here.
+        if (!shown) {
+            shown = true;
+            setBackLightBrightness(_device_settings.backlightBrightness);
+        }
+        auto& canvas = gfxCanvas();
+        const lgfx::LVGLFont font{&font_noto_sans_semibold_14};
+        canvas.fillRect(0, 160, 240, 50, TFT_BLACK);
+        canvas.setTextDatum(lgfx::textdatum_t::middle_center);
+        canvas.setBaseColor(TFT_BLACK);
+        canvas.setTextColor(0xC8C5C5U);
+        canvas.setFont(&font);
+        canvas.drawString("Moving your data, keep it on", 120, 170);
+        canvas.fillSmoothRoundRect(40, 188, 160, 10, 5, 0x3A3A3AU);
+        canvas.fillSmoothRoundRect(40, 188, std::max(10, 160 * percent / 100), 10, 5, 0xC8C5C5U);
+        presentGfx();
+    });
+    if (shown) {
+        // Keep the configured brightness: the launcher fades up to it.
+        hal::internal::displayBlankBacklight();
+        showBootSplash();
+    }
 }
 
 void Hal::showBootSplash()

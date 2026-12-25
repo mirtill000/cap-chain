@@ -6,6 +6,7 @@
 #include "hal.h"
 
 #include "hal_internal.h"
+#include "storage_migration.h"
 
 #include <esp_err.h>
 #include <esp_random.h>
@@ -81,6 +82,9 @@ void Hal::init()
 
     _display_initialized = true;
     showBootSplash();
+    if (_file_system_ready && hal::internal::storageMigrationPending()) {
+        migrateOldStorage();
+    }
 
     ESP_ERROR_CHECK(hal::internal::audioInit());
 }
@@ -105,6 +109,7 @@ void Hal::feedTheDog()
     const auto now = millis();
     hal::internal::wifiUpdate(now);
     hal::internal::ezdataUpdate(now);
+    hal::internal::otaUpdate(now);
 #if CHAIN_CAPTAIN_DISPLAY_FPS_DEBUG
     updateDisplayFps();
 #endif

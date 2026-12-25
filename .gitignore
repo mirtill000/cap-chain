@@ -16,3 +16,7 @@ cat_screensaver_assets/
 # PlatformIO
 .pio/
 sdkconfig.capitano
+
+# Signed updates and keys
+*.ota
+*_private.pem

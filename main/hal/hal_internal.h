@@ -28,6 +28,7 @@ esp_err_t displayInit();
 esp_err_t audioInit();
 esp_err_t fsInit();
 void wifiUpdate(std::uint32_t now);
+void otaUpdate(std::uint32_t now);
 bool ezdataStart();
 void ezdataStop();
 void ezdataUpdate(std::uint32_t now);

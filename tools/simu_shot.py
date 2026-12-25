@@ -5,6 +5,7 @@ Usage (from the repository root, with pyzmq, mss and pillow installed):
     xvfb-run -a -s "-screen 0 800x600x24" .venv/bin/python tools/simu_shot.py OUT_DIR STEP...
 
 Steps: shot:NAME  wait:SECONDS  home  ok  prev  next  hold:BUTTON:SECONDS  imu:X:Y:Z (g)
+       wifi:SIGNAL (off, low, medium, high, failed)
 Buttons are pressed through the simulator's ZeroMQ debugger endpoint.
 The simulator does not exercise radio, IR, heap or power consumption.
 """
@@ -106,6 +107,10 @@ def main() -> None:
                     x, y, z = map(float, args)
                     simulator.send("imu", {"accel_x": x, "accel_y": y, "accel_z": z,
                                            "gyro_x": 0, "gyro_y": 0, "gyro_z": 0})
+                elif name == "wifi":
+                    simulator.send("status", {"level": 80, "voltage_mv": 3950, "input_voltage_mv": 5000,
+                                              "power_source": "type_c", "charging": True,
+                                              "charging_enabled": True, "wifi_signal": args[0]})
                 else:
                     simulator.press(name)
                 if not simulator.alive():

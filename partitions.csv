@@ -1,7 +1,10 @@
-# ESP-IDF Partition Table
+# ESP-IDF Partition Table for the 16 MB flash of the C160.
 # Name,   Type, SubType, Offset,   Size, Flags
 nvs,      data, nvs,     0x9000,   0x6000,
-# The storage area fits three 15-second 22.05 kHz mono PCM slots with FAT/WL overhead.
 phy_init, data, phy,     0xf000,   0x1000,
-factory,  app,  factory, 0x10000,  0x580000,
-storage,  data,  fat,     0x590000,  0x270000,
+otadata,  data, ota,     0x10000,  0x2000,
+# Two application slots: updates are written to the inactive one.
+ota_0,    app,  ota_0,   0x20000,  0x500000,
+ota_1,    app,  ota_1,   0x520000, 0x500000,
+# V0.2 kept storage at 0x590000: hal/storage_migration.cpp copies it here on the first boot.
+storage,  data, fat,     0xa20000, 0x5e0000,

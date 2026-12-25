@@ -16,6 +16,7 @@ set(CHAIN_CAPTAIN_ASSET_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_pomodoro_timer.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_recorder.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_settings.c"
+    "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_update.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_boot_chain_captain_logo.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_chain_iot_change_history_fill.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_folder_daily.c"

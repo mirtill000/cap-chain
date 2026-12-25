@@ -24,6 +24,7 @@ extern const gfx_image_dsc_t image_app_ir_copy;
 extern const gfx_image_dsc_t image_app_pomodoro_timer;
 extern const gfx_image_dsc_t image_app_recorder;
 extern const gfx_image_dsc_t image_app_settings;
+extern const gfx_image_dsc_t image_app_update;
 extern const gfx_image_dsc_t image_boot_chain_captain_logo;
 extern const gfx_image_dsc_t image_folder_daily;
 extern const gfx_image_dsc_t image_folder_games;

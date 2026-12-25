@@ -12,3 +12,4 @@
 #include "app_pomodoro_timer/app_pomodoro_timer.h"
 #include "app_recorder/app_recorder.h"
 #include "app_settings/app_settings.h"
+#include "app_update/app_update.h"

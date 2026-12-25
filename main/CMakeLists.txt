@@ -37,7 +37,11 @@ idf_component_register(
         esp_driver_rmt
         esp_driver_spi
         esp_driver_uart
+        app_update
         esp_http_client
+        esp_partition
+        spi_flash
+        mbedtls
         esp_lcd
         esp_lvgl_port
         esp-wifi-connect

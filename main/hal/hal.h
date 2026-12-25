@@ -258,6 +258,33 @@ struct WifiStatus {
     std::string apWebUrl;
 };
 
+enum class OtaState : std::uint8_t {
+    Idle,
+    Checking,
+    UpToDate,
+    Available,
+    Installing,
+    Installed,
+    Failed,
+};
+
+enum class OtaError : std::uint8_t {
+    None,
+    NoKey,
+    Network,
+    NotFound,
+    Signature,
+    Flash,
+};
+
+struct OtaStatus {
+    OtaState state = OtaState::Idle;
+    OtaError error = OtaError::None;
+    int progress   = 0;
+    // Version of the last package found.
+    std::string version;
+};
+
 enum class DisplayRenderer : std::uint8_t {
     Lvgl,
     Gfx,
@@ -284,6 +311,19 @@ public:
     std::uint32_t millis();
     void feedTheDog();
     std::uint32_t randomU32();
+    void restart();
+
+    /* --------------------------------- Update --------------------------------- */
+    std::string otaCurrentVersion() const;
+    // Empty when the other slot holds no usable version.
+    std::string otaPreviousVersion() const;
+    OtaStatus otaStatus() const;
+    // Both run in the background and need a Wi-Fi connection.
+    bool startOtaCheck();
+    bool startOtaInstall();
+    void cancelOta();
+    // Selects the previous version for the next restart.
+    bool restorePreviousVersion();
 
     /* -------------------------------- File system ----------------------------- */
     bool isFileSystemReady() const;
@@ -455,6 +495,7 @@ public:
 
 private:
     bool initFileSystem();
+    void migrateOldStorage();
     bool loadDeviceSettings();
 
     DeviceSettings _device_settings;
