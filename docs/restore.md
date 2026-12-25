@@ -26,6 +26,13 @@ sulle partizioni, non procedere con il flash: i dati salvati andrebbero persi.
 
 Conservare una seconda copia su un altro disco.
 
+## Dati salvati e Fase 2
+
+La Fase 2 sposta `storage` da 0x590000 a 0xA20000. Il primo flash via USB non tocca la vecchia zona: al primo avvio
+segnali IR e registrazioni vengono copiati nella nuova ("Moving your data, keep it on"), senza modificare i file
+originali. Se la copia si interrompe riprende all'avvio successivo, per tre tentativi in tutto. La vecchia zona viene
+sovrascritta dal primo aggiornamento installato dall'app Update, che resta bloccato finché la copia non è conclusa.
+
 ## Ripristino completo
 
 Riscrive tutti i 16 MB: riporta firmware, impostazioni, segnali IR e registrazioni al momento del backup e cancella

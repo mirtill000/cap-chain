@@ -23,9 +23,9 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 | 0 | Simulatore originale | visto nel simulatore | 8 schermate in `docs/ui/original/` |
 | 0 | Firmware originale | compilato | 2476912 byte, `dependencies.lock` invariato |
 | 0 | Backup 16 MB e `docs/restore.md` | provato sul dispositivo | `Backup OK` riferito dall'utente; SHA-256 non comunicato; ripristino non provato |
-| 0 | Flash V0.2 e controllo guidato | in corso | flash fatto dall'utente con PlatformIO; controllo delle app da fare |
-| 1 | Cartelle nel launcher + Dice | compilato e visto nel simulatore | `docs/ui/phase1/`; da provare sul dispositivo |
-| 2 | Partizioni 16 MB + OTA firmato con rollback | da fare | tabella validata con `gen_esp32part.py`; cancella storage |
+| 0 | Flash V0.2 e controllo guidato | provato sul dispositivo | "Funziona tutto" riferito dall'utente |
+| 1 | Cartelle nel launcher + Dice | provato sul dispositivo | `docs/ui/phase1/`; "Funziona tutto" riferito dall'utente |
+| 2 | Partizioni 16 MB + OTA firmato con rollback | compilato e visto nel simulatore | migrazione, firma e rollback provati in QEMU (`docs/update.md`); da provare sul dispositivo |
 | 3 | IR Copy esteso e macro | da fare | |
 | 4 | Wi-Fi Scan, BLE Scan | da fare | |
 | 5 | Motore giochi, Snake, Marble Maze, Reflex | da fare | |
@@ -37,15 +37,19 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 
 Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa blocca, prossimo passo.
 
-- **Prossimo passo:** l'utente installa la Fase 1 (`rm -rf .pio`, poi `pio run -t upload`) e prova cartelle, Dice e
-  le 6 app originali; poi Fase 2, avvisando che spostare storage cancella i dati.
+- **Prossimo passo:** con l'ok dell'utente, `tools/ota.py keygen`, flash della Fase 2 e prove: dati ancora presenti,
+  Update, un aggiornamento 0.3.1 da release, "Go back". Annotare l'heap minimo in `docs/size.md`. Poi Fase 3.
+- La migrazione da 0x590000 è in `main/hal/storage_migration.cpp`; FAT è senza nomi lunghi: solo nomi 8.3.
+- OTA: `main/hal/ota_receiver.cpp` (pacchetto e download), `hal_ota.cpp` (task e stato), `tools/ota.py` (chiavi e firma).
+  Nel simulatore `CHAIN_CAPTAIN_SIMU_OTA` sceglie l'esito. La chiave vera si genera solo sul computer dell'utente.
+- About e avvio mostrano ancora "V0.2" (schermate originali); la versione di Capitano è `PROJECT_VER`, visibile in Update.
 - Cartelle: si registrano con `launcher::installInFolder()` in `main/main.cpp` e `simu/main.cpp`. Le cartelle vuote
   mostrano "No apps yet". Icone: SVG in `main/assets/images/` con contorno `#FFFDEA` e fondo `#F4F4F5`.
 - PlatformIO non rileva i file sorgente nuovi in una build già configurata: dopo averne aggiunti, cancellare `.pio`.
 - La build del firmware richiede `dl.espressif.com`, `components.espressif.com` e `components-file.espressif.com`,
   già abilitati nell'ambiente cloud Default.
 - I container cloud sono temporanei: pubblicare sempre il lavoro su `origin/capitano` (autorizzato dall'utente).
-- `pio run -t upload` scrive solo 0x0, 0x8000 e 0x10000 e lascia NVS e storage. Con una nuova `partitions.csv` rivedere
+- `pio run -t upload` scrive solo 0x0, 0x8000, 0x10000 (otadata) e 0x20000 e lascia NVS e storage. Con una nuova `partitions.csv` rivedere
   `platformio.ini` e, se cambia `sdkconfig.defaults`, cancellare `sdkconfig` e `sdkconfig.capitano`. Mai `-t erase`.
 - Il dispositivo non è raggiungibile dal container cloud: backup, flash e prove si fanno dal computer dell'utente.
 
@@ -113,7 +117,7 @@ Games: motore comune, record in NVS, nomi e grafica originali.
   delle app BLE e liberarlo alla chiusura.
 - Il ricevitore IR è demodulato a 38 kHz: la portante originale non si può misurare. Dopo un invio scartare l'eco.
   Microfono e speaker mai insieme.
-- Partizioni (l'originale usa 8 MB su 16; aggiornare anche la dimensione flash in `sdkconfig.defaults`):
+- Partizioni (l'originale usa 8 MB su 16):
 
   | Nome | Offset | Dimensione |
   |---|---|---|
@@ -124,8 +128,8 @@ Games: motore comune, record in NVS, nomi e grafica originali.
   | ota_1 | 0x520000 | 0x500000 |
   | storage | 0xA20000 | 0x5E0000 |
 
-  **Spostare storage cancella segnali IR e registrazioni: avvisare prima l'utente.** `hal_fs.cpp` monta con
-  `format_if_mount_failed = true`, quindi la nuova partizione viene formattata al primo avvio senza chiedere.
+  **Spostare ancora storage cancellerebbe segnali IR e registrazioni: avvisare prima l'utente.** `hal_fs.cpp` monta con
+  `format_if_mount_failed = true`, quindi una nuova partizione viene formattata al primo avvio senza chiedere.
 
 ## Sicurezza
 

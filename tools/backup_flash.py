@@ -19,8 +19,11 @@ from pathlib import Path
 FLASH_SIZE = 16 * 1024 * 1024
 TABLE_OFFSET = 0x8000
 TABLE_SIZE = 0xC00
-# Layout of the V0.2 partitions.csv: flashing V0.2 keeps user data only if these match.
-V02_DATA = {"nvs": (0x9000, 0x6000), "storage": (0x590000, 0x270000)}
+# User data in the V0.2 layout and in the 16 MB one. Capitano keeps the data of both.
+KNOWN_DATA = (
+    {"nvs": (0x9000, 0x6000), "storage": (0x590000, 0x270000)},
+    {"nvs": (0x9000, 0x6000), "storage": (0xA20000, 0x5E0000)},
+)
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -51,9 +54,8 @@ def check(path: Path) -> bool:
     print("Partitions:")
     for label, (offset, size) in table.items():
         print(f"  {label:<10} 0x{offset:06X}  0x{size:06X}")
-    for label, layout in V02_DATA.items():
-        if table.get(label) != layout:
-            print(f"WARNING: '{label}' is not where V0.2 expects it: flashing V0.2 would lose its data")
+    if not any(all(table.get(label) == place for label, place in layout.items()) for layout in KNOWN_DATA):
+        print("WARNING: unknown data layout: flashing Capitano would lose the saved data")
     path.with_name(path.name + ".sha256").write_text(f"{digest}  {path.name}\n", encoding="ascii")
     print("Backup OK")
     return True

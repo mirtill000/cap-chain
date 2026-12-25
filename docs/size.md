@@ -6,3 +6,6 @@ Heap minimo misurato sul dispositivo; il simulatore non lo prova.
 |---|---|---|---|---|---|
 | 0, V0.2 originale | 2476912 | 5767168 (factory) | 42,9% | da misurare | da misurare |
 | 1, cartelle e Dice | 2586256 | 5767168 (factory) | 44,8% | da misurare | da misurare |
+| 2, partizioni 16 MB e Update | 2631120 | 5242880 (ota_0 / ota_1) | 50,2% | da misurare | da misurare |
+
+Dalla Fase 2 il firmware scrive l'heap minimo nel log seriale 15 s dopo l'avvio (`HAL-OTA: running ...`).
