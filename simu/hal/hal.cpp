@@ -18,6 +18,7 @@
 #include <memory>
 #include <mooncake_log.h>
 #include <mutex>
+#include <random>
 #include <string_view>
 
 namespace {
@@ -214,6 +215,12 @@ void Hal::delay(std::uint32_t ms)
 std::uint32_t Hal::millis()
 {
     return SDL_GetTicks();
+}
+
+std::uint32_t Hal::randomU32()
+{
+    static std::random_device device;
+    return device();
 }
 
 void Hal::feedTheDog()

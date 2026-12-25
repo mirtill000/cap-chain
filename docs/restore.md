@@ -1,6 +1,6 @@
 # Backup e ripristino
 
-Stato: **procedura non ancora provata sul dispositivo**.
+Stato: backup riuscito sul dispositivo (riferito dall'utente); **ripristino non ancora provato**.
 
 Il backup contiene le password Wi-Fi salvate: tenerlo privato e fuori dal repository.
 

@@ -54,6 +54,13 @@
             "height": 100
         },
         {
+            "source": "images/apps/dice.svg",
+            "symbol": "image_app_dice",
+            "format": "GFX_RGB565_SWAPPED",
+            "width": 100,
+            "height": 100
+        },
+        {
             "source": "images/folders/daily.svg",
             "symbol": "image_folder_daily",
             "format": "GFX_RGB565_SWAPPED",

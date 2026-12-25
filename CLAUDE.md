@@ -22,9 +22,9 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 |---|---|---|---|
 | 0 | Simulatore originale | visto nel simulatore | 8 schermate in `docs/ui/original/` |
 | 0 | Firmware originale | compilato | 2476912 byte, `dependencies.lock` invariato |
-| 0 | Backup 16 MB e `docs/restore.md` | in corso | procedura e script pronti; serve il dispositivo |
-| 0 | Flash V0.2 e controllo guidato | da fare | serve l'ok dell'utente |
-| 1 | Cartelle nel launcher + Dice | da fare | |
+| 0 | Backup 16 MB e `docs/restore.md` | provato sul dispositivo | `Backup OK` riferito dall'utente; SHA-256 non comunicato; ripristino non provato |
+| 0 | Flash V0.2 e controllo guidato | in corso | flash fatto dall'utente con PlatformIO; controllo delle app da fare |
+| 1 | Cartelle nel launcher + Dice | compilato e visto nel simulatore | `docs/ui/phase1/`; da provare sul dispositivo |
 | 2 | Partizioni 16 MB + OTA firmato con rollback | da fare | tabella validata con `gen_esp32part.py`; cancella storage |
 | 3 | IR Copy esteso e macro | da fare | |
 | 4 | Wi-Fi Scan, BLE Scan | da fare | |
@@ -37,8 +37,11 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 
 Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa blocca, prossimo passo.
 
-- **Prossimo passo:** l'utente esegue `tools/backup_flash.py` e comunica l'esito (byte, SHA-256, partizioni, eventuali
-  `WARNING`); si riporta lo SHA-256 in `docs/restore.md`; poi si chiede l'ok per il flash della V0.2.
+- **Prossimo passo:** l'utente installa la Fase 1 (`rm -rf .pio`, poi `pio run -t upload`) e prova cartelle, Dice e
+  le 6 app originali; poi Fase 2, avvisando che spostare storage cancella i dati.
+- Cartelle: si registrano con `launcher::installInFolder()` in `main/main.cpp` e `simu/main.cpp`. Le cartelle vuote
+  mostrano "No apps yet". Icone: SVG in `main/assets/images/` con contorno `#FFFDEA` e fondo `#F4F4F5`.
+- PlatformIO non rileva i file sorgente nuovi in una build già configurata: dopo averne aggiunti, cancellare `.pio`.
 - La build del firmware richiede `dl.espressif.com`, `components.espressif.com` e `components-file.espressif.com`,
   già abilitati nell'ambiente cloud Default.
 - I container cloud sono temporanei: pubblicare sempre il lavoro su `origin/capitano` (autorizzato dall'utente).

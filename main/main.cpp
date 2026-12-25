@@ -31,6 +31,7 @@ extern "C" void app_main(void)
     GetMooncake().installApp(std::make_unique<AppIrCopy>());
     GetMooncake().installApp(std::make_unique<AppRecorder>());
     GetMooncake().installApp(std::make_unique<AppSettings>());
+    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppDice>());
 
     while (true) {
         GetHAL().feedTheDog();

@@ -283,6 +283,7 @@ public:
     void delay(std::uint32_t ms);
     std::uint32_t millis();
     void feedTheDog();
+    std::uint32_t randomU32();
 
     /* -------------------------------- File system ----------------------------- */
     bool isFileSystemReady() const;

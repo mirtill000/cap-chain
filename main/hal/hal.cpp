@@ -8,6 +8,7 @@
 #include "hal_internal.h"
 
 #include <esp_err.h>
+#include <esp_random.h>
 #include <esp_timer.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
@@ -92,6 +93,11 @@ void Hal::delay(std::uint32_t ms)
 std::uint32_t Hal::millis()
 {
     return esp_timer_get_time() / 1000;
+}
+
+std::uint32_t Hal::randomU32()
+{
+    return esp_random();
 }
 
 void Hal::feedTheDog()
