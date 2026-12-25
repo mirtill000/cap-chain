@@ -12,3 +12,7 @@ cat_screensaver_assets/
 /main/assets/images/screensaver/Cat Sprite Sheet.png
 /main/assets/images/screensaver/frames/
 /main/assets/res_c/image_cat_*.c
+
+# PlatformIO
+.pio/
+sdkconfig.capitano

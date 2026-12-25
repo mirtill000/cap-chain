@@ -42,6 +42,8 @@ Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa bloc
 - La build del firmware richiede `dl.espressif.com`, `components.espressif.com` e `components-file.espressif.com`,
   già abilitati nell'ambiente cloud Default.
 - I container cloud sono temporanei: pubblicare sempre il lavoro su `origin/capitano` (autorizzato dall'utente).
+- `pio run -t upload` scrive solo 0x0, 0x8000 e 0x10000 e lascia NVS e storage. Con una nuova `partitions.csv` rivedere
+  `platformio.ini` e, se cambia `sdkconfig.defaults`, cancellare `sdkconfig` e `sdkconfig.capitano`. Mai `-t erase`.
 - Il dispositivo non è raggiungibile dal container cloud: backup, flash e prove si fanno dal computer dell'utente.
 
 ## Come lavorare
@@ -161,6 +163,9 @@ git clone -b v5.5.5 --depth 1 --recurse-submodules --shallow-submodules https://
 
 # Firmware (ESP-IDF v5.5.5 attivo)
 python3 ./fetch_repos.py && idf.py build
+
+# Firmware con PlatformIO (pioarduino 55.03.312-1, stessa ESP-IDF 5.5.5): l'utente fa il flash così, via USB-C
+python3 ./fetch_repos.py && pio run            # poi, dopo backup e ok: pio run -t upload
 
 # Asset (lv_font_conv 1.5.3 nel PATH o in LV_FONT_CONV)
 .venv/bin/python main/assets/generate_assets.py [--check]
