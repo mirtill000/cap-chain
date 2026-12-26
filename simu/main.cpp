@@ -66,6 +66,7 @@ void setup()
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppTeaTime>());
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppSandArt>());
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppTinyPlanet>());
+    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppGoneFishing>());
 }
 
 void loop()

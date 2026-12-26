@@ -75,3 +75,7 @@ capitano_test(sand_rules_test
 capitano_test(planet_rules_test
     "${ROOT}/main/apps/app_tiny_planet/planet_rules.cpp"
 )
+capitano_test(fishing_rules_test
+    "${ROOT}/main/apps/app_gone_fishing/fish.cpp"
+    "${ROOT}/main/apps/app_gone_fishing/fishing_rules.cpp"
+)
