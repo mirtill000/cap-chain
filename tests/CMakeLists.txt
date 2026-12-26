@@ -1,0 +1,32 @@
+# Tests of the code without hardware or display. They need nothing but a compiler:
+#   cmake -S tests -B tests/build && cmake --build tests/build -j && ctest --test-dir tests/build --output-on-failure
+cmake_minimum_required(VERSION 3.14)
+project(capitano_tests CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE RelWithDebInfo)
+endif()
+add_compile_options(-Wall -Wextra -Wshadow -fsanitize=address,undefined -fno-sanitize-recover=undefined)
+add_link_options(-fsanitize=address,undefined)
+
+set(ROOT "${CMAKE_CURRENT_SOURCE_DIR}/..")
+enable_testing()
+
+function(capitano_test name)
+    add_executable(${name} ${name}.cpp ${ARGN})
+    target_include_directories(${name} PRIVATE "${ROOT}/main" "${ROOT}/simu/hal" "${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME ${name} COMMAND ${name})
+endfunction()
+
+capitano_test(motion_test
+    "${ROOT}/main/apps/common/motion/motion_input.cpp"
+    "${ROOT}/main/apps/common/motion/axis_check.cpp"
+    "${ROOT}/simu/hal/simulated_motion.cpp"
+)
+capitano_test(flight_test
+    "${ROOT}/main/apps/common/flight/flight_model.cpp"
+    "${ROOT}/main/apps/common/flight/camera.cpp"
+)
+capitano_test(particles_test)

@@ -30,6 +30,7 @@ enum class CommandType : std::uint8_t {
     UiSfx,
     Note,
     Tone,
+    Effect,
     Stop,
 };
 
@@ -37,6 +38,7 @@ enum class Waveform : std::uint8_t {
     Sine,
     Triangle,
     Pulse,
+    Noise,
 };
 
 struct Command {
@@ -46,6 +48,7 @@ struct Command {
     float frequency       = 440.0F;
     float durationSec     = 0.02F;
     float volumeScale     = 0.5F;
+    Effect effect;
 };
 
 struct Voice {
@@ -59,6 +62,7 @@ struct Voice {
     std::uint32_t attackSamples   = 0;
     std::uint32_t noiseSamples    = 0;
     std::uint32_t noiseState      = 0x6D2B79F5U;
+    std::int32_t heldNoise        = 0;
     std::int32_t gainQ15          = 0;
     std::int32_t sineMixQ15       = 0;
     std::int32_t noiseGainQ15     = 0;
@@ -68,6 +72,8 @@ struct Voice {
 std::array<std::int16_t, WaveTableSize> sine_table{};
 std::array<std::uint32_t, MidiNoteCount> midi_phase_steps{};
 std::array<Voice, VoiceCount> voices{};
+std::array<Voice, EffectCount> effect_voices{};
+std::size_t next_effect = 0;
 std::array<Command, QueueCapacity> command_queue{};
 std::atomic<std::size_t> queue_read{0};
 std::atomic<std::size_t> queue_write{0};
@@ -130,6 +136,13 @@ void clearVoices()
     }
 }
 
+void clearEffects()
+{
+    for (auto& voice : effect_voices) {
+        voice.active = false;
+    }
+}
+
 void startVoice(std::size_t index, Waveform waveform, std::uint32_t start_step, std::uint32_t end_step,
                 float duration_ms, float delay_ms, float attack_ms, float gain, float sine_mix, float noise_ms,
                 float noise_gain)
@@ -184,6 +197,36 @@ void startUiSfx(UiSfx sound)
     }
 }
 
+void startEffect(const Effect& effect)
+{
+    auto& voice = effect_voices[next_effect];
+    voice       = {};
+    switch (effect.shape) {
+        case EffectShape::Triangle:
+            voice.waveform = Waveform::Triangle;
+            break;
+        case EffectShape::Square:
+            voice.waveform = Waveform::Pulse;
+            break;
+        case EffectShape::Noise:
+            voice.waveform = Waveform::Noise;
+            break;
+        default:
+            voice.waveform = Waveform::Sine;
+            break;
+    }
+    voice.noiseState ^= static_cast<std::uint32_t>(next_effect) * 0x9E3779B9U;
+    voice.phaseStep       = frequencyToPhaseStep(effect.from);
+    voice.durationSamples = millisecondsToSamples(effect.seconds * 1000.0F);
+    voice.delaySamples    = effect.delay <= 0.0F ? 0 : millisecondsToSamples(effect.delay * 1000.0F);
+    voice.attackSamples   = std::min(millisecondsToSamples(3.0F), voice.durationSamples);
+    voice.phaseStepDelta  = (static_cast<std::int64_t>(frequencyToPhaseStep(effect.to)) - voice.phaseStep) /
+                           static_cast<std::int64_t>(voice.durationSamples);
+    voice.gainQ15 = toQ15(effect.volume);
+    voice.active  = true;
+    next_effect   = (next_effect + 1) % effect_voices.size();
+}
+
 void processCommands()
 {
     Command command;
@@ -204,8 +247,12 @@ void processCommands()
                            command.volumeScale, 1.0F, 0.0F, 0.0F);
                 break;
             }
+            case CommandType::Effect:
+                startEffect(command.effect);
+                break;
             case CommandType::Stop:
                 clearVoices();
+                clearEffects();
                 break;
         }
     }
@@ -222,6 +269,8 @@ std::int32_t waveformSample(const Voice& voice)
         primary                     = position < 32768 ? position * 2 - 32768 : 98303 - position * 2;
     } else if (voice.waveform == Waveform::Pulse) {
         primary = (voice.phase >> 31U) == 0 ? Q15One : -Q15One;
+    } else if (voice.waveform == Waveform::Noise) {
+        primary = voice.heldNoise;
     }
 
     return (primary * (Q15One - voice.sineMixQ15) + sine * voice.sineMixQ15) >> 15;
@@ -266,7 +315,14 @@ std::int32_t renderVoice(Voice& voice)
     }
 
     sample = static_cast<std::int32_t>((static_cast<std::int64_t>(sample) * envelope * voice.gainQ15) >> 30);
+    const std::uint32_t old_phase = voice.phase;
     voice.phase += static_cast<std::uint32_t>(voice.phaseStep);
+    if (voice.waveform == Waveform::Noise && voice.phase < old_phase) {
+        voice.noiseState ^= voice.noiseState << 13U;
+        voice.noiseState ^= voice.noiseState >> 17U;
+        voice.noiseState ^= voice.noiseState << 5U;
+        voice.heldNoise = static_cast<std::int16_t>(voice.noiseState >> 16U);
+    }
     voice.phaseStep += voice.phaseStepDelta;
     ++voice.ageSamples;
     return sample;
@@ -293,6 +349,7 @@ void initialize(std::uint32_t sampleRate)
 void shutdown()
 {
     clearVoices();
+    clearEffects();
     stop_pcm();
     queue_read.store(0, std::memory_order_relaxed);
     queue_write.store(0, std::memory_order_relaxed);
@@ -343,6 +400,18 @@ void play_tone(int frequency, float durationSec, float volumeScale)
     command.frequency   = static_cast<float>(frequency);
     command.durationSec = durationSec;
     command.volumeScale = std::min(volumeScale, 1.0F);
+    enqueue(command);
+}
+
+void play_effect(const Effect& effect)
+{
+    if (effect.from <= 0.0F || effect.to <= 0.0F || effect.seconds <= 0.0F || effect.volume <= 0.0F ||
+        GetHAL().getSpeakerVolume() <= 0) {
+        return;
+    }
+    Command command;
+    command.type   = CommandType::Effect;
+    command.effect = effect;
     enqueue(command);
 }
 
@@ -414,6 +483,9 @@ void render(std::int16_t* output, std::size_t sampleCount)
     for (std::size_t index = 0; index < sampleCount; ++index) {
         std::int32_t mixed = 0;
         for (auto& voice : voices) {
+            mixed += renderVoice(voice);
+        }
+        for (auto& voice : effect_voices) {
             mixed += renderVoice(voice);
         }
         if (pcm_position < pcm_samples.size()) {

@@ -9,6 +9,8 @@
 #include "storage_migration.h"
 
 #include <esp_err.h>
+#include <esp_heap_caps.h>
+#include <esp_log.h>
 #include <esp_random.h>
 #include <esp_timer.h>
 #include <freertos/FreeRTOS.h>
@@ -119,6 +121,16 @@ bool Hal::runInBackground(std::function<void()> work)
         return false;
     }
     return true;
+}
+
+void Hal::logMemory(const char* name)
+{
+    ESP_LOGI("HAL-MEMORY", "%s: internal free %u, largest %u, minimum %u, PSRAM free %u, minimum %u", name,
+             static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
+             static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)),
+             static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL)),
+             static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM)),
+             static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM)));
 }
 
 void Hal::feedTheDog()

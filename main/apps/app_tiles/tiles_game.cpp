@@ -8,6 +8,7 @@
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
+#include <apps/common/motion/motion_input.h>
 #include <assets/assets.h>
 #include <cmath>
 #include <hal/hal.h>
@@ -85,15 +86,17 @@ void TilesGame::readTilt()
     if (!GetHAL().updateImuData()) {
         return;
     }
-    const auto& imu = GetHAL().getImuData();
+    const auto& data = GetHAL().getImuData();
+    const auto imu =
+        motion::toPicture({{data.accelX, data.accelY, data.accelZ}, {}}, GetHAL().getDisplayRotation()).acceleration;
     if (!_level_known) {
         _level_known = true;
-        _level_x     = imu.accelX;
-        _level_y     = imu.accelY;
+        _level_x     = imu.x;
+        _level_y     = imu.y;
     }
     // The support force points to the higher side: the tiles slide the other way.
-    const float x    = _level_x - imu.accelX;
-    const float y    = _level_y - imu.accelY;
+    const float x    = _level_x - imu.x;
+    const float y    = _level_y - imu.y;
     const float most = std::max(std::abs(x), std::abs(y));
     const float less = std::min(std::abs(x), std::abs(y));
     if (most < LevelTilt) {

@@ -22,6 +22,26 @@ enum class UiSfx : std::uint8_t {
     Boundary,
 };
 
+enum class EffectShape : std::uint8_t {
+    Sine,
+    Triangle,
+    Square,
+    // The frequency gives its color: low is a rumble, high is a hiss.
+    Noise,
+};
+
+// Sound of a game. Up to EffectCount play together: another one takes the place of the oldest.
+struct Effect {
+    EffectShape shape = EffectShape::Sine;
+    float from        = 440.0F;
+    float to          = 440.0F;
+    float seconds     = 0.1F;
+    float volume      = 0.3F;
+    float delay       = 0.0F;
+};
+
+inline constexpr std::size_t EffectCount = 6;
+
 void initialize(std::uint32_t sampleRate);
 void shutdown();
 void set_output_volume(int volume);
@@ -30,6 +50,8 @@ void set_output_muted(bool muted);
 void play_ui_sfx(UiSfx sound);
 void play_note(std::uint8_t midiNote, float durationSec = 0.03F, float volumeScale = 0.5F);
 void play_tone(int frequency, float durationSec = 0.02F, float volumeScale = 0.5F);
+void play_effect(const Effect& effect);
+// Also ends the effects.
 void stop();
 void play_pcm(const std::vector<std::int16_t>& samples);
 // Adds samples after those still to be played.

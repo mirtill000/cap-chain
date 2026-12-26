@@ -5,6 +5,7 @@ Usage (from the repository root, with pyzmq, mss and pillow installed):
     xvfb-run -a -s "-screen 0 800x600x24" .venv/bin/python tools/simu_shot.py OUT_DIR STEP...
 
 Steps: shot:NAME  log:NAME  wait:SECONDS  home  ok  prev  next  hold:BUTTON:SECONDS  imu:X:Y:Z (g)
+       key:NAME:SECONDS  keydown:NAME  keyup:NAME (movements of simu/README.md)
        wifi:SIGNAL (off, low, medium, high, failed)
 Buttons are pressed through the simulator's ZeroMQ debugger endpoint.
 The simulator does not exercise radio, IR, heap or power consumption.
@@ -75,6 +76,28 @@ class Simulator:
         self.log.close()
 
 
+class Keyboard:
+    """Real key presses in the window, for the movements listed in simu/README.md. Needs python-xlib."""
+
+    def __init__(self) -> None:
+        from Xlib import XK, display
+
+        self.xk = XK
+        self.display = display.Display()
+        # Without a window manager nobody gives the focus to the window.
+        for window in self.display.screen().root.query_tree().children:
+            window.set_input_focus(1, 0)
+        self.display.sync()
+
+    def change(self, name: str, pressed: bool) -> None:
+        from Xlib import X
+        from Xlib.ext import xtest
+
+        code = self.display.keysym_to_keycode(self.xk.string_to_keysym(name))
+        xtest.fake_input(self.display, X.KeyPress if pressed else X.KeyRelease, code)
+        self.display.sync()
+
+
 def screenshot(path: Path) -> None:
     with mss.MSS() as screen:
         frame = screen.grab(screen.monitors[0])
@@ -95,6 +118,7 @@ def main() -> None:
         simulator = Simulator(storage)
         try:
             time.sleep(1.5)
+            keyboard = None
             for step in sys.argv[2:]:
                 name, *args = step.split(":")
                 if name == "shot":
@@ -110,6 +134,14 @@ def main() -> None:
                     x, y, z = map(float, args)
                     simulator.send("imu", {"accel_x": x, "accel_y": y, "accel_z": z,
                                            "gyro_x": 0, "gyro_y": 0, "gyro_z": 0})
+                elif name in ("key", "keydown", "keyup"):
+                    keyboard = keyboard or Keyboard()
+                    if name != "keyup":
+                        keyboard.change(args[0], True)
+                    if name == "key":
+                        time.sleep(float(args[1]))
+                    if name != "keydown":
+                        keyboard.change(args[0], False)
                 elif name == "wifi":
                     simulator.send("status", {"level": 80, "voltage_mv": 3950, "input_voltage_mv": 5000,
                                               "power_source": "type_c", "charging": True,

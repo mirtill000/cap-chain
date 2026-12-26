@@ -8,6 +8,7 @@
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
+#include <apps/common/motion/motion_input.h>
 #include <cmath>
 #include <hal/hal.h>
 #include <utility>
@@ -128,15 +129,17 @@ void MarbleGame::readTilt()
         return;
     }
     // The support force points to the higher side: the marble rolls the other way.
-    const auto& imu = GetHAL().getImuData();
+    const auto& data = GetHAL().getImuData();
+    const auto imu =
+        motion::toPicture({{data.accelX, data.accelY, data.accelZ}, {}}, GetHAL().getDisplayRotation()).acceleration;
     if (!_level_known) {
         _level_known = true;
-        _level_x     = imu.accelX;
-        _level_y     = imu.accelY;
+        _level_x     = imu.x;
+        _level_y     = imu.y;
     }
     const auto shape = [](float tilt) { return std::abs(tilt) < DeadZone ? 0.0F : std::clamp(tilt, -0.7F, 0.7F); };
-    _tilt_x          = shape(_level_x - imu.accelX);
-    _tilt_y          = shape(_level_y - imu.accelY);
+    _tilt_x          = shape(_level_x - imu.x);
+    _tilt_y          = shape(_level_y - imu.y);
 }
 
 void MarbleGame::step()

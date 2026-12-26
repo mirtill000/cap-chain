@@ -436,6 +436,8 @@ public:
     std::uint32_t randomU32();
     void restart();
     // Runs file or network work away from the main loop.
+    // Writes free and smallest free memory in the log. Nothing in the simulator.
+    void logMemory(const char* name);
     bool runInBackground(std::function<void()> work);
 
     /* --------------------------------- Update --------------------------------- */

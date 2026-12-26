@@ -230,6 +230,10 @@ bool Hal::runInBackground(std::function<void()> work)
     return true;
 }
 
+void Hal::logMemory(const char*)
+{
+}
+
 void Hal::feedTheDog()
 {
     applyDebuggerUpdates();

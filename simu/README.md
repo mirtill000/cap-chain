@@ -30,6 +30,26 @@ cmake --build build -j
 ./build/chain_captain_simulator
 ```
 
+### Keys
+
+| Key | Button |
+|---|---|
+| A, D | PREV, NEXT |
+| E | OK |
+| Q | Red button |
+
+| Key | Movement |
+|---|---|
+| Arrows | Tilt: that side goes down while the key is held |
+| Z, X | Turn counterclockwise or clockwise |
+| F, V | Flick of the wrist, forward or back |
+| U | Hold the device upright, or lay it flat again |
+| C | Turn back to the start |
+
+From the first use of a movement key the keyboard replaces the values of the debugger. The movements go through a small
+model of the device (`hal/simulated_motion.cpp`) and reach the applications as accelerometer and gyroscope values, with
+the signs of the firmware. The debugger page sends its rotation with the opposite signs.
+
 ## Debugger
 
 See [debugger/README.md](debugger/README.md).
