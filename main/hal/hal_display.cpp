@@ -10,20 +10,26 @@
 
 #include <M5GFX.h>
 #include <apps/common/common.h>
+#include <apps/common/gfx/image.h>
 #include <assets/assets.h>
 #include <M5IOE1.h>
 #include <driver/gpio.h>
 #include <driver/spi_master.h>
 #include <esp_err.h>
 #include <esp_heap_caps.h>
-#include <esp_lvgl_port.h>
 #include <esp_log.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 #include <lgfx/v1/panel/Panel_LCD.hpp>
 #include <lvgl.h>
+#include <sdkconfig.h>
 #include <algorithm>
 #include <cassert>
+
+#if !CONFIG_COMPILER_OPTIMIZATION_SIZE
+#error \
+    "sdkconfig.defaults has changed: delete sdkconfig.capitano (PlatformIO) or sdkconfig (idf.py), then build again. Your data on the device is not involved."
+#endif
 
 namespace {
 
@@ -38,7 +44,6 @@ constexpr std::uint8_t BacklightPin     = M5IOE1_PIN_11;
 constexpr std::uint8_t BacklightPwm     = M5IOE1_PWM_CH3;
 constexpr int DisplayWidth              = 240;
 constexpr int DisplayHeight             = 240;
-constexpr int DisplayRefreshPeriodMs    = 16;
 constexpr int LcdWriteFrequencyHz       = 80 * 1000 * 1000;
 constexpr std::size_t FrameBufferPixels = DisplayWidth * DisplayHeight;
 constexpr std::size_t FrameBufferBytes  = FrameBufferPixels * sizeof(std::uint16_t);
@@ -267,11 +272,11 @@ public:
         setPanel(&_panel);
     }
 
-    void startPixelsTransfer(const lv_area_t* area, const std::uint8_t* data, std::size_t size)
+    void startPixelsTransfer(const std::uint8_t* data, std::size_t size)
     {
         waitPixelsTransfer();
         startWrite();
-        setWindow(area->x1, area->y1, area->x2, area->y2);
+        setWindow(0, 0, DisplayWidth - 1, DisplayHeight - 1);
 
         // The queue path keeps the S3's mandatory 32 KB SPI segments adjacent,
         // without the task delays used by M5GFX's regular large-DMA path.
@@ -298,16 +303,7 @@ private:
 
 ChainCaptainDisplay LcdDisplay;
 lgfx::LGFX_Sprite LcdCanvas{&LcdDisplay};
-lv_display_t* LcdLvglDisplay = nullptr;
-void* LcdFrameBuffer         = nullptr;
-
-void freeDisplayBuffers()
-{
-    LcdCanvas.deleteSprite();
-    heap_caps_free(LcdFrameBuffer);
-    LcdFrameBuffer = nullptr;
-    LcdLvglDisplay = nullptr;
-}
+void* LcdFrameBuffer = nullptr;
 
 bool setIoeOutput(M5IOE1* device, std::uint8_t pin, bool enabled)
 {
@@ -332,72 +328,20 @@ esp_err_t setDisplayDriveStrength()
     return ESP_OK;
 }
 
-void flushDisplay(lv_display_t* display, const lv_area_t* area, std::uint8_t* color_map)
-{
-    (void)display;
-    if (area == nullptr || color_map == nullptr || area->x1 != 0 || area->y1 != 0 || area->x2 != DisplayWidth - 1 ||
-        area->y2 != DisplayHeight - 1) {
-        ESP_LOGE(Tag, "LVGL full renderer produced an invalid flush area");
-        return;
-    }
-
-    const auto pixel_count   = static_cast<std::size_t>(lv_area_get_size(area));
-    const auto transfer_size = pixel_count * sizeof(std::uint16_t);
-    if (transfer_size > FrameBufferBytes) {
-        ESP_LOGE(Tag, "LVGL flush exceeds framebuffer: %zu bytes", transfer_size);
-        return;
-    }
-    LcdDisplay.startPixelsTransfer(area, color_map, transfer_size);
-#if CHAIN_CAPTAIN_DISPLAY_FPS_DEBUG
-    GetHAL().recordDisplayFrame();
-#endif
-}
-
-void waitDisplayFlush(lv_display_t*)
-{
-    LcdDisplay.waitPixelsTransfer();
-}
-
-void wakeDisplayTask(lv_event_t*)
-{
-    lvgl_port_task_wake(LVGL_PORT_EVENT_DISPLAY, nullptr);
-}
-
-lv_display_t* addLvglDisplay()
+// The whole screen, in internal memory: it is sent by DMA.
+bool createCanvas()
 {
     LcdFrameBuffer =
         heap_caps_aligned_alloc(CONFIG_LV_DRAW_BUF_ALIGN, FrameBufferBytes, MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA);
     if (LcdFrameBuffer == nullptr) {
-        freeDisplayBuffers();
         ESP_LOGE(Tag, "display framebuffer needs %zu contiguous internal DMA bytes; largest block=%zu",
                  FrameBufferBytes, heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA));
-        return nullptr;
+        return false;
     }
-
     LcdCanvas.setColorDepth(lgfx::color_depth_t::rgb565_2Byte);
     LcdCanvas.setBuffer(LcdFrameBuffer, DisplayWidth, DisplayHeight);
     LcdCanvas.fillScreen(TFT_BLACK);
-
-    lvgl_port_lock(0);
-    auto* display = lv_display_create(DisplayWidth, DisplayHeight);
-    if (display != nullptr) {
-        lv_display_set_color_format(display, LV_COLOR_FORMAT_RGB565_SWAPPED);
-        lv_display_set_buffers(display, LcdFrameBuffer, nullptr, FrameBufferBytes, LV_DISPLAY_RENDER_MODE_FULL);
-        lv_display_set_flush_cb(display, flushDisplay);
-        lv_display_set_flush_wait_cb(display, waitDisplayFlush);
-        lv_timer_set_period(lv_display_get_refr_timer(display), DisplayRefreshPeriodMs);
-        lv_timer_pause(lv_display_get_refr_timer(display));
-        lv_display_add_event_cb(display, wakeDisplayTask, LV_EVENT_INVALIDATE_AREA, nullptr);
-        lv_display_add_event_cb(display, wakeDisplayTask, LV_EVENT_REFR_REQUEST, nullptr);
-    }
-    lvgl_port_unlock();
-
-    if (display == nullptr) {
-        freeDisplayBuffers();
-    } else {
-        LcdLvglDisplay = display;
-    }
-    return display;
+    return true;
 }
 
 }  // namespace
@@ -445,15 +389,8 @@ esp_err_t displayInit()
     }
     LcdDisplay.setRotation(GetHAL().getDisplayRotation());
 
-    lvgl_port_cfg_t lvgl_config = ESP_LVGL_PORT_INIT_CONFIG();
-    lvgl_config.task_affinity   = 1;
-    if (lvgl_port_init(&lvgl_config) != ESP_OK) {
-        ESP_LOGE(Tag, "failed to initialize LVGL port");
-        return ESP_FAIL;
-    }
-
-    if (addLvglDisplay() == nullptr) {
-        ESP_LOGE(Tag, "failed to create full-screen LVGL display buffer");
+    if (!createCanvas()) {
+        ESP_LOGE(Tag, "failed to create the display buffer");
         return ESP_FAIL;
     }
 
@@ -463,45 +400,10 @@ esp_err_t displayInit()
 
 }  // namespace hal::internal
 
-bool Hal::lvglLock()
-{
-    return lvgl_port_lock(0);
-}
-
-void Hal::lvglUnlock()
-{
-    lvgl_port_unlock();
-}
-
 bool Hal::setDisplayRenderer(DisplayRenderer renderer)
 {
-    if (!_display_initialized || LcdLvglDisplay == nullptr || !lvgl_port_lock(0)) {
-        return false;
-    }
-
-    if (_display_renderer == renderer) {
-        lvgl_port_unlock();
-        return true;
-    }
-
-    LcdDisplay.waitPixelsTransfer();
-    auto* refresh_timer = lv_display_get_refr_timer(LcdLvglDisplay);
-    if (renderer == DisplayRenderer::Gfx) {
-        lv_timer_pause(refresh_timer);
-    } else {
-        lv_timer_resume(refresh_timer);
-        if (auto* screen = lv_display_get_screen_active(LcdLvglDisplay); screen != nullptr) {
-            lv_obj_invalidate(screen);
-        }
-    }
-
     _display_renderer = renderer;
-    lvgl_port_unlock();
-
-    if (renderer == DisplayRenderer::Lvgl) {
-        lvgl_port_task_wake(LVGL_PORT_EVENT_DISPLAY, nullptr);
-    }
-    return true;
+    return _display_initialized;
 }
 
 lgfx::LGFX_Sprite& Hal::gfxCanvas()
@@ -516,9 +418,7 @@ void Hal::presentGfx()
         return;
     }
 
-    static constexpr lv_area_t FullScreenArea = {0, 0, DisplayWidth - 1, DisplayHeight - 1};
-    LcdDisplay.startPixelsTransfer(&FullScreenArea, static_cast<const std::uint8_t*>(LcdCanvas.getBuffer()),
-                                   FrameBufferBytes);
+    LcdDisplay.startPixelsTransfer(static_cast<const std::uint8_t*>(LcdCanvas.getBuffer()), FrameBufferBytes);
     LcdDisplay.waitPixelsTransfer();
 #if CHAIN_CAPTAIN_DISPLAY_FPS_DEBUG
     GetHAL().recordDisplayFrame();
@@ -546,19 +446,13 @@ bool Hal::setBackLightBrightness(int brightness)
 
 bool Hal::setDisplayRotation(int rotation)
 {
-    if (!_display_initialized || rotation < 0 || rotation > 3 || !lvgl_port_lock(0)) {
+    if (!_display_initialized || rotation < 0 || rotation > 3) {
         return false;
     }
 
     LcdDisplay.waitPixelsTransfer();
     LcdDisplay.setRotation(rotation);
     _display_rotation = rotation;
-    if (_display_renderer == DisplayRenderer::Lvgl) {
-        if (auto* screen = lv_display_get_screen_active(LcdLvglDisplay); screen != nullptr) {
-            lv_obj_invalidate(screen);
-        }
-    }
-    lvgl_port_unlock();
     return true;
 }
 
@@ -601,8 +495,7 @@ void Hal::showBootSplash()
 
     constexpr int LogoX = 25;
     constexpr int LogoY = 72;
-    canvas.pushImage(LogoX, LogoY, image_boot_chain_captain_logo.width, image_boot_chain_captain_logo.height,
-                     reinterpret_cast<const lgfx::swap565_t*>(image_boot_chain_captain_logo.data));
+    gfx::drawImage(canvas, image_boot_chain_captain_logo, LogoX, LogoY);
 
     const lgfx::LVGLFont version_font{&font_noto_sans_semibold_14};
     canvas.setTextSize(1);

@@ -12,9 +12,7 @@
 
 class M5IOE1;
 class M5PM1;
-struct ChainSnapshot;
 enum class BleStart : std::uint8_t;
-struct EzDataStatus;
 
 namespace hal::internal {
 
@@ -36,11 +34,6 @@ bool wifiRelease();
 BleStart bleStart(void (*onReady)(), bool (*prepare)() = nullptr);
 void bleStop();
 void otaUpdate(std::uint32_t now);
-bool ezdataStart();
-void ezdataStop();
-void ezdataUpdate(std::uint32_t now);
-void ezdataPublishChainSnapshot(const ChainSnapshot& snapshot);
-EzDataStatus ezdataStatus();
 
 bool audioIsReady();
 bool audioSetCapturePath(bool capturing);

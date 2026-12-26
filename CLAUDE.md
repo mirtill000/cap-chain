@@ -32,25 +32,31 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 | 6 | Weather, QR | compilato e visto nel simulatore | `docs/ui/phase6/`; da provare con la rete vera |
 | 7 | Funzioni B, senza Home e Tools (richiesta dell'utente) | compilato e visto nel simulatore | `docs/phase-7.md`, `docs/ui/phase7/`; prove da fare nella colonna "Dispositivo" |
 | 8 | Funzioni C: LAN Ports, IR Analyzer, Noise, I2C Scan, Pet | compilato e visto nel simulatore | `docs/phase-8.md`, `docs/ui/phase8/`; prove da fare nella colonna "Dispositivo" |
-| D | Dashboard come prima schermata, Chain IoT nascosta (richieste dell'utente) | compilato e visto nel simulatore | `docs/phase-8.md`, `docs/ui/dashboard/` |
-| M | Dodici giochi col sensore di movimento | moduli condivisi e Motion Test provati sul dispositivo ("funziona benissimo", senza misure); 1 Safe Cracker provato ("funziona bene", senza fps); 2 Gyro Pong, 3 Lighthouse, 4 Tea Time compilati e visti nel simulatore | regole, stato di ogni gioco e soste in `docs/motion-games.md`, `docs/ui/motion/` |
+| D | Dashboard come prima schermata, Chain IoT nascosta, poi tolta (richieste dell'utente) | compilato e visto nel simulatore | `docs/phase-8.md`, `docs/ui/dashboard/` |
+| M | Dodici giochi col sensore di movimento | moduli condivisi e Motion Test provati sul dispositivo ("funziona benissimo", senza misure); 1 Safe Cracker provato ("funziona bene", senza fps); 2 Gyro Pong, 3 Lighthouse, 4 Tea Time provati ("Tutto ok. Perfetto", senza fps) | regole, stato di ogni gioco e soste in `docs/motion-games.md`, `docs/ui/motion/` |
 | W | Add network e Saved networks in Settings | compilato e visto nel simulatore | `docs/wifi-networks.md`, `docs/ui/networks/`; collegamento vero da provare |
 | 9 | Evolutive 0.12.0: schermo che si spegne nelle app, dashboard a scelta, meteo dalla dashboard, Alarm & Timer, ripresa di 2048, nuovi in LAN Devices, `tools/release.py` | compilato e visto nel simulatore; 0.12.0 installata dall'utente, prove senza dettagli | `docs/phase-9.md`, `docs/ui/phase9/`; la release la pubblica l'utente |
 | U | Universal (telecomando universale) in Lab | compilato e visto nel simulatore | `docs/universal.md`, `docs/ui/universal/`; il database GPL si scarica, mai nel repository |
+| O | Ottimizzazione 0.16.0: firmware dal 73,0% al 44,6% della partizione | compilato e visto nel simulatore | `docs/optimization.md`; da provare sul dispositivo |
 
 ### Ripresa
 
 Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa blocca, prossimo passo.
 
-- **Prossimo passo:** richiesta in corso: dodici giochi col sensore di movimento, `docs/motion-games.md`. Ora la sosta
-  con la "Prova 3" di quel file; poi Sand Art, Tiny Planet, Gone Fishing e Moon Lander. Chiedere gli fps: non sono mai
+- **Prossimo passo:** prova sul dispositivo della 0.16.0 (`docs/optimization.md`). Poi, dei dodici giochi col sensore di
+  movimento (`docs/motion-games.md`), Sand Art, Tiny Planet, Gone Fishing e Moon Lander. Chiedere gli fps: non sono mai
   stati riferiti. Ogni gioco è un `motion_game::MotionGame` (`common/motion_game`).
 - Codice riletto e provato con tasti a caso: esito e limiti accettati in `docs/review-0.11.1.md`; `tools/simu_monkey.py`
   ripete la prova.
+- LVGL serve solo per i font: niente display, task o widget. Le icone 100x100 sono `GFX_INDEXED_RUNS` (al massimo 256
+  colori) e si disegnano con `gfx::drawImage()`. Il codice nuovo che lavora pixel per pixel va aggiunto ai file con `-O2`
+  in `main/CMakeLists.txt`: il resto è compilato per dimensione.
+- `fetch_repos.py` applica a esp-wifi-connect due patch separate e comprime la sua pagina: la prima non va cambiata, chi
+  l'ha già applicata riceverebbe un errore.
 - Mancano ancora le prove delle Fasi 4-8: dal log le righe `HAL-OTA: running`, `HAL-WIFI-SCAN`, `HAL-BLE`, `HAL-MEMO` e
   gli fps dei giochi. Home, Wake-on-LAN, Ping e Password solo su richiesta.
-- Chi aggiorna dalla 0.6.0 o precedente con PlatformIO deve cancellare `sdkconfig.capitano` (`sdkconfig` con idf.py):
-  `sdkconfig.defaults` ora attiva i ruoli BLE di Remote. Un `#error` in `main/hal/hal_ble.cpp` lo ricorda.
+- Chi aggiorna dalla 0.15.0 o precedente con PlatformIO deve cancellare `.pio` e `sdkconfig.capitano` (`build` e
+  `sdkconfig` con idf.py): `sdkconfig.defaults` è cambiato. Un `#error` in `main/hal/hal_display.cpp` lo ricorda.
 - BLE è stato attivato prima di conoscere l'heap del dispositivo: `hal::internal::bleStart()` lo misura e rinuncia se non
   basta. Con i valori reali correggere le soglie in `main/hal/hal_ble.cpp`. `wifiRelease()` libera il driver Wi-Fi prima.
 - Da riusare: `common/list_view` (elenco e dettaglio), `common/game` (motore), `common/name_view` (scrittura coi tasti, anche password),
@@ -107,7 +113,7 @@ Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa bloc
 - Prima schermata: la dashboard (`main/apps/app_launcher/view/dashboard.cpp`). Il tasto rosso nel menu torna lì.
 - Menu, nell'ordine chiesto dall'utente: IR Copy, Quick Notes (il Recorder originale), le cartelle Daily, Lab, Tools e
   Games, che aprono lo stesso carosello con le proprie app, e Settings per ultima. Pomodoro Timer è in Daily, IMU Bubble
-  Level in Tools, Remotes, Universal e Remote in Lab. Chain IoT è nascosta, il codice resta.
+  Level in Tools, Remotes, Universal e Remote in Lab. Chain IoT è stata tolta (ultimo commit: `e322145`).
 
 ## Funzioni
 
@@ -168,7 +174,7 @@ Games: motore comune, record in NVS, nomi e grafica originali.
 - Non scrivere mai eFuse; non attivare secure boot o flash encryption.
 - Lab passivo. LAN Devices, LAN Ports e Ping solo sulla sottorete collegata e con conferma al primo uso su ogni rete.
 - Wi-Fi Guard legge solo intestazioni di frame di gestione e non salva pacchetti.
-- Nessun segreto nel repository o nei log. EzData resta spento di default.
+- Nessun segreto nel repository o nei log.
 - Verificare la firma degli OTA nell'applicazione; la chiave privata resta fuori dal repository.
 - Mantenere le licenze. Non aggiungere al repository gli sprite del gatto, che hanno una licenza separata.
 

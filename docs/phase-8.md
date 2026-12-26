@@ -37,9 +37,8 @@ Verifiche sul computer, in `tests/`:
 
 ## Chain IoT
 
-Non è più registrata in `main/main.cpp` e `simu/main.cpp`; il codice resta. Per riaverla basta rimettere, dopo
-`AppLauncher`, `GetMooncake().installApp(std::make_unique<AppChainIot>());`. Con lei non si raggiungono più i moduli Chain e
-l'invio a EzData, che si comandavano solo da lì.
+Nascosta con la 0.11.0 e tolta con la 0.16.0 per fare spazio, insieme ai moduli Chain, all'invio a EzData e a MQTT, che si
+comandavano solo da lì. Il codice è nella storia: l'ultimo commit che lo contiene è `e322145`. Vedi `docs/optimization.md`.
 
 ## Scelte e limiti
 
@@ -52,6 +51,6 @@ l'invio a EzData, che si comandavano solo da lì.
 - **Noise** mostra dB rispetto a un momento scelto con OK: il microfono non è calibrato, quindi niente valori assoluti. Il
   suono non viene conservato.
 - **I2C Scan** usa la porta Grove: filo giallo G6, bianco G7, 5 V da PMG0 di M5PM1, secondo
-  <https://docs.m5stack.com/en/chain/Chain_Captain> e `hal_chain.cpp`. SDA è sul giallo per convenzione; se non risponde
+  <https://docs.m5stack.com/en/chain/Chain_Captain> e `hal_chain.cpp` dell'originale. SDA è sul giallo per convenzione; se non risponde
   nessuno prova anche al contrario. Non dà i 5 V quando il dispositivo è alimentato dalle porte. Il nome del componente è
   un'ipotesi: molti usano lo stesso indirizzo.

@@ -9,9 +9,9 @@ Fermarsi anche se il firmware supera l'85% della partizione o un gioco resta sot
 |---|---|---|
 | - | Moduli condivisi e Motion Test | provato sul dispositivo: "funziona benissimo" riferito dall'utente, senza misure |
 | 1 | Safe Cracker | provato sul dispositivo: "funziona bene" riferito dall'utente, senza fps né dettagli |
-| 2 | Gyro Pong | compilato e visto nel simulatore; da fare la Prova 3 |
-| 3 | Lighthouse | compilato e visto nel simulatore; da fare la Prova 3 |
-| 4 | Tea Time | compilato e visto nel simulatore; da fare la Prova 3 |
+| 2 | Gyro Pong | provato sul dispositivo: "Tutto ok. Perfetto", senza dettagli né fps |
+| 3 | Lighthouse | provato sul dispositivo: "Tutto ok. Perfetto", senza dettagli né fps |
+| 4 | Tea Time | provato sul dispositivo: "Tutto ok. Perfetto", senza dettagli né fps |
 | 5 | Sand Art | da fare |
 | 6 | Tiny Planet | da fare |
 | 7 | Gone Fishing | da fare |

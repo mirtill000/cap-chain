@@ -11,13 +11,11 @@
 #include <cstdio>
 #include <M5GFX.h>
 #include <SDL2/SDL.h>
-#include <lvgl.h>
 #include <array>
 #include <cassert>
 #include <cstdlib>
 #include <memory>
 #include <mooncake_log.h>
-#include <mutex>
 #include <random>
 #include <string_view>
 #include <thread>
@@ -28,9 +26,6 @@ constexpr std::string_view Tag = "HAL";
 std::unique_ptr<Hal> hal_instance;
 M5GFX display;
 std::unique_ptr<lgfx::LGFX_Sprite> gfx_canvas;
-lv_display_t* lvgl_display = nullptr;
-std::mutex lvgl_mutex;
-std::uint32_t last_lvgl_tick;
 
 bool isLeapYear(std::uint16_t year)
 {
@@ -47,64 +42,6 @@ std::uint8_t daysInMonth(std::uint16_t year, std::uint8_t month)
         return 29;
     }
     return MonthDays[month - 1];
-}
-
-ChainDeviceData defaultChainData(ChainDeviceKind kind)
-{
-    const RgbColor color{0xAB, 0xCD, 0xEF};
-    switch (kind) {
-        case ChainDeviceKind::Key:
-            return ChainKeyData{false, color};
-        case ChainDeviceKind::Angle:
-            return ChainAngleData{123, color};
-        case ChainDeviceKind::Joystick:
-            return ChainJoystickData{0, 0, false, color};
-        case ChainDeviceKind::Buzzer: {
-            ChainBuzzerData data;
-            data.rgb       = color;
-            data.frequency = 2700;
-            data.duty      = 50;
-            return data;
-        }
-        case ChainDeviceKind::Encoder: {
-            ChainEncoderData data;
-            data.rgb   = color;
-            data.value = 42;
-            data.delta = 1;
-            return data;
-        }
-        case ChainDeviceKind::Mono: {
-            ChainMonoData data;
-            data.rgb        = {0xFF, 0xFF, 0xFF};
-            data.brightness = 7;
-            return data;
-        }
-        case ChainDeviceKind::Rgb: {
-            ChainRgbData data;
-            data.rgb        = color;
-            data.brightness = 50;
-            return data;
-        }
-        case ChainDeviceKind::Pir:
-            return ChainPirData{color, false};
-        case ChainDeviceKind::Tof:
-            return ChainTofData{color, 123};
-    }
-    return ChainRgbData{color};
-}
-
-void lvgl_flush_cb(lv_display_t* lvgl_display, const lv_area_t* area, uint8_t* pixel_map)
-{
-    (void)area;
-    (void)pixel_map;
-
-    gfx_canvas->pushSprite(&display, 0, 0);
-
-#if CHAIN_CAPTAIN_DISPLAY_FPS_DEBUG
-    GetHAL().recordDisplayFrame();
-#endif
-
-    lv_display_flush_ready(lvgl_display);
 }
 
 }  // namespace
@@ -181,22 +118,10 @@ void Hal::init()
     panel->addKeyCodeMapping(SDLK_a, 1);
     panel->addKeyCodeMapping(SDLK_d, 2);
 
-    lv_init();
-    lvgl_display = lv_display_create(DisplayWidth, DisplayHeight);
-    lv_display_set_color_format(lvgl_display, LV_COLOR_FORMAT_RGB565);
-    lv_display_set_flush_cb(lvgl_display, lvgl_flush_cb);
-
-    constexpr std::size_t DrawBufferBytes = DisplayWidth * DisplayHeight * sizeof(std::uint16_t);
-    lv_display_set_buffers(lvgl_display, gfx_canvas->getBuffer(), nullptr, DrawBufferBytes,
-                           LV_DISPLAY_RENDER_MODE_FULL);
-    lv_timer_pause(lv_display_get_refr_timer(lvgl_display));
-
-    last_lvgl_tick       = millis();
     _display_initialized = true;
 
     _wifi_initialized = true;
     _wifi_status      = WifiStatus{};
-    initializeChainFixture();
 
     _debugger_receiver = std::make_unique<debugger::DebuggerReceiver>();
     _debugger_receiver->start();
@@ -239,41 +164,10 @@ void Hal::feedTheDog()
     applyDebuggerUpdates();
 
     const std::uint32_t now = millis();
-    hal::internal::ezdataUpdate(now);
-    if (_display_renderer == DisplayRenderer::Lvgl) {
-        lv_tick_inc(now - last_lvgl_tick);
-    }
-    last_lvgl_tick = now;
-
-    if (_display_renderer == DisplayRenderer::Lvgl) {
-        std::lock_guard<std::mutex> lock(lvgl_mutex);
-        lv_timer_handler();
-    }
-
 #if CHAIN_CAPTAIN_DISPLAY_FPS_DEBUG
     updateDisplayFps();
 #endif
     delay(1);
-}
-
-bool Hal::beginChainEzData()
-{
-    return hal::internal::ezdataStart();
-}
-
-void Hal::endChainEzData()
-{
-    hal::internal::ezdataStop();
-}
-
-EzDataStatus Hal::getChainEzDataStatus() const
-{
-    return hal::internal::ezdataStatus();
-}
-
-void Hal::publishChainEzDataSnapshot(const ChainSnapshot& snapshot)
-{
-    hal::internal::ezdataPublishChainSnapshot(snapshot);
 }
 
 void Hal::applyDebuggerUpdates()
@@ -337,98 +231,6 @@ void Hal::applyDebuggerUpdates()
         _imu_data.gyroZ  = imu_state.gyro_z;
     }
 
-    debugger::ChainState chain_state;
-    if (_debugger_receiver->consumeChainState(chain_state)) {
-        const auto find_existing = [this](std::uint32_t id, ChainDeviceKind kind) -> const ChainDeviceSnapshot* {
-            const auto find_in = [id, kind](const std::vector<ChainDeviceSnapshot>& devices) {
-                const auto found = std::find_if(devices.begin(), devices.end(), [id, kind](const auto& device) {
-                    return device.id == id && device.kind == kind;
-                });
-                return found == devices.end() ? nullptr : &*found;
-            };
-            if (const auto* device = find_in(_chain_left); device != nullptr) return device;
-            return find_in(_chain_right);
-        };
-        const auto convert_side = [&find_existing](const std::vector<debugger::ChainDeviceState>& devices) {
-            std::vector<ChainDeviceSnapshot> snapshots;
-            snapshots.reserve(devices.size());
-            for (const auto& device : devices) {
-                ChainDeviceKind kind = ChainDeviceKind::Key;
-                switch (device.kind) {
-                    case debugger::ChainDeviceKind::Key:
-                        kind = ChainDeviceKind::Key;
-                        break;
-                    case debugger::ChainDeviceKind::Angle:
-                        kind = ChainDeviceKind::Angle;
-                        break;
-                    case debugger::ChainDeviceKind::Joystick:
-                        kind = ChainDeviceKind::Joystick;
-                        break;
-                    case debugger::ChainDeviceKind::Buzzer:
-                        kind = ChainDeviceKind::Buzzer;
-                        break;
-                    case debugger::ChainDeviceKind::Encoder:
-                        kind = ChainDeviceKind::Encoder;
-                        break;
-                    case debugger::ChainDeviceKind::Mono:
-                        kind = ChainDeviceKind::Mono;
-                        break;
-                    case debugger::ChainDeviceKind::Rgb:
-                        kind = ChainDeviceKind::Rgb;
-                        break;
-                    case debugger::ChainDeviceKind::Pir:
-                        kind = ChainDeviceKind::Pir;
-                        break;
-                    case debugger::ChainDeviceKind::Tof:
-                        kind = ChainDeviceKind::Tof;
-                        break;
-                }
-                if (const auto* existing = find_existing(device.id, kind); existing != nullptr)
-                    snapshots.push_back(*existing);
-                else
-                    snapshots.push_back({device.id, kind, defaultChainData(kind)});
-                if (auto* data = std::get_if<ChainJoystickData>(&snapshots.back().data); data != nullptr) {
-                    if (device.x.has_value()) data->x = *device.x;
-                    if (device.y.has_value()) data->y = *device.y;
-                    if (device.pressed.has_value()) data->pressed = *device.pressed;
-                }
-                if (auto* data = std::get_if<ChainBuzzerData>(&snapshots.back().data); data != nullptr) {
-                    if (device.frequency.has_value()) data->frequency = *device.frequency;
-                    if (device.mode.has_value()) data->mode = *device.mode;
-                    if (device.duty.has_value()) data->duty = *device.duty;
-                    if (device.enabled.has_value()) data->enabled = *device.enabled;
-                }
-                if (auto* data = std::get_if<ChainEncoderData>(&snapshots.back().data); data != nullptr) {
-                    if (device.value.has_value()) data->value = static_cast<std::int16_t>(*device.value);
-                    if (device.delta.has_value()) data->delta = static_cast<std::int16_t>(*device.delta);
-                    if (device.pressed.has_value()) data->pressed = *device.pressed;
-                }
-                if (auto* data = std::get_if<ChainMonoData>(&snapshots.back().data); data != nullptr) {
-                    if (device.mode.has_value()) data->mode = *device.mode;
-                    if (device.brightness.has_value()) {
-                        data->brightness = std::min<std::uint8_t>(*device.brightness, 7);
-                        const auto gray  = static_cast<std::uint8_t>(((data->brightness + 1) * 255 + 4) / 8);
-                        data->rgb        = {gray, gray, gray};
-                    }
-                }
-                if (auto* data = std::get_if<ChainRgbData>(&snapshots.back().data); data != nullptr) {
-                    if (device.mode.has_value()) data->mode = *device.mode;
-                    if (device.brightness.has_value()) data->brightness = *device.brightness;
-                }
-                if (auto* data = std::get_if<ChainPirData>(&snapshots.back().data);
-                    data != nullptr && device.detected.has_value()) {
-                    data->detected = *device.detected;
-                }
-                if (auto* data = std::get_if<ChainTofData>(&snapshots.back().data);
-                    data != nullptr && device.distance.has_value()) {
-                    data->distanceMm = static_cast<std::uint16_t>(*device.distance);
-                }
-            }
-            return snapshots;
-        };
-        applyChainFixture(convert_side(chain_state.left), convert_side(chain_state.right));
-    }
-
     debugger::ButtonUpdate button_update;
     if (_debugger_receiver->consumeButtonUpdate(button_update)) {
         switch (button_update.button) {
@@ -448,39 +250,10 @@ void Hal::applyDebuggerUpdates()
     }
 }
 
-bool Hal::lvglLock()
-{
-    lvgl_mutex.lock();
-    return true;
-}
-
-void Hal::lvglUnlock()
-{
-    lvgl_mutex.unlock();
-}
-
 bool Hal::setDisplayRenderer(DisplayRenderer renderer)
 {
-    if (!_display_initialized) {
-        return false;
-    }
-
-    std::lock_guard<std::mutex> lock(lvgl_mutex);
-    if (_display_renderer == renderer) {
-        return true;
-    }
-
-    auto* refresh_timer = lv_display_get_refr_timer(lvgl_display);
-    if (renderer == DisplayRenderer::Gfx) {
-        lv_timer_pause(refresh_timer);
-    } else {
-        lv_timer_resume(refresh_timer);
-        lv_obj_invalidate(lv_display_get_screen_active(lvgl_display));
-    }
-
     _display_renderer = renderer;
-    last_lvgl_tick    = millis();
-    return true;
+    return _display_initialized;
 }
 
 lgfx::LGFX_Sprite& Hal::gfxCanvas()
@@ -622,11 +395,7 @@ bool Hal::setDisplayRotation(int rotation)
     if (!_display_initialized || rotation < 0 || rotation > 3) {
         return false;
     }
-    std::lock_guard<std::mutex> lock(lvgl_mutex);
     display.setRotation(rotation);
     _display_rotation = rotation;
-    if (_display_renderer == DisplayRenderer::Lvgl) {
-        lv_obj_invalidate(lv_display_get_screen_active(lvgl_display));
-    }
     return true;
 }

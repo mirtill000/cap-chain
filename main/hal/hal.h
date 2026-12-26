@@ -68,109 +68,6 @@ struct RgbColor {
     std::uint8_t blue  = 0;
 };
 
-enum class ChainDeviceKind : std::uint8_t {
-    Key,
-    Angle,
-    Joystick,
-    Buzzer,
-    Encoder,
-    Mono,
-    Rgb,
-    Pir,
-    Tof,
-};
-
-struct ChainKeyData {
-    bool pressed = false;
-    RgbColor rgb;
-};
-
-struct ChainAngleData {
-    std::uint16_t angleDegrees = 0;
-    RgbColor rgb;
-};
-
-struct ChainJoystickData {
-    // Calibrated values in [-127, 127], centered at zero, using the device's native axes.
-    std::int16_t x = 0;
-    std::int16_t y = 0;
-    bool pressed   = false;
-    RgbColor rgb;
-};
-
-struct ChainBuzzerData {
-    RgbColor rgb;
-    std::uint16_t frequency = 0;
-    std::uint8_t mode       = 0;
-    std::uint8_t duty       = 0;
-    bool enabled            = false;
-};
-
-struct ChainEncoderData {
-    RgbColor rgb;
-    std::int16_t value = 0;
-    std::int16_t delta = 0;
-    bool pressed       = false;
-};
-
-struct ChainMonoData {
-    RgbColor rgb;
-    std::uint8_t mode       = 0;
-    std::uint8_t brightness = 0;
-};
-
-struct ChainRgbData {
-    RgbColor rgb;
-    std::uint8_t mode       = 0;
-    std::uint8_t brightness = 0;
-};
-
-struct ChainPirData {
-    RgbColor rgb;
-    bool detected = false;
-};
-
-struct ChainTofData {
-    RgbColor rgb;
-    std::uint16_t distanceMm = 0;
-};
-
-using ChainDeviceData = std::variant<ChainKeyData, ChainAngleData, ChainJoystickData, ChainBuzzerData, ChainEncoderData,
-                                     ChainMonoData, ChainRgbData, ChainPirData, ChainTofData>;
-
-struct ChainDeviceSnapshot {
-    // Device IDs are stable while a module remains connected and are nonzero;
-    // zero is reserved by the app for Captain itself.
-    std::uint32_t id     = 0;
-    ChainDeviceKind kind = ChainDeviceKind::Key;
-    ChainDeviceData data;
-};
-
-struct ChainSnapshot {
-    std::uint32_t capturedAt       = 0;
-    std::uint32_t topologyRevision = 0;
-    // Both sides are ordered from the module nearest Captain to the farthest.
-    std::vector<ChainDeviceSnapshot> left;
-    std::vector<ChainDeviceSnapshot> right;
-    // An empty topology is meaningful only after initial discovery finishes.
-    bool initialScanComplete = false;
-};
-
-enum class EzDataState : std::uint8_t {
-    Off,
-    WaitingForWifi,
-    Registering,
-    Connecting,
-    Connected,
-    Failed,
-};
-
-struct EzDataStatus {
-    EzDataState state = EzDataState::Off;
-    std::string pairingCode;
-    std::string lastError;
-};
-
 // Of a captured signal, then of one to send or to save.
 constexpr std::size_t IrMaximumPulseCount         = 512;
 constexpr std::size_t IrMaximumSentPulseCount     = 1024;
@@ -439,7 +336,6 @@ struct OtaStatus {
 };
 
 enum class DisplayRenderer : std::uint8_t {
-    Lvgl,
     Gfx,
 };
 
@@ -448,13 +344,12 @@ struct DeviceSettings {
     int displayRotation     = 0;
     std::string screensaver = "cat-spring";
     // Without buttons, inside the apps. 0 keeps the display on.
-    int screenOffSeconds     = 120;
-    int speakerVolume        = 80;
-    bool buttonSfxEnabled    = true;
-    std::string timezone     = "UTC0";
-    bool use24HourClock      = true;
-    bool autoTimeSync        = true;
-    bool ezDataUploadEnabled = false;
+    int screenOffSeconds  = 120;
+    int speakerVolume     = 80;
+    bool buttonSfxEnabled = true;
+    std::string timezone  = "UTC0";
+    bool use24HourClock   = true;
+    bool autoTimeSync     = true;
 };
 
 class Hal {
@@ -501,8 +396,6 @@ public:
     bool saveAppText(const char* key, const std::string& text);
 
     /* --------------------------------- Display -------------------------------- */
-    bool lvglLock();
-    void lvglUnlock();
     bool setDisplayRenderer(DisplayRenderer renderer);
     DisplayRenderer displayRenderer() const
     {
@@ -516,13 +409,13 @@ public:
     void recordDisplayFrame()
     {
 #if CHAIN_CAPTAIN_DISPLAY_FPS_DEBUG
-        _display_fps.recordFrame(_display_renderer == DisplayRenderer::Lvgl);
+        _display_fps.recordFrame();
 #endif
     }
     void updateDisplayFps()
     {
 #if CHAIN_CAPTAIN_DISPLAY_FPS_DEBUG
-        _display_fps.update(_display_renderer == DisplayRenderer::Lvgl, millis());
+        _display_fps.update(millis());
 #endif
     }
     bool setBackLightBrightness(int brightness);
@@ -542,17 +435,6 @@ public:
     {
         return _rgb_color;
     }
-
-    /* ---------------------------------- Chain --------------------------------- */
-    bool beginChain();
-    void endChain();
-    ChainSnapshot getChainSnapshot();
-    bool setChainRgb(std::uint32_t deviceId, RgbColor color);
-
-    bool beginChainEzData();
-    void endChainEzData();
-    EzDataStatus getChainEzDataStatus() const;
-    void publishChainEzDataSnapshot(const ChainSnapshot& snapshot);
 
     /* --------------------------------- Button --------------------------------- */
     Button btnPwr;
@@ -780,19 +662,3 @@ private:
 };
 
 Hal& GetHAL();
-
-class LvglLockGuard {
-public:
-    LvglLockGuard()
-    {
-        GetHAL().lvglLock();
-    }
-
-    ~LvglLockGuard()
-    {
-        GetHAL().lvglUnlock();
-    }
-
-    LvglLockGuard(const LvglLockGuard&)            = delete;
-    LvglLockGuard& operator=(const LvglLockGuard&) = delete;
-};

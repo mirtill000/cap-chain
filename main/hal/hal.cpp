@@ -137,30 +137,9 @@ void Hal::feedTheDog()
 {
     const auto now = millis();
     hal::internal::wifiUpdate(now);
-    hal::internal::ezdataUpdate(now);
     hal::internal::otaUpdate(now);
 #if CHAIN_CAPTAIN_DISPLAY_FPS_DEBUG
     updateDisplayFps();
 #endif
     vTaskDelay(1);
-}
-
-bool Hal::beginChainEzData()
-{
-    return hal::internal::ezdataStart();
-}
-
-void Hal::endChainEzData()
-{
-    hal::internal::ezdataStop();
-}
-
-EzDataStatus Hal::getChainEzDataStatus() const
-{
-    return hal::internal::ezdataStatus();
-}
-
-void Hal::publishChainEzDataSnapshot(const ChainSnapshot& snapshot)
-{
-    hal::internal::ezdataPublishChainSnapshot(snapshot);
 }

@@ -7,7 +7,6 @@
 
 #include "pages/about_page.h"
 #include "pages/add_network_page.h"
-#include "pages/controls_test_page.h"
 #include "pages/menu_page.h"
 #include "pages/rgb_test_page.h"
 #include "pages/saved_networks_page.h"
@@ -62,7 +61,6 @@ private:
     void findShortcuts();
     void openDateTimeEditorPage();
     void openAboutPage();
-    void openControlsTestPage();
     void openRgbTestPage();
 
     std::uint32_t _theme_color = settings::view::DefaultTheme.background;
@@ -84,7 +82,6 @@ private:
     // Menu items only refer to their text.
     std::vector<launcher::Shortcut> _shortcuts;
     std::vector<std::string> _shortcut_labels;
-    bool _open_controls_test_requested           = false;
     bool _open_rgb_test_requested                = false;
     bool _power_button_double_click_was_enabled  = true;
     bool _power_button_double_click_guard_active = false;

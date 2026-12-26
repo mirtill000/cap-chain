@@ -16,15 +16,13 @@
 #include <string>
 #include <string_view>
 #include <thread>
-#include <unordered_set>
 #include <zmq.h>
 
 namespace {
 
-constexpr std::string_view Tag                   = "Debugger";
-constexpr std::string_view DefaultEndpoint       = "tcp://127.0.0.1:5557";
-constexpr int PollTimeoutMs                      = 100;
-constexpr std::size_t MaximumChainDevicesPerSide = 12;
+constexpr std::string_view Tag             = "Debugger";
+constexpr std::string_view DefaultEndpoint = "tcp://127.0.0.1:5557";
+constexpr int PollTimeoutMs                = 100;
 
 std::optional<debugger::BatteryPowerSource> parsePowerSource(std::string_view value)
 {
@@ -80,100 +78,9 @@ std::optional<debugger::ButtonId> parseButtonId(std::string_view value)
     return std::nullopt;
 }
 
-std::optional<debugger::ChainDeviceKind> parseChainDeviceKind(std::string_view value)
-{
-    if (value == "key") return debugger::ChainDeviceKind::Key;
-    if (value == "angle") return debugger::ChainDeviceKind::Angle;
-    if (value == "joystick") return debugger::ChainDeviceKind::Joystick;
-    if (value == "buzzer") return debugger::ChainDeviceKind::Buzzer;
-    if (value == "encoder") return debugger::ChainDeviceKind::Encoder;
-    if (value == "mono") return debugger::ChainDeviceKind::Mono;
-    if (value == "rgb") return debugger::ChainDeviceKind::Rgb;
-    if (value == "pir") return debugger::ChainDeviceKind::Pir;
-    if (value == "tof") return debugger::ChainDeviceKind::Tof;
-    return std::nullopt;
-}
-
 bool isNumber(ArduinoJson::JsonVariantConst value)
 {
     return value.is<float>() || value.is<double>() || value.is<int>();
-}
-
-bool parseJoystickAxis(ArduinoJson::JsonVariantConst value, std::optional<std::int16_t>& output)
-{
-    if (value.isUnbound()) return true;
-    if (!value.is<int>()) return false;
-    const int axis = value.as<int>();
-    if (axis < -127 || axis > 127) return false;
-    output = static_cast<std::int16_t>(axis);
-    return true;
-}
-
-bool parseOptionalInt(ArduinoJson::JsonVariantConst value, std::int32_t minimum, std::int32_t maximum,
-                      std::optional<std::int32_t>& output)
-{
-    output.reset();
-    if (value.isUnbound()) return true;
-    if (!value.is<int>()) return false;
-    const auto number = value.as<std::int32_t>();
-    if (number < minimum || number > maximum) return false;
-    output = number;
-    return true;
-}
-
-bool parseOptionalBool(ArduinoJson::JsonVariantConst value, std::optional<bool>& output)
-{
-    if (value.isUnbound()) return true;
-    if (!value.is<bool>()) return false;
-    output = value.as<bool>();
-    return true;
-}
-
-bool parseChainSide(ArduinoJson::JsonVariantConst value, std::vector<debugger::ChainDeviceState>& output,
-                    std::unordered_set<std::uint32_t>& ids)
-{
-    if (!value.is<ArduinoJson::JsonArrayConst>()) return false;
-    const auto devices = value.as<ArduinoJson::JsonArrayConst>();
-    if (devices.size() > MaximumChainDevicesPerSide) return false;
-
-    output.reserve(devices.size());
-    for (const ArduinoJson::JsonObjectConst device : devices) {
-        if (!isNumber(device["id"]) || !device["kind"].is<const char*>()) return false;
-        const auto raw_id = device["id"].as<std::int64_t>();
-        const auto kind   = parseChainDeviceKind(device["kind"].as<const char*>());
-        if (raw_id <= 0 || raw_id > UINT32_MAX || !kind.has_value()) return false;
-
-        debugger::ChainDeviceState state;
-        state.id   = static_cast<std::uint32_t>(raw_id);
-        state.kind = *kind;
-        if (state.kind == debugger::ChainDeviceKind::Joystick) {
-            if (!parseJoystickAxis(device["x"], state.x) || !parseJoystickAxis(device["y"], state.y)) return false;
-        }
-        if (state.kind == debugger::ChainDeviceKind::Joystick || state.kind == debugger::ChainDeviceKind::Encoder) {
-            if (!parseOptionalBool(device["pressed"], state.pressed)) return false;
-        }
-        std::optional<std::int32_t> number;
-        if (!parseOptionalInt(device["value"], -32768, 32767, number)) return false;
-        state.value = number;
-        if (!parseOptionalInt(device["delta"], -32768, 32767, number)) return false;
-        state.delta = number;
-        if (!parseOptionalInt(device["distance"], 0, 65535, number)) return false;
-        state.distance = number;
-        if (!parseOptionalInt(device["frequency"], 0, 10000, number)) return false;
-        if (number.has_value()) state.frequency = static_cast<std::uint16_t>(*number);
-        if (!parseOptionalInt(device["mode"], 0, 255, number)) return false;
-        if (number.has_value()) state.mode = static_cast<std::uint8_t>(*number);
-        if (!parseOptionalInt(device["duty"], 0, 100, number)) return false;
-        if (number.has_value()) state.duty = static_cast<std::uint8_t>(*number);
-        const int maximum_brightness = state.kind == debugger::ChainDeviceKind::Mono ? 7 : 255;
-        if (!parseOptionalInt(device["brightness"], 0, maximum_brightness, number)) return false;
-        if (number.has_value()) state.brightness = static_cast<std::uint8_t>(*number);
-        if (!parseOptionalBool(device["enabled"], state.enabled)) return false;
-        if (!parseOptionalBool(device["detected"], state.detected)) return false;
-        if (!ids.insert(state.id).second) return false;
-        output.push_back(state);
-    }
-    return true;
 }
 
 std::string makeReply(std::string_view id, bool ok, std::string_view error = {})
@@ -250,15 +157,6 @@ public:
         }
         state = *_pending_imu_state;
         _pending_imu_state.reset();
-        return true;
-    }
-
-    bool consumeChainState(ChainState& state)
-    {
-        std::lock_guard<std::mutex> lock(_mutex);
-        if (!_pending_chain_state.has_value()) return false;
-        state = std::move(*_pending_chain_state);
-        _pending_chain_state.reset();
         return true;
     }
 
@@ -385,21 +283,6 @@ private:
             }
             return makeReply(id, true);
         }
-        if (type == "chain") {
-            const ArduinoJson::JsonObjectConst data = message["data"].as<ArduinoJson::JsonObjectConst>();
-            if (data.isNull()) return makeReply(id, false, "invalid_chain_data");
-
-            ChainState state;
-            std::unordered_set<std::uint32_t> ids;
-            if (!parseChainSide(data["left"], state.left, ids) || !parseChainSide(data["right"], state.right, ids)) {
-                return makeReply(id, false, "invalid_chain_data");
-            }
-            {
-                std::lock_guard<std::mutex> lock(_mutex);
-                _pending_chain_state = std::move(state);
-            }
-            return makeReply(id, true);
-        }
         if (type != "status") {
             return makeReply(id, false, "unknown_type");
         }
@@ -462,7 +345,6 @@ private:
     std::mutex _mutex;
     std::optional<StatusState> _pending_status_state;
     std::optional<ImuState> _pending_imu_state;
-    std::optional<ChainState> _pending_chain_state;
     std::deque<ButtonUpdate> _pending_button_updates;
 };
 
@@ -485,11 +367,6 @@ bool DebuggerReceiver::consumeStatusState(StatusState& state)
 bool DebuggerReceiver::consumeImuState(ImuState& state)
 {
     return _impl->consumeImuState(state);
-}
-
-bool DebuggerReceiver::consumeChainState(ChainState& state)
-{
-    return _impl->consumeChainState(state);
 }
 
 bool DebuggerReceiver::consumeButtonUpdate(ButtonUpdate& update)

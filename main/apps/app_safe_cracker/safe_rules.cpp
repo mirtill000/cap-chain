@@ -97,11 +97,6 @@ float Rules::speedLimit() const
     return std::max(50.0F, 100.0F - 7.0F * static_cast<float>(_safe - 1));
 }
 
-float Rules::openingProgress() const
-{
-    return _phase == Phase::Opening ? std::min(_phase_seconds / OpeningTime, 1.0F) : 0.0F;
-}
-
 int Rules::numberAt(float angle)
 {
     const int number = static_cast<int>(std::lround(-angle / DegreesPerNumber)) % DialNumbers;

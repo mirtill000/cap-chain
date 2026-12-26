@@ -95,8 +95,6 @@ public:
     {
         return _reward;
     }
-    // From 0 to 1.
-    float openingProgress() const;
     // Number under the mark for an angle of the device.
     static int numberAt(float angle);
     // For the tests: angle of the number to find, and how far from it is still good.

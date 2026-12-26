@@ -12,7 +12,6 @@
 #endif
 
 #if CHAIN_CAPTAIN_DISPLAY_FPS_DEBUG
-#include <atomic>
 #include <mooncake_log.h>
 #endif
 
@@ -22,70 +21,32 @@ namespace display_debug {
 
 class DisplayFpsMonitor final {
 public:
-    void recordFrame(bool lvgl)
+    void recordFrame()
     {
 #if CHAIN_CAPTAIN_DISPLAY_FPS_DEBUG
-        if (lvgl) {
-            _lvgl_frames.fetch_add(1, std::memory_order_relaxed);
-        } else {
-            _gfx_frames.fetch_add(1, std::memory_order_relaxed);
-        }
-#else
-        (void)lvgl;
+        ++_frames;
 #endif
     }
 
-    void update(bool lvgl, std::uint32_t now)
+    void update(std::uint32_t now)
     {
 #if CHAIN_CAPTAIN_DISPLAY_FPS_DEBUG
-        if (!_initialized || _lvgl != lvgl) {
-            clearCounters();
-            _lvgl         = lvgl;
-            _window_start = now;
-            _initialized  = true;
-            return;
-        }
-
         const std::uint32_t elapsed = now - _window_start;
         if (elapsed < 1000) {
             return;
         }
-
-        const std::uint32_t frames = lvgl ? _lvgl_frames.exchange(0, std::memory_order_relaxed)
-                                          : _gfx_frames.exchange(0, std::memory_order_relaxed);
-        clearInactiveCounter(lvgl);
-
-        const std::uint32_t fps = elapsed == 0 ? 0 : (frames * 1000U + elapsed / 2U) / elapsed;
-        mclog::tagInfo("FPS", "display fps [{}]: {}", lvgl ? "LVGL" : "GFX", fps);
+        mclog::tagInfo("FPS", "display fps: {}", (_frames * 1000U + elapsed / 2U) / elapsed);
+        _frames       = 0;
         _window_start = now;
 #else
-        (void)lvgl;
         (void)now;
 #endif
     }
 
 private:
 #if CHAIN_CAPTAIN_DISPLAY_FPS_DEBUG
-    void clearCounters()
-    {
-        _gfx_frames.store(0, std::memory_order_relaxed);
-        _lvgl_frames.store(0, std::memory_order_relaxed);
-    }
-
-    void clearInactiveCounter(bool lvgl)
-    {
-        if (lvgl) {
-            _gfx_frames.store(0, std::memory_order_relaxed);
-        } else {
-            _lvgl_frames.store(0, std::memory_order_relaxed);
-        }
-    }
-
-    std::atomic<std::uint32_t> _gfx_frames{0};
-    std::atomic<std::uint32_t> _lvgl_frames{0};
+    std::uint32_t _frames       = 0;
     std::uint32_t _window_start = 0;
-    bool _lvgl                  = false;
-    bool _initialized           = false;
 #endif
 };
 

@@ -29,7 +29,6 @@ constexpr char ButtonSfxKey[]    = "button_sfx";
 constexpr char TimezoneKey[]     = "timezone";
 constexpr char Clock24HourKey[]  = "clock_24h";
 constexpr char AutoTimeSyncKey[] = "auto_sync";
-constexpr char EzDataUploadKey[] = "ezdata_upload";
 constexpr std::int32_t SchemaVer = 5;
 
 constexpr int MinimumBrightness          = 10;
@@ -61,7 +60,7 @@ bool settingsEqual(const DeviceSettings& left, const DeviceSettings& right)
            left.screensaver == right.screensaver && left.screenOffSeconds == right.screenOffSeconds &&
            left.speakerVolume == right.speakerVolume && left.buttonSfxEnabled == right.buttonSfxEnabled &&
            left.timezone == right.timezone && left.use24HourClock == right.use24HourClock &&
-           left.autoTimeSync == right.autoTimeSync && left.ezDataUploadEnabled == right.ezDataUploadEnabled;
+           left.autoTimeSync == right.autoTimeSync;
 }
 
 int readBoundedInt(nvs_handle_t handle, const char* key, int defaultValue, int minimum, int maximum)
@@ -192,15 +191,14 @@ bool Hal::loadDeviceSettings()
 
     loaded.backlightBrightness =
         readBoundedInt(handle, BrightnessKey, loaded.backlightBrightness, MinimumBrightness, MaximumBrightness);
-    loaded.displayRotation     = readBoundedInt(handle, RotationKey, loaded.displayRotation, 0, 3);
-    loaded.screensaver         = readString(handle, ScreensaverKey, loaded.screensaver, MaximumScreensaver);
-    loaded.screenOffSeconds    = readBoundedInt(handle, ScreenOffKey, loaded.screenOffSeconds, 0, MaximumScreenOff);
-    loaded.speakerVolume       = readBoundedInt(handle, VolumeKey, loaded.speakerVolume, MinimumVolume, MaximumVolume);
-    loaded.buttonSfxEnabled    = readBool(handle, ButtonSfxKey, loaded.buttonSfxEnabled);
-    loaded.timezone            = readString(handle, TimezoneKey, loaded.timezone, MaximumTimezone);
-    loaded.use24HourClock      = readBool(handle, Clock24HourKey, loaded.use24HourClock);
-    loaded.autoTimeSync        = readBool(handle, AutoTimeSyncKey, loaded.autoTimeSync);
-    loaded.ezDataUploadEnabled = readBool(handle, EzDataUploadKey, loaded.ezDataUploadEnabled);
+    loaded.displayRotation  = readBoundedInt(handle, RotationKey, loaded.displayRotation, 0, 3);
+    loaded.screensaver      = readString(handle, ScreensaverKey, loaded.screensaver, MaximumScreensaver);
+    loaded.screenOffSeconds = readBoundedInt(handle, ScreenOffKey, loaded.screenOffSeconds, 0, MaximumScreenOff);
+    loaded.speakerVolume    = readBoundedInt(handle, VolumeKey, loaded.speakerVolume, MinimumVolume, MaximumVolume);
+    loaded.buttonSfxEnabled = readBool(handle, ButtonSfxKey, loaded.buttonSfxEnabled);
+    loaded.timezone         = readString(handle, TimezoneKey, loaded.timezone, MaximumTimezone);
+    loaded.use24HourClock   = readBool(handle, Clock24HourKey, loaded.use24HourClock);
+    loaded.autoTimeSync     = readBool(handle, AutoTimeSyncKey, loaded.autoTimeSync);
     nvs_close(handle);
 
     _device_settings      = sanitizeSettings(std::move(loaded));
@@ -210,10 +208,10 @@ bool Hal::loadDeviceSettings()
     ESP_LOGI(
         Tag,
         "settings loaded: brightness=%d rotation=%d screensaver=%s volume=%d button_sfx=%d timezone=%s clock_24h=%d "
-        "auto_sync=%d ezdata_upload=%d",
+        "auto_sync=%d",
         _device_settings.backlightBrightness, _device_settings.displayRotation, _device_settings.screensaver.c_str(),
         _device_settings.speakerVolume, _device_settings.buttonSfxEnabled, _device_settings.timezone.c_str(),
-        _device_settings.use24HourClock, _device_settings.autoTimeSync, _device_settings.ezDataUploadEnabled);
+        _device_settings.use24HourClock, _device_settings.autoTimeSync);
     return true;
 }
 
@@ -263,9 +261,6 @@ bool Hal::saveDeviceSettings(const DeviceSettings& settings)
     }
     if (result == ESP_OK) {
         result = nvs_set_u8(handle, AutoTimeSyncKey, sanitized.autoTimeSync ? 1 : 0);
-    }
-    if (result == ESP_OK) {
-        result = nvs_set_u8(handle, EzDataUploadKey, sanitized.ezDataUploadEnabled ? 1 : 0);
     }
     if (result == ESP_OK) {
         result = nvs_commit(handle);

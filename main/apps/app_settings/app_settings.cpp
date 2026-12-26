@@ -219,9 +219,6 @@ void AppSettings::onRunning()
     } else if (_open_about_requested) {
         openAboutPage();
     }
-    if (_open_controls_test_requested) {
-        openControlsTestPage();
-    }
     if (_open_rgb_test_requested) {
         openRgbTestPage();
     }
@@ -243,7 +240,6 @@ void AppSettings::onClose()
     _active_page_initialized         = false;
     _open_date_time_editor_requested = false;
     _open_about_requested            = false;
-    _open_controls_test_requested    = false;
     _open_rgb_test_requested         = false;
     if (_power_button_double_click_guard_active) {
         if (!GetHAL().setPowerButtonDoubleClickEnabled(_power_button_double_click_was_enabled)) {
@@ -285,9 +281,6 @@ void AppSettings::openRootMenu()
             _open_about_requested = true;
         }
     });
-
-    // auto& development = sections.emplace_back("Development");
-    // development.addItem<ActionItem>("Controls Lab", [this]() { _open_controls_test_requested = true; });
 
     _menu_view = std::make_unique<settings::view::MenuView>();
     _menu_view->init(std::move(sections));
@@ -664,12 +657,6 @@ void AppSettings::openAboutPage()
 {
     _open_about_requested = false;
     pushPage(std::make_unique<settings::AboutPage>());
-}
-
-void AppSettings::openControlsTestPage()
-{
-    _open_controls_test_requested = false;
-    pushPage(std::make_unique<settings::ControlsTestPage>());
 }
 
 void AppSettings::openRgbTestPage()

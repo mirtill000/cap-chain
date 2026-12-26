@@ -25,14 +25,6 @@ const imu = {
     verticalOutput: document.querySelector("#imu-vertical-output"),
 };
 
-const chain = {
-    control: document.querySelector(".chain-control"),
-    leftList: document.querySelector("#chain-left-list"),
-    leftCount: document.querySelector("#chain-left-count"),
-    rightList: document.querySelector("#chain-right-list"),
-    rightCount: document.querySelector("#chain-right-count"),
-};
-
 const STATUS_APPLY_DELAY_MS = 180;
 const BUTTON_PULSE_MS = 90;
 const IMU_SEND_INTERVAL_MS = 32;
@@ -40,7 +32,6 @@ const IMU_DRAG_DEGREES_PER_PIXEL = 0.46;
 const IMU_SNAP_COSINE = Math.cos((18 * Math.PI) / 180);
 const IMU_VERTICAL_Z_LIMIT = Math.sin((18 * Math.PI) / 180);
 const IMU_SPIN_SNAP_DEGREES = 12;
-const MAX_CHAIN_DEVICES_PER_SIDE = 12;
 const debuggerButtons = document.querySelectorAll("[data-debugger-button]");
 const debuggerButtonsByKey = new Map(Array.from(debuggerButtons, (button) => [button.dataset.keyboardKey, button]));
 const buttonQueues = new Map();
@@ -63,10 +54,6 @@ const imuSnapTargets = [
     { pitch: 0, roll: 90, label: "Vertical · −X" },
     { pitch: 0, roll: -90, label: "Vertical · +X" },
 ];
-const chainState = {
-    left: [{ id: 1, kind: "key" }],
-    right: [{ id: 2, kind: "angle" }],
-};
 let statusApplyTimer;
 let statusRequestInFlight = false;
 let statusApplyQueued = false;
@@ -76,9 +63,6 @@ let imuRequestInFlight = false;
 let imuSendQueued = false;
 let imuSpinLastTime;
 let imuSpinLastValue = 0;
-let chainRequestInFlight = false;
-let chainSendQueued = false;
-let nextChainDeviceId = 3;
 let simulatorWasOnline = false;
 
 function setConnection(state) {
@@ -171,183 +155,6 @@ function imuMessage() {
     };
 }
 
-function chainMessage() {
-    const snapshot = (devices) => devices.map(({ id, kind, x, y, pressed, value, delta }) => {
-        if (kind === "joystick") return { id, kind, x, y, pressed };
-        if (kind === "encoder") return { id, kind, value, delta, pressed };
-        return { id, kind };
-    });
-    return {
-        type: "chain",
-        data: {
-            left: snapshot(chainState.left),
-            right: snapshot(chainState.right),
-        },
-    };
-}
-
-function renderJoystickControls(device) {
-    const controls = document.createElement("div");
-    controls.className = "chain-joystick-controls";
-
-    for (const axis of ["x", "y"]) {
-        const row = document.createElement("div");
-        row.className = "chain-joystick-axis";
-        const label = document.createElement("label");
-        label.textContent = axis.toUpperCase();
-        const range = document.createElement("input");
-        range.type = "range";
-        range.id = `chain-joystick-${device.id}-${axis}`;
-        range.min = "-127";
-        range.max = "127";
-        range.step = "1";
-        range.value = String(device[axis]);
-        range.setAttribute("aria-label", `Joystick ${device.id} ${axis.toUpperCase()}`);
-        label.htmlFor = range.id;
-
-        const number = document.createElement("input");
-        number.type = "number";
-        number.min = range.min;
-        number.max = range.max;
-        number.step = range.step;
-        number.value = range.value;
-        number.setAttribute("aria-label", `Joystick ${device.id} ${axis.toUpperCase()} value`);
-
-        const updateAxis = (value) => {
-            device[axis] = clamp(Math.round(value), -127, 127);
-            range.value = String(device[axis]);
-            number.value = range.value;
-            setRangeProgress(range);
-            flushChainState();
-        };
-        range.addEventListener("input", () => updateAxis(range.valueAsNumber));
-        number.addEventListener("input", () => {
-            if (Number.isFinite(number.valueAsNumber)) updateAxis(number.valueAsNumber);
-        });
-        number.addEventListener("change", () => {
-            if (!Number.isFinite(number.valueAsNumber)) number.value = String(device[axis]);
-        });
-        setRangeProgress(range);
-        row.append(label, range, number);
-        controls.append(row);
-    }
-
-    controls.append(renderChainPressedControl(device, "Joystick"));
-    return controls;
-}
-
-function renderChainPressedControl(device, name) {
-    const pressed = document.createElement("label");
-    pressed.className = "switch-row chain-joystick-pressed";
-    const label = document.createElement("span");
-    label.textContent = "Pressed";
-    const input = document.createElement("input");
-    input.type = "checkbox";
-    input.checked = device.pressed;
-    input.setAttribute("aria-label", `${name} ${device.id} pressed`);
-    input.addEventListener("change", () => {
-        device.pressed = input.checked;
-        flushChainState();
-    });
-    const indicator = document.createElement("i");
-    indicator.setAttribute("aria-hidden", "true");
-    pressed.append(label, input, indicator);
-    return pressed;
-}
-
-function renderEncoderControls(device) {
-    const controls = document.createElement("div");
-    controls.className = "chain-joystick-controls";
-
-    for (const field of ["value", "delta"]) {
-        const label = document.createElement("label");
-        label.className = "field";
-        const name = document.createElement("span");
-        name.textContent = field === "value" ? "Value" : "Delta";
-        const wrapper = document.createElement("span");
-        wrapper.className = "number-field";
-        const number = document.createElement("input");
-        number.type = "number";
-        number.min = "-32768";
-        number.max = "32767";
-        number.step = "1";
-        number.value = String(device[field]);
-        number.setAttribute("aria-label", `Encoder ${device.id} ${field}`);
-        number.addEventListener("input", () => {
-            if (!Number.isFinite(number.valueAsNumber)) return;
-            device[field] = clamp(Math.round(number.valueAsNumber), -32768, 32767);
-            number.value = String(device[field]);
-            flushChainState();
-        });
-        number.addEventListener("change", () => {
-            if (!Number.isFinite(number.valueAsNumber)) number.value = String(device[field]);
-        });
-        wrapper.append(number);
-        label.append(name, wrapper);
-        controls.append(label);
-    }
-
-    controls.append(renderChainPressedControl(device, "Encoder"));
-    return controls;
-}
-
-function renderChainSide(side) {
-    const devices = chainState[side];
-    const list = chain[`${side}List`];
-    const count = chain[`${side}Count`];
-    list.replaceChildren();
-
-    devices.forEach((device, index) => {
-        const row = document.createElement("div");
-        row.className = "chain-device";
-
-        const heading = document.createElement("div");
-        heading.className = "chain-device-heading";
-
-        const label = document.createElement("div");
-        const name = document.createElement("strong");
-        name.textContent = {
-            key: "Key",
-            angle: "Angle",
-            joystick: "Joystick",
-            buzzer: "Buzzer",
-            encoder: "Encoder",
-            mono: "Mono",
-            rgb: "RGB",
-            pir: "PIR",
-            tof: "ToF",
-        }[device.kind];
-        const id = document.createElement("small");
-        id.textContent = `#${String(device.id).padStart(2, "0")}`;
-        label.append(name, id);
-
-        const remove = document.createElement("button");
-        remove.type = "button";
-        remove.className = "chain-remove";
-        remove.dataset.chainRemove = String(index);
-        remove.setAttribute("aria-label", `Disconnect ${name.textContent} ${device.id}`);
-        remove.title = "Disconnect this node and nodes beyond it";
-        remove.textContent = "×";
-
-        heading.append(label, remove);
-        row.append(heading);
-        if (device.kind === "joystick") row.append(renderJoystickControls(device));
-        if (device.kind === "encoder") row.append(renderEncoderControls(device));
-        list.append(row);
-    });
-
-    count.value = `${devices.length} ${devices.length === 1 ? "node" : "nodes"}`;
-    const port = list.closest("[data-chain-side]");
-    for (const button of port.querySelectorAll("[data-chain-add]")) {
-        button.disabled = devices.length >= MAX_CHAIN_DEVICES_PER_SIDE;
-    }
-}
-
-function renderChainTopology() {
-    renderChainSide("left");
-    renderChainSide("right");
-}
-
 async function forwardMessage(message) {
     const response = await fetch("/api/message", {
         method: "POST",
@@ -408,27 +215,6 @@ function scheduleImuState(immediate = false) {
         imuSendTimer = undefined;
         flushImuState();
     }, IMU_SEND_INTERVAL_MS);
-}
-
-async function flushChainState() {
-    if (chainRequestInFlight) {
-        chainSendQueued = true;
-        return;
-    }
-
-    chainRequestInFlight = true;
-    try {
-        await forwardMessage(chainMessage());
-        setConnection("online");
-    } catch (error) {
-        setConnection("offline");
-    } finally {
-        chainRequestInFlight = false;
-        if (chainSendQueued) {
-            chainSendQueued = false;
-            flushChainState();
-        }
-    }
 }
 
 function nearestImuSnapTarget() {
@@ -581,7 +367,6 @@ async function checkConnection() {
             simulatorWasOnline = true;
             applyStatus();
             scheduleImuState(true);
-            flushChainState();
         } else if (!online) {
             simulatorWasOnline = false;
         }
@@ -611,33 +396,6 @@ controls.powerSource.addEventListener("change", () => {
         controls.inputVoltage.value = 5000;
     }
     refreshValues();
-});
-
-chain.control.addEventListener("click", (event) => {
-    const button = event.target.closest("button");
-    if (!button) return;
-
-    const port = button.closest("[data-chain-side]");
-    if (!port) return;
-    const side = port.dataset.chainSide;
-    const devices = chainState[side];
-
-    if (button.dataset.chainAdd && devices.length < MAX_CHAIN_DEVICES_PER_SIDE) {
-        const device = { id: nextChainDeviceId, kind: button.dataset.chainAdd };
-        if (device.kind === "joystick") Object.assign(device, { x: 0, y: 0, pressed: false });
-        if (device.kind === "encoder") Object.assign(device, { value: 42, delta: 1, pressed: false });
-        devices.push(device);
-        nextChainDeviceId += 1;
-    } else if (button.dataset.chainRemove !== undefined) {
-        const index = Number(button.dataset.chainRemove);
-        if (!Number.isInteger(index) || index < 0 || index >= devices.length) return;
-        devices.splice(index);
-    } else {
-        return;
-    }
-
-    renderChainTopology();
-    flushChainState();
 });
 
 for (const button of debuggerButtons) {
@@ -796,6 +554,5 @@ window.addEventListener("blur", () => {
 refreshValues();
 setRangeProgress(imu.vertical);
 refreshImuVisual();
-renderChainTopology();
 checkConnection();
 window.setInterval(checkConnection, 3000);

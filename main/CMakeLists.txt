@@ -36,7 +36,6 @@ idf_component_register(
         esp_driver_i2s
         esp_driver_rmt
         esp_driver_spi
-        esp_driver_uart
         app_update
         bt
         esp_http_server
@@ -44,8 +43,6 @@ idf_component_register(
         esp_partition
         spi_flash
         mbedtls
-        esp_lcd
-        esp_lvgl_port
         esp-wifi-connect
         espressif2022__bmi270
         lvgl
@@ -53,10 +50,16 @@ idf_component_register(
         m5stack__m5pm1
         mooncake
         mooncake_log
-        mqtt
         nvs_flash
         smooth_ui_toolkit
         wear_levelling
+)
+
+# Loops over many pixels, faster than the rest that is built for size.
+set_source_files_properties(
+    "apps/common/gfx/image.cpp"
+    "apps/common/rotated_picture/rotated_picture.cpp"
+    PROPERTIES COMPILE_OPTIONS "-O2"
 )
 
 chain_captain_configure_cat_screensaver(${COMPONENT_LIB})

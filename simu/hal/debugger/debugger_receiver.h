@@ -7,8 +7,6 @@
 
 #include <cstdint>
 #include <memory>
-#include <optional>
-#include <vector>
 
 namespace debugger {
 
@@ -46,41 +44,6 @@ struct ImuState {
     float gyro_z  = 0.0f;
 };
 
-enum class ChainDeviceKind : std::uint8_t {
-    Key,
-    Angle,
-    Joystick,
-    Buzzer,
-    Encoder,
-    Mono,
-    Rgb,
-    Pir,
-    Tof,
-};
-
-struct ChainDeviceState {
-    std::uint32_t id     = 0;
-    ChainDeviceKind kind = ChainDeviceKind::Key;
-    std::optional<std::int16_t> x;
-    std::optional<std::int16_t> y;
-    std::optional<bool> pressed;
-    std::optional<std::int32_t> value;
-    std::optional<std::int32_t> delta;
-    std::optional<std::int32_t> distance;
-    std::optional<std::uint16_t> frequency;
-    std::optional<std::uint8_t> mode;
-    std::optional<std::uint8_t> duty;
-    std::optional<std::uint8_t> brightness;
-    std::optional<bool> enabled;
-    std::optional<bool> detected;
-};
-
-struct ChainState {
-    // Nearest-to-farthest ordering matches the public HAL snapshot contract.
-    std::vector<ChainDeviceState> left;
-    std::vector<ChainDeviceState> right;
-};
-
 enum class ButtonId : std::uint8_t {
     Power = 0,
     A,
@@ -104,7 +67,6 @@ public:
     void start();
     bool consumeStatusState(StatusState& state);
     bool consumeImuState(ImuState& state);
-    bool consumeChainState(ChainState& state);
     bool consumeButtonUpdate(ButtonUpdate& update);
 
 private:
