@@ -25,3 +25,4 @@
 #include "app_weather/app_weather.h"
 #include "app_wifi_channels/app_wifi_channels.h"
 #include "app_wifi_scan/app_wifi_scan.h"
+#include "app_wifi_signal/app_wifi_signal.h"
