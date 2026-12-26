@@ -4,7 +4,7 @@
 Usage (from the repository root, with pyzmq, mss and pillow installed):
     xvfb-run -a .venv/bin/python tools/simu_monkey.py FOLDER APP [SECONDS] [SEED]
 
-FOLDER is how many times PREV is pressed in the menu (0 IR Copy, 1 Games, 2 Tools, 3 Lab, 4 Daily) and
+FOLDER is how many times PREV is pressed in the menu (0 IR Copy, 1 Settings, 2 Games, 3 Tools, 4 Lab, 5 Daily) and
 APP how many times NEXT is pressed in the folder. The same seed gives the same buttons.
 
 SIMU_BINARY selects a build with -fsanitize=address,undefined or -fsanitize=thread in CMAKE_C_FLAGS,

@@ -29,7 +29,7 @@ static_assert(recorder::SlotCount == RecorderSlotCount);
 AppRecorder::AppRecorder()
 {
     auto& app_info    = setAppInfo();
-    app_info.name     = "Recorder";
+    app_info.name     = "Quick Notes";
     app_info.icon     = const_cast<gfx_image_dsc_t*>(&image_app_recorder);
     app_info.userData = &_theme_color;
 }

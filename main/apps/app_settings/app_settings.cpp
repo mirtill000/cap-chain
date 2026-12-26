@@ -16,7 +16,6 @@
 #include <apps/app_remotes/remote_book.h>
 #include <array>
 #include <apps/common/audio/audio.h>
-#include <apps/common/common.h>
 #include <apps/common/screen_off/screen_off.h>
 #include <apps/common/screensaver/screensaver.h>
 #include <assets/assets.h>
@@ -275,8 +274,9 @@ void AppSettings::openRootMenu()
     auto& hardware = sections.emplace_back("Hardware Test");
     hardware.addItem<ActionItem>("RGB Test", [this]() { _open_rgb_test_requested = true; });
 
-    auto& system = sections.emplace_back("System");
-    system.addItem<ActionItem>(common::FirmwareVersionLabel, [this]() {
+    auto& system      = sections.emplace_back("System");
+    _capitano_version = "Capitano " + GetHAL().otaCurrentVersion();
+    system.addItem<ActionItem>(_capitano_version, [this]() {
         const auto now = GetHAL().millis();
         if (now - _version_clicked_at > 900) _version_clicks = 0;
         _version_clicked_at = now;
@@ -285,8 +285,6 @@ void AppSettings::openRootMenu()
             _open_about_requested = true;
         }
     });
-    _capitano_version = "Capitano " + GetHAL().otaCurrentVersion();
-    system.addItem<ActionItem>(_capitano_version);
 
     // auto& development = sections.emplace_back("Development");
     // development.addItem<ActionItem>("Controls Lab", [this]() { _open_controls_test_requested = true; });

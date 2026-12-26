@@ -1,6 +1,6 @@
 # Universal
 
-Telecomando universale, in Daily. Riprende il funzionamento di quello del firmware Unleashed per Flipper Zero con la
+Telecomando universale, in Lab. Riprende il funzionamento di quello del firmware Unleashed per Flipper Zero con la
 grafica di Capitano: invia uno dopo l'altro tutti i codici noti di un pulsante finché l'apparecchio risponde.
 
 ## Uso

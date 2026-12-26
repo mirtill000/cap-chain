@@ -26,18 +26,17 @@ void setup()
     uitk::ui_hal::on_get_tick([]() { return GetHAL().millis(); });
 
     GetMooncake().installApp(std::make_unique<AppLauncher>());
-    GetMooncake().installApp(std::make_unique<AppPomodoroTimer>());
-    GetMooncake().installApp(std::make_unique<AppImuBubbleLevel>());
     GetMooncake().installApp(std::make_unique<AppIrCopy>());
     GetMooncake().installApp(std::make_unique<AppRecorder>());
     GetMooncake().installApp(std::make_unique<AppSettings>());
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppWeather>());
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppAlarms>());
+    launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppPomodoroTimer>());
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppVoiceMemos>());
-    launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppRemotes>());
-    launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppUniversal>());
-    launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppBleRemote>());
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppQr>());
+    launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppRemotes>());
+    launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppUniversal>());
+    launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppBleRemote>());
     launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppWifiScan>());
     launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppWifiChannels>());
     launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppWifiSignal>());
@@ -49,6 +48,7 @@ void setup()
     launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppBleTrackers>());
     launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppIrAnalyzer>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppUpdate>());
+    launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppImuBubbleLevel>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppNoise>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppI2cScan>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppMotionTest>());

@@ -1,6 +1,6 @@
 # Remotes
 
-Estende IR Copy: telecomandi con nome, pulsanti con nome e macro. Si trova nella cartella Daily. IR Copy resta identica:
+Estende IR Copy: telecomandi con nome, pulsanti con nome e macro. Si trova nella cartella Lab. IR Copy resta identica:
 i suoi segnali compaiono in Remotes come telecomando "IR Copy" e si possono usare nelle macro.
 
 Stato: provato sul dispositivo; "funzionante" riferito dall'utente, senza dettagli su apparecchi e macro.

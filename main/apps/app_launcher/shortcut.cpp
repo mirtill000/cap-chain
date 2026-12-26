@@ -12,6 +12,9 @@ namespace {
 constexpr char SavedKey[]              = "dash_tile";
 constexpr std::string_view AppPrefix   = "app:";
 constexpr std::string_view MacroPrefix = "macro:";
+// Its name until 0.14.0, that can be in the saved choice.
+constexpr std::string_view RecorderName   = "Recorder";
+constexpr std::string_view QuickNotesName = "Quick Notes";
 
 bool startsWith(std::string_view text, std::string_view start)
 {
@@ -33,7 +36,8 @@ std::string serializeShortcut(const Shortcut& shortcut)
 Shortcut parseShortcut(std::string_view text)
 {
     if (startsWith(text, AppPrefix)) {
-        return {Shortcut::Kind::App, std::string(text.substr(AppPrefix.size()))};
+        const auto name = text.substr(AppPrefix.size());
+        return {Shortcut::Kind::App, std::string(name == RecorderName ? QuickNotesName : name)};
     }
     if (startsWith(text, MacroPrefix)) {
         return {Shortcut::Kind::Macro, std::string(text.substr(MacroPrefix.size()))};

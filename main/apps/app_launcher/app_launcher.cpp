@@ -63,6 +63,9 @@ std::vector<mooncake::AppProps_t> AppLauncher::_items()
     if (!_folder) {
         const auto folders = launcher::folderItems();
         items.insert(items.end(), folders.begin(), folders.end());
+        // Settings is the last one.
+        std::stable_partition(items.begin(), items.end(),
+                              [](const auto& item) { return item.info.name != "Settings"; });
     }
     return items;
 }
