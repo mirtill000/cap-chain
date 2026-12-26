@@ -9,6 +9,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <string_view>
 #include <variant>
@@ -168,6 +169,7 @@ struct EzDataStatus {
 };
 
 constexpr std::size_t IrMaximumPulseCount         = 512;
+constexpr std::size_t IrStoredSlotCount           = 144;
 constexpr std::uint32_t IrDefaultCarrierFrequency = 38000;
 constexpr std::uint16_t IrDefaultDutyPermille     = 333;
 
@@ -312,6 +314,8 @@ public:
     void feedTheDog();
     std::uint32_t randomU32();
     void restart();
+    // Runs file or network work away from the main loop.
+    bool runInBackground(std::function<void()> work);
 
     /* --------------------------------- Update --------------------------------- */
     std::string otaCurrentVersion() const;
@@ -457,6 +461,7 @@ public:
     bool sendIrRaw(const IrRawSignal& signal);
     bool loadIrRawSignal(std::size_t slot, IrRawSignal& signal);
     bool saveIrRawSignal(std::size_t slot, const IrRawSignal& signal);
+    bool removeIrRawSignal(std::size_t slot);
 
     /* ---------------------------------- Audio --------------------------------- */
     bool setAudioSampleRate(std::uint32_t sampleRate);

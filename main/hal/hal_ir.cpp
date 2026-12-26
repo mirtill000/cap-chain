@@ -39,7 +39,6 @@ constexpr std::uint32_t MaximumPulseUs    = 32767;
 constexpr std::uint32_t MinimumCarrierHz  = 20000;
 constexpr std::uint32_t MaximumCarrierHz  = 60000;
 constexpr std::size_t MinimumCapturePulse = 4;
-constexpr std::size_t MaximumStoredSlots  = 16;
 
 constexpr std::array<std::uint8_t, 4> StorageMagic = {'I', 'R', 'C', 'P'};
 constexpr std::uint16_t StorageVersion             = 1;
@@ -310,7 +309,7 @@ bool writeSignalFile(const std::string& path, const std::vector<std::uint8_t>& d
 bool makeSlotPaths(const Hal& hal, std::size_t slot, std::string& finalPath, std::string& temporaryPath,
                    std::string& backupPath)
 {
-    if (slot >= MaximumStoredSlots) {
+    if (slot >= IrStoredSlotCount) {
         return false;
     }
 
@@ -617,4 +616,18 @@ bool Hal::saveIrRawSignal(std::size_t slot, const IrRawSignal& signal)
     ESP_LOGI(Tag, "saved IR slot %u with %u pulses", static_cast<unsigned>(slot),
              static_cast<unsigned>(signal.pulses.size()));
     return true;
+}
+
+bool Hal::removeIrRawSignal(std::size_t slot)
+{
+    std::string finalPath;
+    std::string temporaryPath;
+    std::string backupPath;
+    if (!isFileSystemReady() || !makeSlotPaths(*this, slot, finalPath, temporaryPath, backupPath)) {
+        return false;
+    }
+    // The backup goes first: loading would restore it.
+    std::remove(backupPath.c_str());
+    std::remove(temporaryPath.c_str());
+    return std::remove(finalPath.c_str()) == 0 || errno == ENOENT;
 }

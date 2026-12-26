@@ -104,6 +104,23 @@ std::uint32_t Hal::randomU32()
     return esp_random();
 }
 
+bool Hal::runInBackground(std::function<void()> work)
+{
+    constexpr std::uint32_t StackSize = 8192;
+    auto* context                     = new std::function<void()>(std::move(work));
+    const auto entry                  = [](void* argument) {
+        auto* function = static_cast<std::function<void()>*>(argument);
+        (*function)();
+        delete function;
+        vTaskDelete(nullptr);
+    };
+    if (xTaskCreate(entry, "background", StackSize, context, 2, nullptr) != pdPASS) {
+        delete context;
+        return false;
+    }
+    return true;
+}
+
 void Hal::feedTheDog()
 {
     const auto now = millis();

@@ -20,6 +20,7 @@
 #include <mutex>
 #include <random>
 #include <string_view>
+#include <thread>
 
 namespace {
 
@@ -221,6 +222,12 @@ std::uint32_t Hal::randomU32()
 {
     static std::random_device device;
     return device();
+}
+
+bool Hal::runInBackground(std::function<void()> work)
+{
+    std::thread(std::move(work)).detach();
+    return true;
 }
 
 void Hal::feedTheDog()

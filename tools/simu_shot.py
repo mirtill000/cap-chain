@@ -4,7 +4,7 @@
 Usage (from the repository root, with pyzmq, mss and pillow installed):
     xvfb-run -a -s "-screen 0 800x600x24" .venv/bin/python tools/simu_shot.py OUT_DIR STEP...
 
-Steps: shot:NAME  wait:SECONDS  home  ok  prev  next  hold:BUTTON:SECONDS  imu:X:Y:Z (g)
+Steps: shot:NAME  log:NAME  wait:SECONDS  home  ok  prev  next  hold:BUTTON:SECONDS  imu:X:Y:Z (g)
        wifi:SIGNAL (off, low, medium, high, failed)
 Buttons are pressed through the simulator's ZeroMQ debugger endpoint.
 The simulator does not exercise radio, IR, heap or power consumption.
@@ -39,7 +39,7 @@ class Simulator:
         )
         self.log = open(Path(storage) / "simulator.log", "wb")
         self.process = subprocess.Popen(
-            [ROOT / "simu/build/chain_captain_simulator"],
+            ["stdbuf", "-oL", ROOT / "simu/build/chain_captain_simulator"],
             cwd=storage, env=env, stdout=self.log, stderr=subprocess.STDOUT,
         )
         self.context = zmq.Context()
@@ -99,6 +99,9 @@ def main() -> None:
                 name, *args = step.split(":")
                 if name == "shot":
                     screenshot(output / f"{args[0]}.png")
+                elif name == "log":
+                    log = Path(storage) / "simulator.log"
+                    (output / f"{args[0]}.log").write_bytes(log.read_bytes())
                 elif name == "wait":
                     time.sleep(float(args[0]))
                 elif name == "hold":

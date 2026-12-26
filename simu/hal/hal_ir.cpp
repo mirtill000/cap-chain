@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <mooncake_log.h>
+#include <mutex>
 #include <string_view>
 #include <unordered_map>
 
@@ -15,6 +16,7 @@ namespace {
 constexpr std::string_view Tag                  = "HAL-IR";
 constexpr std::uint32_t SimulatedCaptureDelayMs = 900;
 
+std::mutex storage_mutex;
 std::unordered_map<std::size_t, IrRawSignal> stored_signals;
 
 bool isValidSignal(const IrRawSignal& signal)
@@ -109,6 +111,7 @@ bool Hal::sendIrRaw(const IrRawSignal& signal)
 
 bool Hal::loadIrRawSignal(std::size_t slot, IrRawSignal& signal)
 {
+    std::lock_guard<std::mutex> lock(storage_mutex);
     const auto found = stored_signals.find(slot);
     if (found == stored_signals.end()) {
         return false;
@@ -122,6 +125,14 @@ bool Hal::saveIrRawSignal(std::size_t slot, const IrRawSignal& signal)
     if (!isValidSignal(signal)) {
         return false;
     }
+    std::lock_guard<std::mutex> lock(storage_mutex);
     stored_signals[slot] = signal;
+    return true;
+}
+
+bool Hal::removeIrRawSignal(std::size_t slot)
+{
+    std::lock_guard<std::mutex> lock(storage_mutex);
+    stored_signals.erase(slot);
     return true;
 }
