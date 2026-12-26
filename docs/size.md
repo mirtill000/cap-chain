@@ -13,6 +13,7 @@ Heap minimo misurato sul dispositivo; il simulatore non lo prova.
 | 7, funzioni B senza Home e Tools | 3564560 | 5242880 (ota_0 / ota_1) | 68,0% | da misurare | da misurare |
 | M, moduli di movimento e Motion Test | 3605792 | 5242880 (ota_0 / ota_1) | 68,8% | da misurare | da misurare |
 | 0.9.0, Add network e Saved networks | 3614624 | 5242880 (ota_0 / ota_1) | 68,9% | da misurare | da misurare |
+| 0.10.0, Universal (database non incluso) | 3655136 | 5242880 (ota_0 / ota_1) | 69,7% | da misurare | da misurare |
 
 Dalla Fase 2 il firmware scrive l'heap minimo nel log seriale 15 s dopo l'avvio (`HAL-OTA: running ...`).
 Alla chiusura di Wi-Fi Scan scrive heap interno libero, blocco più grande e minimo (`HAL-WIFI-SCAN: stopped ...`): sono i

@@ -61,6 +61,8 @@ public:
         _dirty = true;
     }
 
+    // Without a movement. Call it after setRows().
+    void select(std::size_t index);
     std::size_t selected() const
     {
         return _selected;

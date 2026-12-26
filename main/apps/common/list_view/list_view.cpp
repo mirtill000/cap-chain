@@ -112,6 +112,18 @@ bool ListView::handleInput(input::KeyEvent event)
     return true;
 }
 
+void ListView::select(std::size_t index)
+{
+    if (index >= _rows.size()) {
+        return;
+    }
+    _selected = index;
+    moveCamera();
+    _selector_y.teleport(_selector_y.end);
+    _camera_y.teleport(_camera_y.end);
+    _dirty = true;
+}
+
 void ListView::moveCamera()
 {
     const int y = rowY(_selected);

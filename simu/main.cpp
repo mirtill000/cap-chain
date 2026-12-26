@@ -34,6 +34,7 @@ void setup()
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppWeather>());
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppVoiceMemos>());
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppRemotes>());
+    launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppUniversal>());
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppBleRemote>());
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppQr>());
     launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppWifiScan>());

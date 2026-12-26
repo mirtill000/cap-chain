@@ -26,6 +26,7 @@
 
 // Invented answers. CHAIN_CAPTAIN_SIMU_HTTP=failed never answers. CHAIN_CAPTAIN_SIMU_FORM is
 // submitted as soon as the form is served.
+// CHAIN_CAPTAIN_SIMU_IRDB is a folder with the infrared files of the Unleashed firmware.
 // CHAIN_CAPTAIN_SIMU_UPLOAD is a file sent to a site that accepts uploads.
 
 namespace {
@@ -54,6 +55,11 @@ bool Hal::httpGet(const std::string& url, std::size_t maximumSize, std::string& 
     body.clear();
     if (variable("CHAIN_CAPTAIN_SIMU_HTTP") == "failed") {
         return false;
+    }
+    if (url.find("/infrared/assets/") != std::string::npos) {
+        std::ifstream file(variable("CHAIN_CAPTAIN_SIMU_IRDB") + url.substr(url.rfind('/')), std::ios::binary);
+        body.assign(std::istreambuf_iterator<char>(file), {});
+        return !body.empty() && body.size() <= maximumSize;
     }
     body = std::string(url.find("geocoding") != std::string::npos ? Places : Forecast);
     // Weather code to draw instead of the first one.
