@@ -33,25 +33,26 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 | 7 | Funzioni B, senza Home e Tools (richiesta dell'utente) | compilato e visto nel simulatore | `docs/phase-7.md`, `docs/ui/phase7/`; prove da fare nella colonna "Dispositivo" |
 | 8 | Funzioni C | da fare | |
 | M | Dodici giochi col sensore di movimento | moduli condivisi e Motion Test compilati e visti nel simulatore | regole, stato di ogni gioco e soste in `docs/motion-games.md`, `docs/ui/motion/` |
+| W | Add network e Saved networks in Settings | compilato e visto nel simulatore | `docs/wifi-networks.md`, `docs/ui/networks/`; collegamento vero da provare |
 
 ### Ripresa
 
 Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa blocca, prossimo passo.
 
 - **Prossimo passo:** richiesta in corso: dodici giochi col sensore di movimento, `docs/motion-games.md`. L'utente installa
-  la 0.8.0 e fa la "Prova 1" di quel file; poi correggere segni e sensibilità e scrivere Safe Cracker col nuovo flusso.
+  la 0.9.0 e fa la "Prova 1" di quel file; poi correggere segni e sensibilità e scrivere Safe Cracker col nuovo flusso.
 - Mancano ancora le prove delle Fasi 4-7: dal log le righe `HAL-OTA: running`, `HAL-WIFI-SCAN`, `HAL-BLE`, `HAL-MEMO` e
   gli fps dei giochi. Home, Wake-on-LAN, Ping, Password e la Fase 8 solo su richiesta.
 - Chi aggiorna dalla 0.6.0 o precedente con PlatformIO deve cancellare `sdkconfig.capitano` (`sdkconfig` con idf.py):
   `sdkconfig.defaults` ora attiva i ruoli BLE di Remote. Un `#error` in `main/hal/hal_ble.cpp` lo ricorda.
 - BLE è stato attivato prima di conoscere l'heap del dispositivo: `hal::internal::bleStart()` lo misura e rinuncia se non
   basta. Con i valori reali correggere le soglie in `main/hal/hal_ble.cpp`. `wifiRelease()` libera il driver Wi-Fi prima.
-- Da riusare: `common/list_view` (elenco e dettaglio), `common/game` (motore), `common/name_view` (scrittura coi tasti),
+- Da riusare: `common/list_view` (elenco e dettaglio), `common/game` (motore), `common/name_view` (scrittura coi tasti, anche password),
   `common/connection` (Wi-Fi a richiesta) e `network_consent` (conferma per rete, serve anche a Ping), `common/qr_view`,
   `common/web`, `common/ble`, `Hal::httpGet`/`httpUpload`, `Hal::startWebForm`/`startWebSite`,
   `Hal::loadAppText`/`saveAppText` (NVS).
 - Simulatore: `CHAIN_CAPTAIN_SIMU_WIFI_SCAN`, `_BLE_SCAN`, `_HTTP`, `_FORM`, `_NO_WIFI`, `_WEATHER_CODE`, `_GUARD`,
-  `_BLE_REMOTE`, `_UPLOAD`, `_MEMO`; il passo
+  `_BLE_REMOTE`, `_UPLOAD`, `_MEMO`, `_JOIN`; il passo
   `wifi:high` di `tools/simu_shot.py` simula la connessione.
 - La chiave pubblica OTA non è su `origin/capitano`: va committata dal computer dell'utente, o ogni build senza di essa
   ha Update disattivato.

@@ -277,6 +277,17 @@ struct WifiNetwork {
 };
 
 // One sweep of all channels.
+inline constexpr std::size_t MaximumSavedWifi = 10;
+
+enum class WifiJoin : std::uint8_t {
+    Off,
+    Trying,
+    Saved,
+    WrongPassword,
+    NotFound,
+    Failed,
+};
+
 struct WifiGuardReport {
     std::vector<WifiNetwork> networks;
     // Deauthentication and disassociation frames, and the channel with most of them.
@@ -590,6 +601,11 @@ public:
     bool takeWifiGuard(WifiGuardReport& report);
     // Names of the networks saved in Settings.
     std::vector<std::string> savedWifiNames() const;
+    bool removeSavedWifi(const std::string& name);
+    // Tries a network without using it, and saves it when the password is right. Not while scanning.
+    bool startWifiJoin(const std::string& name, const std::string& password);
+    WifiJoin wifiJoin();
+    void stopWifiJoin();
     // Looks for the devices of the connected network, at most 254 addresses around this one.
     bool startLanScan();
     // Must be called before Wi-Fi is turned off.

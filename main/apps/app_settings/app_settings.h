@@ -6,9 +6,11 @@
 #pragma once
 
 #include "pages/about_page.h"
+#include "pages/add_network_page.h"
 #include "pages/controls_test_page.h"
 #include "pages/menu_page.h"
 #include "pages/rgb_test_page.h"
+#include "pages/saved_networks_page.h"
 #include "pages/wifi_page.h"
 #include "view/menu/menu_view.h"
 #include "view/page_transition.h"
@@ -40,6 +42,8 @@ private:
     enum class NetworkPage {
         None,
         Wifi,
+        Add,
+        Saved,
     };
 
     void openRootMenu();

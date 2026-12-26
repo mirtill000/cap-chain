@@ -7,6 +7,8 @@
 
 #include <M5GFX.h>
 #include <apps/common/audio/audio.h>
+#include <apps/common/toast/toast.h>
+#include <array>
 #include <assets/assets.h>
 #include <cctype>
 #include <cmath>
@@ -17,15 +19,29 @@
 namespace {
 
 constexpr std::string_view Characters = "abcdefghijklmnopqrstuvwxyz 0123456789+-./";
-constexpr int DoneIndex               = 0;
-constexpr int DeleteIndex             = 1;
-constexpr int FirstCharacter          = 2;
-constexpr int WheelSize               = FirstCharacter + static_cast<int>(Characters.size());
+struct CharacterSet {
+    const char* label;
+    std::string_view characters;
+};
+
+// All printable ASCII characters.
+constexpr std::array<CharacterSet, 4> PasswordSets = {{
+    {"abc", "abcdefghijklmnopqrstuvwxyz"},
+    {"ABC", "ABCDEFGHIJKLMNOPQRSTUVWXYZ"},
+    {"123", "0123456789"},
+    {"#+=", ".-_!@#$%&*+=?/,:;'\"()<>[]{}^~`|\\ "},
+}};
+constexpr std::uint32_t HoldMs                     = 500;
+
+constexpr int DoneIndex      = 0;
+constexpr int DeleteIndex    = 1;
+constexpr int FirstCharacter = 2;
 
 constexpr int CenterX     = 120;
 constexpr int FieldY      = 42;
 constexpr int FieldHeight = 56;
 constexpr int WheelY      = 164;
+constexpr int HintY       = 221;
 constexpr int WheelPitch  = 62;
 constexpr int BoxWidth    = 88;
 constexpr int BoxHeight   = 64;
@@ -34,11 +50,6 @@ const lgfx::LVGLFont TitleFont{&font_noto_sans_semibold_16};
 const lgfx::LVGLFont NameFont{&font_noto_sans_semibold_24};
 const lgfx::LVGLFont SmallFont{&font_noto_sans_semibold_20};
 const lgfx::LVGLFont LargeFont{&font_noto_sans_semibold_32};
-
-int wrap(int position)
-{
-    return ((position % WheelSize) + WheelSize) % WheelSize;
-}
 
 }  // namespace
 
@@ -54,6 +65,35 @@ NameView::NameView(const ListTheme& theme, std::string title, std::size_t maximu
     _wheel.teleport(static_cast<float>(_position));
 }
 
+NameView NameView::password(const ListTheme& theme, std::string title, std::size_t minimumSize, std::size_t maximumSize)
+{
+    NameView view(theme, std::move(title), maximumSize);
+    view._password     = true;
+    view._minimum_size = minimumSize;
+    return view;
+}
+
+std::string_view NameView::characters() const
+{
+    return _password ? PasswordSets[_set].characters : Characters;
+}
+
+int NameView::wrap(int position) const
+{
+    const int size = FirstCharacter + static_cast<int>(characters().size());
+    return ((position % size) + size) % size;
+}
+
+void NameView::changeSet()
+{
+    const int index = wrap(_position);
+    _set            = (_set + 1) % PasswordSets.size();
+    // The same letter, small or capital.
+    _position = PasswordSets[_set].label == std::string_view("ABC") && index >= FirstCharacter ? index : FirstCharacter;
+    _wheel.teleport(static_cast<float>(_position));
+    audio::play_ui_sfx(audio::UiSfx::Navigate);
+}
+
 NameView::Result NameView::handleInput(input::KeyEvent event)
 {
     using input::KeyEvent;
@@ -62,10 +102,14 @@ NameView::Result NameView::handleInput(input::KeyEvent event)
         _position += event == KeyEvent::Next || event == KeyEvent::NextRepeat ? 1 : -1;
         _wheel.move(static_cast<float>(_position));
         audio::play_ui_sfx(audio::UiSfx::Navigate);
-    } else if (event == KeyEvent::OkPressed) {
+        _ok_held = false;
+    } else if (_password && event == KeyEvent::OkPressed) {
+        // Taken when the button is released, unless it is held.
+        _ok_held = true;
+    } else if (event == KeyEvent::OkPressed || (event == KeyEvent::OkReleased && std::exchange(_ok_held, false))) {
         const int index = wrap(_position);
         if (index == DoneIndex) {
-            if (!name().empty()) {
+            if (name().size() >= _minimum_size) {
                 audio::play_ui_sfx(audio::UiSfx::Confirm);
                 return Result::Done;
             }
@@ -76,8 +120,8 @@ NameView::Result NameView::handleInput(input::KeyEvent event)
                 _name.pop_back();
             }
         } else {
-            const std::string character = Characters[index - FirstCharacter] == ' ' ? " " : label(index);
-            const bool accepted         = _name.size() < _maximum_size && !(character == " " && startsWord());
+            const std::string character = characters()[index - FirstCharacter] == ' ' ? " " : label(index);
+            const bool accepted = _name.size() < _maximum_size && (_password || !(character == " " && startsWord()));
             audio::play_ui_sfx(accepted ? audio::UiSfx::Confirm : audio::UiSfx::Boundary);
             if (accepted) {
                 _name += character;
@@ -91,7 +135,7 @@ NameView::Result NameView::handleInput(input::KeyEvent event)
 std::string NameView::name() const
 {
     // A trailing space is only useful while typing.
-    return !_name.empty() && _name.back() == ' ' ? _name.substr(0, _name.size() - 1) : _name;
+    return !_password && !_name.empty() && _name.back() == ' ' ? _name.substr(0, _name.size() - 1) : _name;
 }
 
 bool NameView::startsWord() const
@@ -107,22 +151,42 @@ std::string NameView::label(int index) const
     if (index == DeleteIndex) {
         return "Del";
     }
-    const char character = Characters[static_cast<std::size_t>(index - FirstCharacter)];
+    const char character = characters()[static_cast<std::size_t>(index - FirstCharacter)];
     if (character == ' ') {
         return "Space";
     }
-    return std::string(1, startsWord() ? static_cast<char>(std::toupper(character)) : character);
+    return std::string(1, !_password && startsWord() ? static_cast<char>(std::toupper(character)) : character);
 }
 
 void NameView::update(std::uint32_t now)
 {
+    if (_ok_held && GetHAL().btnA.pressedFor(HoldMs)) {
+        _ok_held = false;
+        _dirty   = true;
+        changeSet();
+    }
     _wheel.update(static_cast<float>(now) / 1000.0F);
     const bool animating = !_wheel.done();
     if (animating || _dirty) {
         _dirty = animating;
         draw();
+        getToastManager().draw(GetHAL().gfxCanvas(), _theme.background);
         GetHAL().presentGfx();
     }
+}
+
+std::string NameView::visibleName(lgfx::LGFX_Sprite& canvas, const void* font, int width) const
+{
+    const auto* gfx_font = static_cast<const lgfx::LVGLFont*>(font);
+    if (canvas.textWidth(_name.c_str(), gfx_font) <= width) {
+        return _name;
+    }
+    // The end, where the next character goes.
+    std::size_t start = 1;
+    while (start < _name.size() && canvas.textWidth(("..." + _name.substr(start)).c_str(), gfx_font) > width) {
+        ++start;
+    }
+    return "..." + _name.substr(start);
 }
 
 void NameView::draw()
@@ -134,16 +198,30 @@ void NameView::draw()
     canvas.setFont(&TitleFont);
     canvas.setTextColor(_theme.secondary);
     canvas.setBaseColor(_theme.background);
-    canvas.drawString(_title.c_str(), 20, 24);
+    if (_password) {
+        const std::string size = std::to_string(_name.size());
+        canvas.drawString(fitText(canvas, &TitleFont, _title, 160).c_str(), 20, 24);
+        canvas.setTextDatum(lgfx::textdatum_t::middle_right);
+        canvas.drawString(size.c_str(), 220, 24);
+        const std::string hint =
+            _name.size() < _minimum_size && wrap(_position) == DoneIndex
+                ? "At least " + std::to_string(_minimum_size) + " characters"
+                : std::string("Hold OK for ") + PasswordSets[(_set + 1) % PasswordSets.size()].label;
+        canvas.setTextDatum(lgfx::textdatum_t::middle_center);
+        canvas.drawString(hint.c_str(), CenterX, HintY);
+    } else {
+        canvas.drawString(_title.c_str(), 20, 24);
+    }
 
     canvas.fillSmoothRoundRect(11, FieldY, 218, FieldHeight, 16, _theme.surface);
     canvas.setTextDatum(lgfx::textdatum_t::middle_center);
     canvas.setTextColor(_theme.text);
     canvas.setBaseColor(_theme.surface);
-    const auto* font = canvas.textWidth(_name.c_str(), &NameFont) <= 190 ? &NameFont : &SmallFont;
+    const auto* font       = canvas.textWidth(_name.c_str(), &NameFont) <= 190 ? &NameFont : &SmallFont;
+    const std::string name = visibleName(canvas, font, 190);
     canvas.setFont(font);
-    canvas.drawString(_name.c_str(), CenterX, FieldY + FieldHeight / 2 - 1);
-    const int cursor_x = CenterX + canvas.textWidth(_name.c_str(), font) / 2 + 3;
+    canvas.drawString(name.c_str(), CenterX, FieldY + FieldHeight / 2 - 1);
+    const int cursor_x = CenterX + canvas.textWidth(name.c_str(), font) / 2 + 3;
     canvas.fillSmoothRoundRect(cursor_x, FieldY + 16, 3, FieldHeight - 32, 1, _theme.accent);
 
     canvas.fillSmoothRoundRect(CenterX - BoxWidth / 2 - 4, WheelY - BoxHeight / 2 - 4, BoxWidth + 8, BoxHeight + 8, 22,

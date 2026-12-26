@@ -235,6 +235,8 @@ void AppSettings::openRootMenu()
 
     auto& wifi = sections.emplace_back("Wi-Fi");
     wifi.addItem<ActionItem>("Configure Wi-Fi", [this]() { requestNetworkPage(NetworkPage::Wifi); });
+    wifi.addItem<ActionItem>("Add network", [this]() { requestNetworkPage(NetworkPage::Add); });
+    wifi.addItem<ActionItem>("Saved networks", [this]() { requestNetworkPage(NetworkPage::Saved); });
 
     auto& hardware = sections.emplace_back("Hardware Test");
     hardware.addItem<ActionItem>("RGB Test", [this]() { _open_rgb_test_requested = true; });
@@ -370,7 +372,17 @@ void AppSettings::openNetworkPage(NetworkPage page)
         return;
     }
 
-    pushPage(std::make_unique<settings::WifiPage>());
+    switch (page) {
+        case NetworkPage::Add:
+            pushPage(std::make_unique<settings::AddNetworkPage>());
+            break;
+        case NetworkPage::Saved:
+            pushPage(std::make_unique<settings::SavedNetworksPage>());
+            break;
+        default:
+            pushPage(std::make_unique<settings::WifiPage>());
+            break;
+    }
 }
 
 void AppSettings::openDevicePage(DevicePage page)

@@ -513,7 +513,7 @@ bool Hal::startWifiStation()
         return false;
     }
 
-    if (std::getenv("CHAIN_CAPTAIN_SIMU_NO_WIFI") != nullptr) {
+    if (savedWifiNames().empty()) {
         mclog::tagWarn(Tag, "cannot start station without a saved network");
         return false;
     }

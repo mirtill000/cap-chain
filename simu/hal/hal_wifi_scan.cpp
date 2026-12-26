@@ -92,11 +92,3 @@ bool Hal::takeWifiGuard(WifiGuardReport& report)
     report.busiestChannel = 6;
     return true;
 }
-
-std::vector<std::string> Hal::savedWifiNames() const
-{
-    if (std::getenv("CHAIN_CAPTAIN_SIMU_NO_WIFI") != nullptr) {
-        return {};
-    }
-    return {"Workshop", "Garden", "Cabin"};
-}
