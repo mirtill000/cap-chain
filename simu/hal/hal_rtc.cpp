@@ -12,7 +12,14 @@
 
 namespace {
 
-std::time_t rtc_time                             = std::time(nullptr);
+// CHAIN_CAPTAIN_SIMU_CLOCK is the time at the start, in seconds from 1970, instead of the one of this computer.
+std::time_t startTime()
+{
+    const char* seconds = std::getenv("CHAIN_CAPTAIN_SIMU_CLOCK");
+    return seconds == nullptr ? std::time(nullptr) : static_cast<std::time_t>(std::atoll(seconds));
+}
+
+std::time_t rtc_time                             = startTime();
 std::chrono::steady_clock::time_point rtc_set_at = std::chrono::steady_clock::now();
 constexpr std::size_t MaximumTimezoneLength      = 63;
 

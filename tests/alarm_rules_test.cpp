@@ -1,0 +1,131 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Capitano contributors
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "check.h"
+
+#include <apps/app_alarms/alarm_rules.h>
+#include <apps/common/calendar/calendar.h>
+
+using namespace alarms;
+
+namespace {
+
+std::int64_t at(int day, int hour, int minute)
+{
+    // 21 December 2026 is a Monday.
+    return static_cast<std::int64_t>(common::daysSinceEpoch(2026, 12, day)) * 24 * 60 + hour * 60 + minute;
+}
+
+void testRepeat()
+{
+    Alarm alarm{7, 30, Repeat::EveryDay, true};
+    CHECK(ringsBetween(alarm, at(21, 7, 29), at(21, 7, 30)));
+    CHECK(!ringsBetween(alarm, at(21, 7, 30), at(21, 7, 31)));
+    CHECK(!ringsBetween(alarm, at(21, 7, 28), at(21, 7, 29)));
+    // An app that kept the device busy.
+    CHECK(ringsBetween(alarm, at(21, 7, 27), at(21, 7, 32)));
+    // A clock that was set, forwards and backwards.
+    CHECK(!ringsBetween(alarm, at(21, 6, 0), at(21, 8, 0)));
+    CHECK(!ringsBetween(alarm, at(21, 8, 0), at(21, 7, 30)));
+    CHECK(!ringsBetween(alarm, at(21, 7, 30), at(21, 7, 30)));
+    alarm.on = false;
+    CHECK(!ringsBetween(alarm, at(21, 7, 29), at(21, 7, 30)));
+
+    int weekdays = 0;
+    int weekends = 0;
+    for (int day = 21; day < 28; ++day) {
+        const bool weekday = ringsBetween({0, 0, Repeat::Weekdays, true}, at(day, 0, 0) - 1, at(day, 0, 0));
+        const bool weekend = ringsBetween({0, 0, Repeat::Weekend, true}, at(day, 0, 0) - 1, at(day, 0, 0));
+        CHECK(weekday == (day < 26));
+        CHECK(weekend != weekday);
+        weekdays += weekday ? 1 : 0;
+        weekends += weekend ? 1 : 0;
+    }
+    CHECK(weekdays == 5 && weekends == 2);
+
+    // Each day only once, minute after minute.
+    int rings = 0;
+    for (std::int64_t minute = at(21, 0, 0); minute < at(28, 0, 0); ++minute) {
+        rings += ringsBetween({7, 30, Repeat::EveryDay, true}, minute, minute + 1) ? 1 : 0;
+    }
+    CHECK(rings == 7);
+}
+
+void testLeft()
+{
+    CHECK(minutesToRing({7, 30, Repeat::EveryDay, true}, at(21, 7, 0)) == 30);
+    CHECK(minutesToRing({7, 30, Repeat::Once, true}, at(21, 7, 30)) == 24 * 60);
+    // Friday evening.
+    CHECK(minutesToRing({7, 0, Repeat::Weekdays, true}, at(25, 19, 0)) == (2 * 24 + 12) * 60);
+    // Sunday, after it rang.
+    CHECK(minutesToRing({7, 0, Repeat::Weekend, true}, at(27, 7, 0)) == 6 * 24 * 60);
+    CHECK(!minutesToRing({7, 0, Repeat::Once, false}, at(21, 7, 0)));
+}
+
+void testSave()
+{
+    Saved saved;
+    saved.timerMinutes = 25;
+    saved.alarms       = {{7, 5, Repeat::Weekdays, true}, {23, 59, Repeat::Once, false}};
+    const auto loaded  = parse(serialize(saved));
+    CHECK(loaded.timerMinutes == 25);
+    CHECK(loaded.alarms == saved.alarms);
+
+    CHECK(parse("").alarms.empty() && parse("").timerMinutes == 10);
+    for (const char* damaged : {"T 0", "T 100", "T -5", "T", "A", "A 24:00 0 1", "A 07:60 0 1", "A 07:00 4 1",
+                                "A 07:00 -1 1", "A 7", "\n\n\n", "\xFF\xFE", "A 99999999999:1 1 1"}) {
+        const auto result = parse(damaged);
+        CHECK(result.alarms.empty() && result.timerMinutes == 10);
+    }
+    // The good lines stay.
+    CHECK(parse("A 07:00 9 1\nA 08:00 1 1\nT 5").alarms.size() == 1);
+    std::string many;
+    for (int index = 0; index < 20; ++index) {
+        many += "A 08:00 1 1\n";
+    }
+    CHECK(parse(many).alarms.size() == MaximumAlarms);
+}
+
+void testCountdown()
+{
+    Countdown timer;
+    CHECK(!timer.finish(5));
+    // Across the end of the 32 bits.
+    const std::uint32_t start = 0xFFFFFF00U;
+    timer.start(120000, start);
+    CHECK(timer.remaining(start + 1000) == 119000);
+    timer.pause(start + 20000);
+    CHECK(timer.remaining(start + 500000) == 100000);
+    CHECK(!timer.finish(start + 500000));
+    timer.resume(start + 500000);
+    CHECK(timer.remaining(start + 510000) == 90000);
+    timer.addMinutes(1, start + 510000);
+    CHECK(timer.remaining(start + 510000) == 150000);
+    CHECK(timer.total() == 150000);
+    timer.addMinutes(-1, start + 510000);
+    timer.addMinutes(-1, start + 510000);
+    // It never ends early because of a key.
+    timer.addMinutes(-1, start + 510000);
+    CHECK(timer.remaining(start + 510000) == 30000);
+    for (int count = 0; count < 200; ++count) {
+        timer.addMinutes(1, start + 510000);
+    }
+    CHECK(timer.remaining(start + 510000) == 99U * 60000U);
+    CHECK(!timer.finish(start + 510000 + 99U * 60000U - 1));
+    CHECK(timer.finish(start + 510000 + 99U * 60000U));
+    CHECK(!timer.finish(start + 510000 + 99U * 60000U));
+    CHECK(timer.state() == Countdown::State::Stopped);
+}
+
+}  // namespace
+
+int main()
+{
+    testRepeat();
+    testLeft();
+    testSave();
+    testCountdown();
+    return finish();
+}

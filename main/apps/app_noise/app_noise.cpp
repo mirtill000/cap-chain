@@ -7,6 +7,7 @@
 
 #include <M5GFX.h>
 #include <algorithm>
+#include <apps/app_alarms/alarm_service.h>
 #include <apps/common/audio/audio.h>
 #include <apps/common/screen_off/screen_off.h>
 #include <assets/assets.h>
@@ -87,9 +88,11 @@ void AppNoise::onOpen()
 void AppNoise::onRunning()
 {
     screen_off::stayOn();
+    // The speaker is off: an alarm closes the app to ring.
+    alarms::service().hold();
     const std::uint32_t now = GetHAL().millis();
     const auto event        = _key_manager.update();
-    if (event == input::KeyEvent::Home) {
+    if (event == input::KeyEvent::Home || alarms::service().waiting()) {
         // The speaker is off until the microphone is.
         GetHAL().stopSoundMeter();
         audio::play_ui_sfx(audio::UiSfx::Back);

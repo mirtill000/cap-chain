@@ -7,6 +7,7 @@
 
 #include <M5GFX.h>
 #include <algorithm>
+#include <apps/app_alarms/alarm_service.h>
 #include <apps/common/audio/audio.h>
 #include <apps/common/qr_view/qr_view.h>
 #include <apps/common/screen_off/screen_off.h>
@@ -96,6 +97,7 @@ void AppVoiceMemos::onRunning()
             break;
         case Page::Record:
             screen_off::stayOn();
+            alarms::service().hold();
             updateRecording(event);
             break;
         case Page::Save:

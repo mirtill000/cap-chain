@@ -6,6 +6,7 @@
 #include "app_update.h"
 
 #include <algorithm>
+#include <apps/app_alarms/alarm_service.h>
 #include <apps/common/audio/audio.h>
 #include <apps/common/screen_off/screen_off.h>
 #include <assets/assets.h>
@@ -204,6 +205,7 @@ void AppUpdate::refresh()
     const OtaStatus status = GetHAL().otaStatus();
     if (status.state == OtaState::Checking || status.state == OtaState::Installing) {
         screen_off::stayOn();
+        alarms::service().hold();
     }
     update::Content content;
     content.caption = "Installed";

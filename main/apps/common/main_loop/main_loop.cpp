@@ -5,6 +5,7 @@
  */
 #include "main_loop.h"
 
+#include <apps/app_alarms/alarm_service.h>
 #include <apps/common/screen_off/screen_off.h>
 #include <hal/hal.h>
 #include <mooncake.h>
@@ -13,7 +14,9 @@ namespace main_loop {
 
 void update()
 {
-    mooncake::GetMooncake().update();
+    if (!alarms::service().update(GetHAL().millis())) {
+        mooncake::GetMooncake().update();
+    }
     screen_off::update(GetHAL().millis());
 }
 

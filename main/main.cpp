@@ -32,6 +32,7 @@ extern "C" void app_main(void)
     GetMooncake().installApp(std::make_unique<AppRecorder>());
     GetMooncake().installApp(std::make_unique<AppSettings>());
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppWeather>());
+    launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppAlarms>());
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppVoiceMemos>());
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppRemotes>());
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppUniversal>());

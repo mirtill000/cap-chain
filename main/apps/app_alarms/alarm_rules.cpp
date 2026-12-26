@@ -1,0 +1,179 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Capitano contributors
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "alarm_rules.h"
+
+#include <algorithm>
+#include <cstdio>
+
+namespace {
+
+constexpr std::int64_t MinutesPerDay = 24 * 60;
+// Longer steps come from a clock that was set.
+constexpr std::int64_t LongestStep = 10;
+constexpr std::uint32_t MinuteMs   = 60 * 1000;
+
+bool ringsOnDay(alarms::Repeat repeat, std::int64_t day)
+{
+    // The first day was a Thursday. Sunday is 0.
+    const auto weekday = (day + 4) % 7;
+    const bool weekend = weekday == 0 || weekday == 6;
+    switch (repeat) {
+        case alarms::Repeat::Weekdays:
+            return !weekend;
+        case alarms::Repeat::Weekend:
+            return weekend;
+        default:
+            return true;
+    }
+}
+
+}  // namespace
+
+namespace alarms {
+
+const char* repeatName(Repeat repeat)
+{
+    switch (repeat) {
+        case Repeat::EveryDay:
+            return "Every day";
+        case Repeat::Weekdays:
+            return "Weekdays";
+        case Repeat::Weekend:
+            return "Weekend";
+        default:
+            return "Once";
+    }
+}
+
+// "T 10" for the timer, then "A 07:30 2 1" for each alarm: time, repeat and whether it is on.
+std::string serialize(const Saved& saved)
+{
+    char line[32] = {};
+    std::snprintf(line, sizeof(line), "T %d\n", saved.timerMinutes);
+    std::string text = line;
+    for (const auto& alarm : saved.alarms) {
+        std::snprintf(line, sizeof(line), "A %02d:%02d %d %d\n", alarm.hour, alarm.minute,
+                      static_cast<int>(alarm.repeat), alarm.on ? 1 : 0);
+        text += line;
+    }
+    return text;
+}
+
+Saved parse(std::string_view text)
+{
+    Saved saved;
+    while (!text.empty()) {
+        const std::string line(text.substr(0, text.find('\n')));
+        text.remove_prefix(std::min(text.size(), line.size() + 1));
+        int hour    = 0;
+        int minute  = 0;
+        int repeat  = 0;
+        int on      = 0;
+        int minutes = 0;
+        if (std::sscanf(line.c_str(), "T %3d", &minutes) == 1) {
+            if (minutes >= 1 && minutes <= MaximumTimerMinutes) {
+                saved.timerMinutes = minutes;
+            }
+        } else if (std::sscanf(line.c_str(), "A %3d:%3d %3d %3d", &hour, &minute, &repeat, &on) == 4 && hour >= 0 &&
+                   hour < 24 && minute >= 0 && minute < 60 && repeat >= 0 && repeat < static_cast<int>(Repeat::Count) &&
+                   saved.alarms.size() < MaximumAlarms) {
+            saved.alarms.push_back({hour, minute, static_cast<Repeat>(repeat), on != 0});
+        }
+    }
+    return saved;
+}
+
+std::optional<int> minutesToRing(const Alarm& alarm, std::int64_t now)
+{
+    if (!alarm.on || now < 0) {
+        return std::nullopt;
+    }
+    const std::int64_t today = now / MinutesPerDay;
+    // Today it may be too late, so a week has eight days.
+    for (std::int64_t day = today; day <= today + 7; ++day) {
+        const std::int64_t time = day * MinutesPerDay + alarm.hour * 60 + alarm.minute;
+        if (time > now && ringsOnDay(alarm.repeat, day)) {
+            return static_cast<int>(time - now);
+        }
+    }
+    return std::nullopt;
+}
+
+bool ringsBetween(const Alarm& alarm, std::int64_t after, std::int64_t until)
+{
+    if (until <= after || until - after > LongestStep) {
+        return false;
+    }
+    const auto left = minutesToRing(alarm, after);
+    return left && after + *left <= until;
+}
+
+void Countdown::start(std::uint32_t milliseconds, std::uint32_t now)
+{
+    _state     = State::Running;
+    _total     = milliseconds;
+    _left      = milliseconds;
+    _left_from = now;
+}
+
+std::uint32_t Countdown::remaining(std::uint32_t now) const
+{
+    if (_state != State::Running) {
+        return _left;
+    }
+    const std::uint32_t elapsed = now - _left_from;
+    return elapsed >= _left ? 0 : _left - elapsed;
+}
+
+void Countdown::pause(std::uint32_t now)
+{
+    if (_state == State::Running) {
+        _left  = remaining(now);
+        _state = State::Paused;
+    }
+}
+
+void Countdown::resume(std::uint32_t now)
+{
+    if (_state == State::Paused) {
+        _left_from = now;
+        _state     = State::Running;
+    }
+}
+
+void Countdown::stop()
+{
+    _state = State::Stopped;
+    _left  = 0;
+    _total = 0;
+}
+
+void Countdown::addMinutes(int minutes, std::uint32_t now)
+{
+    if (_state == State::Stopped) {
+        return;
+    }
+    constexpr std::uint32_t Longest = static_cast<std::uint32_t>(MaximumTimerMinutes) * MinuteMs;
+    const std::uint32_t change      = static_cast<std::uint32_t>(minutes < 0 ? -minutes : minutes) * MinuteMs;
+    const std::uint32_t left        = remaining(now);
+    if (minutes < 0 && left <= change) {
+        return;
+    }
+    _left      = std::min(minutes < 0 ? left - change : left + change, std::max(left, Longest));
+    _left_from = now;
+    _total     = std::max(_total, _left);
+}
+
+bool Countdown::finish(std::uint32_t now)
+{
+    if (_state != State::Running || remaining(now) > 0) {
+        return false;
+    }
+    stop();
+    return true;
+}
+
+}  // namespace alarms
