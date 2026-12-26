@@ -3,6 +3,8 @@
 Dodici giochi, uno alla volta, ognuno con prototipo, simulatore, grafica e suoni, test, misure in `docs/size.md` e commit.
 **Soste per la prova sul dispositivo:** dopo i moduli condivisi e dopo i giochi 1, 4, 8, 9 e 12. A ogni prova si chiede un
 giudizio su sensibilità, ritardo, leggibilità e divertimento, e si corregge prima di proseguire.
+I giochi da 9 a 12 sono stati fatti insieme su richiesta dell'utente ("procedi con gli ultimi giochi"): la sosta dopo il 9
+si è unita a quella finale.
 Fermarsi anche se il firmware supera l'85% della partizione o un gioco resta sotto i 30 fps.
 
 | # | Gioco | Stato |
@@ -16,10 +18,10 @@ Fermarsi anche se il firmware supera l'85% della partizione o un gioco resta sot
 | 6 | Tiny Planet | compilato e visto nel simulatore |
 | 7 | Gone Fishing | compilato e visto nel simulatore |
 | 8 | Moon Lander | compilato e visto nel simulatore |
-| 9 | Final Approach | da fare |
-| 10 | Paper Pilot | da fare |
-| 11 | Sky Glider | da fare |
-| 12 | Mail Plane | da fare |
+| 9 | Final Approach | compilato e visto nel simulatore |
+| 10 | Paper Pilot | compilato e visto nel simulatore |
+| 11 | Sky Glider | compilato e visto nel simulatore |
+| 12 | Mail Plane | compilato e visto nel simulatore |
 
 ## Regole dei dodici giochi
 
@@ -143,6 +145,59 @@ Il pianeta resta al centro e attira ciò che è più piccolo di lui; crescendo, 
 - Tre moduli, 130 secondi, fermi mentre si legge il risultato. In sei atterraggi crescono gravità e velocità iniziale e
   cala il carburante. PREV+NEXT insieme mettono in pausa.
 
+## Volo: verso del beccheggio
+
+Nei giochi 9, 10 e 11 PREV/NEXT, nella schermata dell'istruzione, scelgono "Pull: nose up" (tirando verso di sé il muso
+sale, come in un aereo) o "Pull: nose down". La scelta vale per tutti e tre e per Motion Test. Nel codice:
+`GameInfo::pitchOption` e `Controls::noseUp()`.
+
+## 9. Final Approach
+
+Un solo atterraggio, circa 70 secondi, visto dalla cabina.
+
+- Inclinazione per virare e per il muso, PREV/NEXT per la potenza (sei livelli), OK per i flap, al rilascio. I flap frenano e
+  abbassano la velocità di stallo da 14 a 11.
+- Il cerchietto mostra dove l'aereo va davvero, vento compreso: basta portarlo sulla pista. In alto la freccia del vento e
+  "On path", "High" o "Low" rispetto a una discesa di 4 gradi; accanto alla pista le quattro luci dicono lo stesso.
+- Il vento laterale cambia a ogni partita (da 0,8 a 5,5 metri al secondo, con raffiche che calano vicino a terra).
+- Voto su 100: dolcezza 35, centro 25, punto di contatto 20, velocità 10, deriva 10; fino al 20% in più con vento forte.
+  A da 90, B da 75, C da 55, poi D. Oltre 3,4 metri al secondo, con le ali storte o fuori pista, E e zero punti.
+
+## 10. Paper Pilot
+
+Un aeroplano di carta visto di lato, senza motore. Conta la distanza.
+
+- Colpo di polso per lanciarlo (o OK); poi solo il muso. Scendendo si prende velocità, salendo la si perde; sotto 9 metri al
+  secondo si cala in fretta, sotto 6 si stalla.
+- Le colonne chiare con le frecce in su sollevano, quelle grigie con le frecce in giù spingono in basso. Conviene andare
+  piano nelle prime e in fretta nelle seconde.
+- Le colonne si diradano fino a 1800 metri. La partita finisce a terra o dopo 180 secondi.
+- Giocatori simulati (`tests/paper_rules_test.cpp`): dispositivo fermo 240 m, velocità costante 570, chi sfrutta le
+  correnti 910, record 1190.
+
+## 11. Sky Glider
+
+Un aliante visto da dietro, anelli da attraversare e un tempo che si ricarica a ogni anello.
+
+- Si parte con 22 secondi; un anello ne dà da 4,8 a 2,7, sempre meno, quindi prima o poi finiscono (al massimo 180).
+- Da 10 a 20 punti per la precisione; vicino al centro è "Perfect", e i "Perfect" di fila danno di più. Un anello mancato
+  si salta e non dà tempo.
+- OK accelera per 1,6 secondi, poi si ricarica in 5. Una freccia indica l'anello se è fuori dallo schermo.
+- Dopo tre anelli arriva il vento laterale, che cambia ogni tre: lo mostrano le linee nel cielo e la freccia in basso.
+- Giocatori simulati: attento 1035 punti, attento e con OK 1130, chi ignora il vento 420.
+
+## 12. Mail Plane
+
+L'isola vista dall'alto, tutta sullo schermo. Sette case in posti sempre nuovi.
+
+- Inclinare a destra e a sinistra vira, in avanti accelera, verso di sé rallenta. OK sgancia un pacco, che scende col
+  paracadute per 1,2 secondi: conserva poco più di metà della velocità dell'aereo e segue tutto il vento.
+- Consegnare alle case con la lettera, prima che si chiuda il cerchio. Sul tetto da 10 a 20 punti, più 2 per ogni consegna
+  di fila; in giardino 5; altrove nulla.
+- Per le prime tre consegne un bersaglio rosso mostra dove cadrebbe il pacco. Il vento parte dopo 18 secondi e cambia ogni
+  18, sempre più forte: lo mostra la manica a vento in basso a sinistra.
+- 120 secondi; all'inizio aspetta una casa, poi due, poi tre insieme. Vicino al bordo l'aereo torna indietro da solo.
+
 ## Moduli condivisi
 
 | Modulo | Contenuto |
@@ -232,3 +287,18 @@ Lander.
 | Tutti | mettere in pausa coi tasti indicati | nessuna azione involontaria |
 
 Giudizio richiesto per ognuno su sensibilità, ritardo, leggibilità e divertimento.
+
+## Prova 5: giochi di volo
+
+Annotare gli fps: OK tenuto un secondo li mostra nella pausa di tutti e quattro.
+
+| Gioco | Cosa fare | Esito atteso |
+|---|---|---|
+| Final Approach, Paper Pilot, Sky Glider | provare i due versi del muso | la scelta resta anche riaprendo |
+| Final Approach | portare il cerchietto sulla pista, livellare sotto 7 metri | si atterra in due o tre tentativi |
+| Final Approach | cambiare potenza e flap | nessuna azione involontaria, strumenti leggibili |
+| Paper Pilot | lanciare piano e forte, poi seguire le colonne chiare | si vede la differenza, il volo si allunga |
+| Sky Glider | attraversare almeno dieci anelli | la distanza degli anelli si capisce, il vento si nota |
+| Mail Plane | consegnare con e senza vento | si impara a sganciare prima, la manica a vento si legge |
+
+Sky Glider e Final Approach sono i più pesanti da disegnare: sotto i 30 fps si riducono alberi e campi.
