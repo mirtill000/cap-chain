@@ -13,6 +13,8 @@ namespace {
 constexpr char SavedKey[] = "motion_sens";
 constexpr char PitchKey[] = "motion_pitch";
 
+constexpr std::uint32_t LostMs = 500;
+
 }  // namespace
 
 namespace motion {
@@ -74,7 +76,9 @@ bool MotionSensor::update()
         return true;
     }
     if (!GetHAL().updateImuData()) {
-        return false;
+        // One lost reading is not the end of a game.
+        _seconds = 0.0F;
+        return now - _last_read < LostMs;
     }
     const auto& imu = GetHAL().getImuData();
     _sample         = toPicture({{imu.accelX, imu.accelY, imu.accelZ}, {imu.gyroX, imu.gyroY, imu.gyroZ}},

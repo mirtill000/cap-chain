@@ -30,7 +30,7 @@ bool saveInvertedPitch(bool inverted);
 class MotionSensor {
 public:
     void start();
-    // To be called once for each frame. False when the sensor does not answer.
+    // To be called once for each frame. False when the sensor has not answered for a while.
     bool update();
 
     const MotionInput& input() const
