@@ -131,7 +131,7 @@ void ListView::update(std::uint32_t now)
         _dirty = animating;
         draw(now);
         getToastManager().draw(GetHAL().gfxCanvas(), _theme.background);
-    GetHAL().presentGfx();
+        GetHAL().presentGfx();
     }
 }
 

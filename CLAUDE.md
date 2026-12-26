@@ -30,21 +30,26 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 | 4 | Wi-Fi Scan, BLE Scan | compilato e visto nel simulatore | `docs/phases-4-6.md`, `docs/ui/phase4/`; da provare: 20 aperture alternate, heap dal log |
 | 5 | Motore giochi, Snake, Marble Maze, Reflex | compilato e visto nel simulatore | `docs/ui/phase5/`; da provare: 30 fps dal log, verso dell'inclinazione |
 | 6 | Weather, QR | compilato e visto nel simulatore | `docs/ui/phase6/`; da provare con la rete vera |
-| 7 | Funzioni B | da fare | |
+| 7 | Funzioni B, senza Home e Tools (richiesta dell'utente) | compilato e visto nel simulatore | `docs/phase-7.md`, `docs/ui/phase7/`; prove da fare nella colonna "Dispositivo" |
 | 8 | Funzioni C | da fare | |
 
 ### Ripresa
 
 Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa blocca, prossimo passo.
 
-- **Prossimo passo:** l'utente installa la 0.6.0 (Fasi 4, 5 e 6) e la prova; servono dal log le righe `HAL-OTA: running`,
-  `HAL-WIFI-SCAN`, `HAL-BLE-SCAN` e gli fps dei giochi. Poi Fase 7, con le funzioni scelte dall'utente.
-- BLE è stato attivato prima di conoscere l'heap del dispositivo: `startBleScan()` lo misura e rinuncia se non basta. Con i
-  valori reali correggere le soglie in `main/hal/hal_ble_scan.cpp`. `wifiRelease()` libera il driver Wi-Fi prima di BLE.
-- NimBLE è solo ascolto (`sdkconfig.defaults`): per Remote (BLE HID) servono i ruoli peripheral e broadcaster e la sicurezza.
+- **Prossimo passo:** l'utente installa la 0.7.0 (Fasi 4-7) e la prova; servono dal log le righe `HAL-OTA: running`,
+  `HAL-WIFI-SCAN`, `HAL-BLE`, `HAL-MEMO` e gli fps dei giochi. Home, Wake-on-LAN, Ping e Password sono rimandate:
+  farle solo su richiesta. La Fase 8 solo su richiesta.
+- Chi aggiorna dalla 0.6.0 o precedente con PlatformIO deve cancellare `sdkconfig.capitano` (`sdkconfig` con idf.py):
+  `sdkconfig.defaults` ora attiva i ruoli BLE di Remote. Un `#error` in `main/hal/hal_ble.cpp` lo ricorda.
+- BLE è stato attivato prima di conoscere l'heap del dispositivo: `hal::internal::bleStart()` lo misura e rinuncia se non
+  basta. Con i valori reali correggere le soglie in `main/hal/hal_ble.cpp`. `wifiRelease()` libera il driver Wi-Fi prima.
 - Da riusare: `common/list_view` (elenco e dettaglio), `common/game` (motore), `common/name_view` (scrittura coi tasti),
-  `common/connection` (Wi-Fi a richiesta), `Hal::httpGet`, `Hal::startWebForm`, `Hal::loadAppText`/`saveAppText` (NVS).
-- Simulatore: `CHAIN_CAPTAIN_SIMU_WIFI_SCAN`, `_BLE_SCAN`, `_HTTP`, `_FORM`, `_NO_WIFI`, `_WEATHER_CODE`; il passo
+  `common/connection` (Wi-Fi a richiesta) e `network_consent` (conferma per rete, serve anche a Ping), `common/qr_view`,
+  `common/web`, `common/ble`, `Hal::httpGet`/`httpUpload`, `Hal::startWebForm`/`startWebSite`,
+  `Hal::loadAppText`/`saveAppText` (NVS).
+- Simulatore: `CHAIN_CAPTAIN_SIMU_WIFI_SCAN`, `_BLE_SCAN`, `_HTTP`, `_FORM`, `_NO_WIFI`, `_WEATHER_CODE`, `_GUARD`,
+  `_BLE_REMOTE`, `_UPLOAD`, `_MEMO`; il passo
   `wifi:high` di `tools/simu_shot.py` simula la connessione.
 - La chiave pubblica OTA non è su `origin/capitano`: va committata dal computer dell'utente, o ogni build senza di essa
   ha Update disattivato.

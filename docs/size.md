@@ -10,7 +10,11 @@ Heap minimo misurato sul dispositivo; il simulatore non lo prova.
 | 3, Remotes | 2695296 | 5242880 (ota_0 / ota_1) | 51,4% | da misurare | da misurare |
 | 4, Wi-Fi Scan (senza BLE) | 2727600 | 5242880 (ota_0 / ota_1) | 52,0% | da misurare | da misurare |
 | 4-6, BLE Scan, giochi, Weather e QR | 3168160 | 5242880 (ota_0 / ota_1) | 60,4% | da misurare | da misurare |
+| 7, funzioni B senza Home e Tools | 3564560 | 5242880 (ota_0 / ota_1) | 68,0% | da misurare | da misurare |
 
 Dalla Fase 2 il firmware scrive l'heap minimo nel log seriale 15 s dopo l'avvio (`HAL-OTA: running ...`).
 Alla chiusura di Wi-Fi Scan scrive heap interno libero, blocco più grande e minimo (`HAL-WIFI-SCAN: stopped ...`): sono i
 valori da conoscere prima di attivare NimBLE.
+
+Voice Memos scrive nel log la PSRAM libera prima di registrare (`HAL-MEMO: PSRAM free ...`) e, alla fine, durata del
+suono e tempo trascorso: se differiscono, si sono persi campioni. Le app Bluetooth scrivono l'heap con `HAL-BLE`.
