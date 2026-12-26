@@ -83,9 +83,13 @@ void MotionGameApp::onOpen()
         return;
     }
     _record.reset();
-    if (const std::string saved = GetHAL().loadAppText(_info.recordKey); !saved.empty()) {
-        _record = std::atoi(saved.c_str());
+    if (hasRecord()) {
+        const std::string saved = GetHAL().loadAppText(_info.recordKey);
+        if (!saved.empty()) {
+            _record = std::atoi(saved.c_str());
+        }
     }
+    _title_page  = 0;
     _key_manager = {};
     _new_record  = false;
     _frames      = 0;
@@ -117,6 +121,8 @@ void MotionGameApp::onRunning()
         play(now, event);
     } else if (event == input::KeyEvent::OkPressed) {
         press(now);
+    } else if (_state == State::Title && (event == input::KeyEvent::Previous || event == input::KeyEvent::Next)) {
+        turnPage(event == input::KeyEvent::Next ? 1 : -1);
     } else if (_state == State::Calibrating && !_sensor.input().calibrating() && now - _since >= CalibrationMs) {
         audio::play_effect({audio::EffectShape::Triangle, 660.0F, 990.0F, 0.12F, 0.25F, 0.0F});
         _sensor.input().resetAngle();
@@ -133,7 +139,9 @@ void MotionGameApp::onRunning()
         GetHAL().presentGfx();
     }
     if (playing) {
-        screen_off::stayOn();
+        if (!_game->resting()) {
+            screen_off::stayOn();
+        }
         countFrame(now);
     } else {
         _last_frame = 0;
@@ -147,7 +155,30 @@ void MotionGameApp::onClose()
         mclog::tagInfo(_info.name, "{} frames, {} fps, slowest {} ms", _frames, framesPerSecond(), _worst_frame);
         GetHAL().logMemory(_info.name);
     }
+    if (_game != nullptr) {
+        _game->save();
+    }
     _game.reset();
+}
+
+bool MotionGameApp::hasRecord() const
+{
+    return _info.recordKey[0] != '\0';
+}
+
+void MotionGameApp::turnPage(int direction)
+{
+    const int page = _title_page + direction;
+    if (_game->titlePages() == 0) {
+        return;
+    }
+    if (page < 0 || page > _game->titlePages()) {
+        audio::play_ui_sfx(audio::UiSfx::Boundary);
+        return;
+    }
+    audio::play_ui_sfx(audio::UiSfx::Navigate);
+    _title_page = page;
+    _dirty      = true;
 }
 
 void MotionGameApp::show(State state, std::uint32_t now)
@@ -164,6 +195,10 @@ void MotionGameApp::show(State state, std::uint32_t now)
     _last_frame = 0;
     // A press that started before does not pause.
     _held_since.reset();
+    if (state == State::Playing) {
+        // Nor does a flick made in pause count.
+        _sensor.input().takeFlick();
+    }
     if (state == State::Paused || state == State::Over || state == State::NoSensor) {
         _card.teleport(0.0F);
         _card.move(1.0F);
@@ -201,9 +236,11 @@ void MotionGameApp::play(std::uint32_t now, input::KeyEvent event)
         _tapped = true;
         _held_since.reset();
     }
-    _previous = _previous || event == input::KeyEvent::Previous;
-    _next     = _next || event == input::KeyEvent::Next;
-    if (elapsed >= InterruptedMs || (_held_since && now - *_held_since >= PauseHoldMs)) {
+    _previous        = _previous || event == input::KeyEvent::Previous;
+    _next            = _next || event == input::KeyEvent::Next;
+    const bool pause = _info.pauseWithArrows ? GetHAL().btnB.isPressed() && GetHAL().btnC.isPressed()
+                                             : _held_since && now - *_held_since >= PauseHoldMs;
+    if (elapsed >= InterruptedMs || pause) {
         audio::play_ui_sfx(audio::UiSfx::Confirm);
         show(State::Paused, now);
         return;
@@ -226,13 +263,14 @@ void MotionGameApp::play(std::uint32_t now, input::KeyEvent event)
 void MotionGameApp::finish(std::uint32_t now)
 {
     const int score = _game->score();
-    _new_record     = score > _record.value_or(0);
+    _new_record     = hasRecord() && score > _record.value_or(0);
     if (_new_record) {
         _record = score;
         if (!GetHAL().saveAppText(_info.recordKey, std::to_string(score))) {
             mclog::tagWarn(_info.name, "failed to save the record");
         }
     }
+    _game->save();
     audio::play_ui_sfx(_new_record ? audio::UiSfx::Confirm : audio::UiSfx::Boundary);
     show(State::Over, now);
 }
@@ -286,14 +324,25 @@ void MotionGameApp::draw(std::uint32_t now)
 
 void MotionGameApp::drawTitle(lgfx::LGFX_Sprite& canvas) const
 {
+    if (_title_page > 0) {
+        _game->drawTitlePage(canvas, _title_page - 1);
+        return;
+    }
     const auto& theme = _info.theme;
     canvas.fillScreen(theme.background);
     canvas.fillSmoothRoundRect(Center - IconTile / 2, 22, IconTile, IconTile, 26, IconBackground);
     const auto& icon = *_info.icon;
     gfx::drawImage(canvas, icon, Center - icon.width / 2, 22 + (IconTile - icon.height) / 2);
     write(canvas, _info.name, 156, TitleFont, theme.text, theme.background);
-    write(canvas, _record ? ("Best " + _game->scoreText(*_record)).c_str() : "No record yet", 184, SmallFont,
-          theme.secondary, theme.background);
+    std::string caption = _info.caption;
+    if (hasRecord()) {
+        caption = _record ? "Best " + _game->scoreText(*_record) : "No record yet";
+    }
+    write(canvas, caption.c_str(), 184, SmallFont, theme.secondary, theme.background);
+    if (_game->titlePages() > 0) {
+        // There is something more on the right.
+        canvas.fillTriangle(222, 66, 222, 90, 234, 78, theme.accent);
+    }
     write(canvas, "OK to play", 214, SmallFont, theme.text, theme.background);
 }
 

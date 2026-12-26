@@ -63,6 +63,23 @@ public:
     {
         return "Game over";
     }
+    // Nothing happens and nothing can be lost: the display may go off.
+    virtual bool resting() const
+    {
+        return false;
+    }
+    // More screens beside the title, reached with PREV and NEXT.
+    virtual int titlePages() const
+    {
+        return 0;
+    }
+    virtual void drawTitlePage(lgfx::LGFX_Sprite&, int)
+    {
+    }
+    // The game ended or is being closed: what lasts longer than a game goes to NVS now, if it changed.
+    virtual void save()
+    {
+    }
 };
 
 }  // namespace motion_game

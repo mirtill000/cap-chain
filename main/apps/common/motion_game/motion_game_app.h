@@ -23,11 +23,15 @@ namespace motion_game {
 struct GameInfo {
     const char* name            = "";
     const gfx_image_dsc_t* icon = nullptr;
-    // Where the record is saved.
+    // Where the record is saved. Empty for a game without points.
     const char* recordKey = "";
     // One line.
     const char* hint = "";
     Theme theme;
+    // On the title of a game without points.
+    const char* caption = "";
+    // For the games that hold OK: PREV and NEXT together pause.
+    bool pauseWithArrows = false;
 };
 
 // Title with the record, instruction, calibration, game, result. OK held for a second pauses.
@@ -61,6 +65,8 @@ private:
     void countFrame(std::uint32_t now);
     int framesPerSecond() const;
     void draw(std::uint32_t now);
+    void turnPage(int direction);
+    bool hasRecord() const;
     void drawTitle(lgfx::LGFX_Sprite& canvas) const;
     void drawHint(lgfx::LGFX_Sprite& canvas, std::uint32_t now);
     void drawCalibration(lgfx::LGFX_Sprite& canvas) const;
@@ -72,6 +78,7 @@ private:
     input::KeyManager _key_manager;
     State _state         = State::Title;
     std::uint32_t _since = 0;
+    int _title_page      = 0;
     std::optional<int> _record;
     bool _new_record         = false;
     bool _dirty              = true;
