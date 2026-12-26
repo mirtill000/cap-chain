@@ -27,10 +27,9 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 | 1 | Cartelle nel launcher + Dice | provato sul dispositivo | `docs/ui/phase1/`; "Funziona tutto" riferito dall'utente |
 | 2 | Partizioni 16 MB + OTA firmato con rollback | provato sul dispositivo | "Funziona tutto" riferito dall'utente, senza dettagli: aggiornamento da release, "Go back" e heap minimo non confermati; prove QEMU in `docs/update.md` |
 | 3 | IR Copy esteso e macro | provato sul dispositivo | app Remotes in Daily, `docs/remotes.md`; "0.4.0 installata e funzionante" riferito dall'utente, senza dettagli sui due apparecchi |
-| 4 | Wi-Fi Scan | compilato e visto nel simulatore | 0.5.0, `docs/ui/phase4/`; da provare: 20 aperture e heap dal log |
-| 4 | BLE Scan | da fare | attende la misura dell'heap interno sul dispositivo |
-| 5 | Motore giochi, Snake, Marble Maze, Reflex | da fare | |
-| 6 | Weather, QR | da fare | |
+| 4 | Wi-Fi Scan, BLE Scan | compilato e visto nel simulatore | `docs/phases-4-6.md`, `docs/ui/phase4/`; da provare: 20 aperture alternate, heap dal log |
+| 5 | Motore giochi, Snake, Marble Maze, Reflex | compilato e visto nel simulatore | `docs/ui/phase5/`; da provare: 30 fps dal log, verso dell'inclinazione |
+| 6 | Weather, QR | compilato e visto nel simulatore | `docs/ui/phase6/`; da provare con la rete vera |
 | 7 | Funzioni B | da fare | |
 | 8 | Funzioni C | da fare | |
 
@@ -38,10 +37,15 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 
 Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa blocca, prossimo passo.
 
-- **Prossimo passo:** l'utente installa la 0.5.0, apre e chiude Wi-Fi Scan 20 volte e manda le righe `HAL-WIFI-SCAN` e
-  `HAL-OTA: running` del log. Con quei valori decidere la memoria di NimBLE (interna o PSRAM), poi scrivere BLE Scan.
-- Wi-Fi Scan ascolta e basta (scansione passiva), `main/hal/hal_wifi_scan.cpp`. `common/list_view` è l'elenco per le app di
-  Lab: riusarlo in BLE Scan. Nel simulatore `CHAIN_CAPTAIN_SIMU_WIFI_SCAN` sceglie `empty` o `failed`.
+- **Prossimo passo:** l'utente installa la 0.6.0 (Fasi 4, 5 e 6) e la prova; servono dal log le righe `HAL-OTA: running`,
+  `HAL-WIFI-SCAN`, `HAL-BLE-SCAN` e gli fps dei giochi. Poi Fase 7, con le funzioni scelte dall'utente.
+- BLE è stato attivato prima di conoscere l'heap del dispositivo: `startBleScan()` lo misura e rinuncia se non basta. Con i
+  valori reali correggere le soglie in `main/hal/hal_ble_scan.cpp`. `wifiRelease()` libera il driver Wi-Fi prima di BLE.
+- NimBLE è solo ascolto (`sdkconfig.defaults`): per Remote (BLE HID) servono i ruoli peripheral e broadcaster e la sicurezza.
+- Da riusare: `common/list_view` (elenco e dettaglio), `common/game` (motore), `common/name_view` (scrittura coi tasti),
+  `common/connection` (Wi-Fi a richiesta), `Hal::httpGet`, `Hal::startWebForm`, `Hal::loadAppText`/`saveAppText` (NVS).
+- Simulatore: `CHAIN_CAPTAIN_SIMU_WIFI_SCAN`, `_BLE_SCAN`, `_HTTP`, `_FORM`, `_NO_WIFI`, `_WEATHER_CODE`; il passo
+  `wifi:high` di `tools/simu_shot.py` simula la connessione.
 - La chiave pubblica OTA non è su `origin/capitano`: va committata dal computer dell'utente, o ogni build senza di essa
   ha Update disattivato.
 - Remotes riusa il menu di Settings e i file IR di IR Copy, che resta invariata. `common::Worker` esegue file e rete fuori
