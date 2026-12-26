@@ -61,6 +61,13 @@
             "height": 100
         },
         {
+            "source": "images/apps/bricks.svg",
+            "symbol": "image_app_bricks",
+            "format": "GFX_RGB565_SWAPPED",
+            "width": 100,
+            "height": 100
+        },
+        {
             "source": "images/apps/remotes.svg",
             "symbol": "image_app_remotes",
             "format": "GFX_RGB565_SWAPPED",

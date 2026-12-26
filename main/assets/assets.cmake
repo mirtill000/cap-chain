@@ -10,6 +10,7 @@ set(CHAIN_CAPTAIN_ASSET_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/res_c/font_noto_sans_semibold_32.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/font_noto_sans_semibold_64.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_ble_scan.c"
+    "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_bricks.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_chain_iot.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_dice.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_imu_bubble_level.c"
