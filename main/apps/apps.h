@@ -13,6 +13,7 @@
 #include "app_marble_maze/app_marble_maze.h"
 #include "app_pomodoro_timer/app_pomodoro_timer.h"
 #include "app_recorder/app_recorder.h"
+#include "app_reflex/app_reflex.h"
 #include "app_remotes/app_remotes.h"
 #include "app_settings/app_settings.h"
 #include "app_snake/app_snake.h"

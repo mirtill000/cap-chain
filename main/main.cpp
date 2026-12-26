@@ -37,6 +37,7 @@ extern "C" void app_main(void)
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppUpdate>());
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppSnake>());
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppMarbleMaze>());
+    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppReflex>());
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppDice>());
 
     while (true) {
