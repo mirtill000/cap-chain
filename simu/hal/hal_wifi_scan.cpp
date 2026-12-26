@@ -70,3 +70,33 @@ bool Hal::takeWifiScan(std::vector<WifiNetwork>& networks)
     }
     return true;
 }
+
+// Two saved networks. From the third sweep an unknown access point uses the name of the first one,
+// unless CHAIN_CAPTAIN_SIMU_GUARD=quiet. CHAIN_CAPTAIN_SIMU_GUARD=flood also adds disconnections.
+bool Hal::startWifiGuard()
+{
+    return startWifiScan();
+}
+
+bool Hal::takeWifiGuard(WifiGuardReport& report)
+{
+    if (!takeWifiScan(report.networks)) {
+        return false;
+    }
+    const char* value               = std::getenv("CHAIN_CAPTAIN_SIMU_GUARD");
+    const std::string_view scenario = value == nullptr ? "" : value;
+    if (sweep >= 3 && scenario != "quiet") {
+        report.networks.push_back({"Workshop", {0x02, 0x00, 0x00, 0x00, 0x00, 0x66}, -40, 3, WifiSecurity::Open});
+    }
+    report.disconnections = sweep >= 3 && scenario == "flood" ? 14 : 0;
+    report.busiestChannel = 6;
+    return true;
+}
+
+std::vector<std::string> Hal::savedWifiNames() const
+{
+    if (std::getenv("CHAIN_CAPTAIN_SIMU_NO_WIFI") != nullptr) {
+        return {};
+    }
+    return {"Workshop", "Garden", "Cabin"};
+}

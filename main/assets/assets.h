@@ -36,6 +36,7 @@ extern const gfx_image_dsc_t image_app_tiles;
 extern const gfx_image_dsc_t image_app_update;
 extern const gfx_image_dsc_t image_app_weather;
 extern const gfx_image_dsc_t image_app_wifi_channels;
+extern const gfx_image_dsc_t image_app_wifi_guard;
 extern const gfx_image_dsc_t image_app_wifi_scan;
 extern const gfx_image_dsc_t image_app_wifi_signal;
 extern const gfx_image_dsc_t image_boot_chain_captain_logo;

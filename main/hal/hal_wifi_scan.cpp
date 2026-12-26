@@ -12,6 +12,7 @@
 #include <esp_heap_caps.h>
 #include <esp_log.h>
 #include <esp_wifi.h>
+#include <ssid_manager.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 #include <mutex>
@@ -26,12 +27,23 @@ constexpr std::uint16_t RecordsPerChannel = 24;
 constexpr std::uint32_t ListenMs      = 120;
 constexpr std::uint32_t SweepPauseMs  = 500;
 constexpr std::uint32_t TaskStackSize = 4096;
+// Extra time on each channel to count disconnection frames.
+constexpr std::uint32_t GuardMs = 300;
+// First byte of the frame header: management type with the subtypes 10 and 12.
+constexpr std::uint8_t DisassociationFrame   = 0xA0;
+constexpr std::uint8_t DeauthenticationFrame = 0xC0;
 
 std::atomic<bool> running{false};
 std::atomic<bool> cancelled{false};
 std::mutex result_mutex;
 std::vector<WifiNetwork> result;
 bool result_ready = false;
+
+// Not changed while the task runs.
+bool guarding = false;
+std::atomic<int> disconnections{0};
+int result_disconnections = 0;
+int result_channel        = 0;
 
 WifiSecurity toSecurity(wifi_auth_mode_t mode)
 {
@@ -98,6 +110,33 @@ bool scanChannel(std::uint8_t channel, std::vector<wifi_ap_record_t>& records, s
     return true;
 }
 
+// Runs in the Wi-Fi task. Only the first byte of the header is read, and nothing is kept.
+void onFrame(void* buffer, wifi_promiscuous_pkt_type_t type)
+{
+    if (type != WIFI_PKT_MGMT) {
+        return;
+    }
+    const std::uint8_t kind = static_cast<const wifi_promiscuous_pkt_t*>(buffer)->payload[0];
+    if (kind == DisassociationFrame || kind == DeauthenticationFrame) {
+        ++disconnections;
+    }
+}
+
+int countDisconnections(std::uint8_t channel)
+{
+    disconnections = 0;
+    if (esp_wifi_set_promiscuous(true) != ESP_OK) {
+        return 0;
+    }
+    if (esp_wifi_set_channel(channel, WIFI_SECOND_CHAN_NONE) == ESP_OK) {
+        for (std::uint32_t waited = 0; waited < GuardMs && !cancelled; waited += 20) {
+            vTaskDelay(pdMS_TO_TICKS(20));
+        }
+    }
+    esp_wifi_set_promiscuous(false);
+    return disconnections;
+}
+
 void scanTask(void*)
 {
     {
@@ -107,22 +146,44 @@ void scanTask(void*)
         if (!success) {
             ESP_LOGE(Tag, "cannot start the radio");
         }
+        if (success && guarding) {
+            wifi_promiscuous_filter_t filter = {};
+            filter.filter_mask               = WIFI_PROMIS_FILTER_MASK_MGMT;
+            success =
+                esp_wifi_set_promiscuous_filter(&filter) == ESP_OK && esp_wifi_set_promiscuous_rx_cb(onFrame) == ESP_OK;
+        }
         while (success && !cancelled) {
             networks.clear();
+            int counted = 0;
+            int most    = 0;
+            int busiest = 0;
             for (std::uint8_t channel = 1; channel <= LastChannel && !cancelled; ++channel) {
                 if (!scanChannel(channel, records, networks)) {
                     ESP_LOGW(Tag, "channel %u skipped", static_cast<unsigned>(channel));
                     vTaskDelay(pdMS_TO_TICKS(20));
                 }
+                if (guarding && !cancelled) {
+                    const int count = countDisconnections(channel);
+                    counted += count;
+                    if (count > most) {
+                        most    = count;
+                        busiest = channel;
+                    }
+                }
             }
             if (!cancelled) {
                 std::lock_guard<std::mutex> lock(result_mutex);
-                result       = networks;
-                result_ready = true;
+                result_disconnections = counted;
+                result_channel        = busiest;
+                result                = networks;
+                result_ready          = true;
             }
             for (std::uint32_t waited = 0; waited < SweepPauseMs && !cancelled; waited += 20) {
                 vTaskDelay(pdMS_TO_TICKS(20));
             }
+        }
+        if (guarding) {
+            esp_wifi_set_promiscuous_rx_cb(nullptr);
         }
         esp_wifi_stop();
     }
@@ -132,15 +193,17 @@ void scanTask(void*)
 
 }  // namespace
 
-bool Hal::startWifiScan()
+namespace {
+
+bool startListening(bool guard)
 {
     if (running) {
-        return true;
+        return guarding == guard;
     }
     if (!hal::internal::wifiInit()) {
         return false;
     }
-    const WifiState state = getWifiState();
+    const WifiState state = GetHAL().getWifiState();
     if (state != WifiState::Off && state != WifiState::Failed) {
         return false;
     }
@@ -148,6 +211,7 @@ bool Hal::startWifiScan()
         std::lock_guard<std::mutex> lock(result_mutex);
         result_ready = false;
     }
+    guarding  = guard;
     cancelled = false;
     running   = true;
     if (xTaskCreate(scanTask, "wifi_scan", TaskStackSize, nullptr, 3, nullptr) != pdPASS) {
@@ -155,6 +219,18 @@ bool Hal::startWifiScan()
         return false;
     }
     return true;
+}
+
+}  // namespace
+
+bool Hal::startWifiScan()
+{
+    return startListening(false);
+}
+
+bool Hal::startWifiGuard()
+{
+    return startListening(true);
 }
 
 void Hal::stopWifiScan()
@@ -187,4 +263,24 @@ bool Hal::takeWifiScan(std::vector<WifiNetwork>& networks)
     networks     = std::move(result);
     result_ready = false;
     return true;
+}
+
+bool Hal::takeWifiGuard(WifiGuardReport& report)
+{
+    if (!takeWifiScan(report.networks)) {
+        return false;
+    }
+    std::lock_guard<std::mutex> lock(result_mutex);
+    report.disconnections = result_disconnections;
+    report.busiestChannel = result_channel;
+    return true;
+}
+
+std::vector<std::string> Hal::savedWifiNames() const
+{
+    std::vector<std::string> names;
+    for (const auto& item : SsidManager::GetInstance().GetSsidList()) {
+        names.push_back(item.ssid);
+    }
+    return names;
 }

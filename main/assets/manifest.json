@@ -61,6 +61,13 @@
             "height": 100
         },
         {
+            "source": "images/apps/wifi_guard.svg",
+            "symbol": "image_app_wifi_guard",
+            "format": "GFX_RGB565_SWAPPED",
+            "width": 100,
+            "height": 100
+        },
+        {
             "source": "images/apps/wifi_signal.svg",
             "symbol": "image_app_wifi_signal",
             "format": "GFX_RGB565_SWAPPED",

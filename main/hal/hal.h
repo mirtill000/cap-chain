@@ -269,6 +269,14 @@ struct WifiNetwork {
     WifiSecurity security             = WifiSecurity::Open;
 };
 
+// One sweep of all channels.
+struct WifiGuardReport {
+    std::vector<WifiNetwork> networks;
+    // Deauthentication and disassociation frames, and the channel with most of them.
+    int disconnections = 0;
+    int busiestChannel = 0;
+};
+
 struct WifiStatus {
     WifiState state   = WifiState::Off;
     WifiSignal signal = WifiSignal::Off;
@@ -484,6 +492,11 @@ public:
     void stopWifiScan();
     // True once for each complete sweep.
     bool takeWifiScan(std::vector<WifiNetwork>& networks);
+    // The same, also counting disconnection frames from their headers. Stopped by stopWifiScan().
+    bool startWifiGuard();
+    bool takeWifiGuard(WifiGuardReport& report);
+    // Names of the networks saved in Settings.
+    std::vector<std::string> savedWifiNames() const;
     WifiStatus getWifiStatus() const;
 
     // Waits for the whole answer: call it away from the main loop. Certificates are verified.
