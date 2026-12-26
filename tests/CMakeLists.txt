@@ -82,3 +82,7 @@ capitano_test(fishing_rules_test
 capitano_test(lander_rules_test
     "${ROOT}/main/apps/app_moon_lander/lander_rules.cpp"
 )
+capitano_test(approach_rules_test
+    "${ROOT}/main/apps/app_final_approach/approach_rules.cpp"
+    "${ROOT}/main/apps/common/flight/flight_model.cpp"
+)
