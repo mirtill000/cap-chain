@@ -255,6 +255,25 @@ enum class WifiState : std::uint8_t {
     Failed,
 };
 
+enum class WifiSecurity : std::uint8_t {
+    Open,
+    Wep,
+    Wpa,
+    Wpa2,
+    Wpa3,
+    Enterprise,
+    Other,
+};
+
+struct WifiNetwork {
+    // Empty for hidden networks.
+    std::string ssid;
+    std::array<std::uint8_t, 6> bssid = {};
+    int rssi                          = 0;
+    int channel                       = 0;
+    WifiSecurity security             = WifiSecurity::Open;
+};
+
 struct WifiStatus {
     WifiState state   = WifiState::Off;
     WifiSignal signal = WifiSignal::Off;
@@ -453,6 +472,13 @@ public:
     {
         return _wifi_status.state;
     }
+    // Listens to the 2.4 GHz channels in turn, without transmitting, until stopped.
+    // Not available while the station or the configuration AP is in use.
+    bool startWifiScan();
+    // Waits for the radio to be released.
+    void stopWifiScan();
+    // True once for each complete sweep.
+    bool takeWifiScan(std::vector<WifiNetwork>& networks);
     WifiStatus getWifiStatus() const
     {
         return _wifi_status;

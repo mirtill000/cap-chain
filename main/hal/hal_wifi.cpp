@@ -634,6 +634,11 @@ void wifiUpdate(std::uint32_t now)
     wifiRuntime().update(now);
 }
 
+bool wifiInit()
+{
+    return wifiRuntime().init();
+}
+
 }  // namespace hal::internal
 
 bool Hal::startWifiStation()

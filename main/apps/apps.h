@@ -14,3 +14,4 @@
 #include "app_remotes/app_remotes.h"
 #include "app_settings/app_settings.h"
 #include "app_update/app_update.h"
+#include "app_wifi_scan/app_wifi_scan.h"
