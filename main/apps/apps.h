@@ -12,6 +12,7 @@
 #include "app_chain_iot/app_chain_iot.h"
 #include "app_dice/app_dice.h"
 #include "app_imu_bubble_level/app_imu_bubble_level.h"
+#include "app_ir_analyzer/app_ir_analyzer.h"
 #include "app_ir_copy/app_ir_copy.h"
 #include "app_lan_devices/app_lan_devices.h"
 #include "app_lan_ports/app_lan_ports.h"

@@ -6,10 +6,15 @@
 #include "hal.h"
 
 #include <algorithm>
+#include <apps/app_remotes/ir_protocol.h>
+#include <cstdlib>
 #include <mooncake_log.h>
 #include <mutex>
+#include <sstream>
+#include <string>
 #include <string_view>
 #include <unordered_map>
+#include <vector>
 
 namespace {
 
@@ -28,6 +33,26 @@ bool isValidSignal(const IrRawSignal& signal)
 
     return std::all_of(signal.pulses.begin(), signal.pulses.end(),
                        [](const IrRawPulse& pulse) { return pulse.durationUs != 0; });
+}
+
+// CHAIN_CAPTAIN_SIMU_IR lists the signals to receive in turn, such as NEC:4:8,SIRC:1:15.
+bool configuredSignal(IrRawSignal& signal)
+{
+    const char* configured = std::getenv("CHAIN_CAPTAIN_SIMU_IR");
+    if (configured == nullptr) {
+        return false;
+    }
+    static std::size_t next = 0;
+    std::vector<remotes::IrMessage> messages;
+    std::istringstream list(configured);
+    std::string item;
+    while (std::getline(list, item, ',')) {
+        remotes::IrMessage message;
+        std::replace(item.begin(), item.end(), ':', ' ');
+        std::istringstream(item) >> message.protocol >> message.address >> message.command;
+        messages.push_back(message);
+    }
+    return !messages.empty() && remotes::encodeMessage(messages[next++ % messages.size()], signal);
 }
 
 }  // namespace
@@ -86,6 +111,9 @@ IrRawCaptureResult Hal::pollIrRawCapture(IrRawSignal& signal)
         return IrRawCaptureResult::Timeout;
     }
 
+    if (configuredSignal(signal)) {
+        return IrRawCaptureResult::Success;
+    }
     signal.carrierFrequency = IrDefaultCarrierFrequency;
     signal.dutyPermille     = IrDefaultDutyPermille;
     signal.pulses           = {
