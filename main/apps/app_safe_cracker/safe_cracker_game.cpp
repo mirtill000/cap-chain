@@ -8,7 +8,7 @@
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
-#include <apps/common/rotated_picture/rotated_picture.h>
+#include <apps/common/motion_game/drawing.h>
 #include <array>
 #include <assets/assets.h>
 #include <cmath>
@@ -16,6 +16,11 @@
 #include <cstring>
 #include <hal/hal.h>
 #include <optional>
+
+using motion_game::createSprite;
+using motion_game::pictureOf;
+using motion_game::Point;
+using motion_game::write;
 
 namespace {
 
@@ -30,7 +35,6 @@ constexpr int NumberRadius = 75;
 constexpr int KnobRadius   = 58;
 constexpr int LabelWidth   = 28;
 constexpr int LabelHeight  = 20;
-constexpr float Radians    = 3.14159265F / 180.0F;
 // Each side of the lowest point of the rim.
 constexpr float LargestAlarmArc = 125.0F;
 constexpr float SirenSeconds    = 0.22F;
@@ -62,43 +66,9 @@ const DoorColors& doorColors(int safe)
     return Doors[static_cast<std::size_t>(safe - 1) % Doors.size()];
 }
 
-std::unique_ptr<lgfx::LGFX_Sprite> createSprite(int width, int height)
+Point around(float degrees, float radius)
 {
-    auto sprite = std::make_unique<lgfx::LGFX_Sprite>(&GetHAL().gfxCanvas());
-    sprite->setColorDepth(GetHAL().gfxCanvas().getColorDepth());
-    sprite->setPsram(true);
-    if (sprite->createSprite(width, height) == nullptr) {
-        return nullptr;
-    }
-    return sprite;
-}
-
-rotated_picture::Picture pictureOf(lgfx::LGFX_Sprite& sprite)
-{
-    return {static_cast<std::uint16_t*>(sprite.getBuffer()), sprite.width(), sprite.height(),
-            (sprite.getColorDepth() & lgfx::color_depth_t::nonswapped) == 0};
-}
-
-struct Point {
-    int x;
-    int y;
-};
-
-// Degrees clockwise from the top of the screen.
-Point around(float degrees, float radius, int x = Middle, int y = Middle)
-{
-    return {x + static_cast<int>(std::lround(std::sin(degrees * Radians) * radius)),
-            y - static_cast<int>(std::lround(std::cos(degrees * Radians) * radius))};
-}
-
-void write(lgfx::LGFX_Sprite& canvas, const char* text, int x, int y, const lgfx::LVGLFont& font, std::uint32_t color,
-           std::uint32_t background, lgfx::textdatum_t datum = lgfx::textdatum_t::middle_center)
-{
-    canvas.setFont(&font);
-    canvas.setTextDatum(datum);
-    canvas.setTextColor(color);
-    canvas.setBaseColor(background);
-    canvas.drawString(text, x, y);
+    return motion_game::around(degrees, radius, Middle, Middle);
 }
 
 void drawChevron(lgfx::LGFX_Sprite& canvas, int x, int y, int direction, std::uint32_t color)
@@ -110,9 +80,9 @@ void drawChevron(lgfx::LGFX_Sprite& canvas, int x, int y, int direction, std::ui
 void drawMark(lgfx::LGFX_Sprite& canvas, float degrees, float outer, float inner, float half, int x, int y,
               std::uint32_t color)
 {
-    const Point left  = around(degrees - half, outer, x, y);
-    const Point right = around(degrees + half, outer, x, y);
-    const Point tip   = around(degrees, inner, x, y);
+    const Point left  = motion_game::around(degrees - half, outer, x, y);
+    const Point right = motion_game::around(degrees + half, outer, x, y);
+    const Point tip   = motion_game::around(degrees, inner, x, y);
     canvas.fillTriangle(left.x, left.y, right.x, right.y, tip.x, tip.y, color);
 }
 
@@ -353,30 +323,14 @@ void SafeCrackerGame::draw(lgfx::LGFX_Sprite& canvas)
 void SafeCrackerGame::drawHint(lgfx::LGFX_Sprite& canvas, float seconds)
 {
     // The device turns, the mark stays.
-    const float angle     = std::sin(seconds * 1.7F) * 50.0F;
-    constexpr int Y       = 94;
-    constexpr int Side    = 40;
-    constexpr int Corner  = 18;
-    constexpr float Reach = 56.57F;
-    const auto body       = [&](float radius, std::uint32_t color) {
-        std::array<Point, 4> corners{};
-        for (std::size_t index = 0; index < corners.size(); ++index) {
-            corners[index] = around(angle + 45.0F + 90.0F * static_cast<float>(index), Reach, Middle, Y);
-        }
-        for (std::size_t index = 0; index < corners.size(); ++index) {
-            const Point next = corners[(index + 1) % corners.size()];
-            canvas.drawWideLine(corners[index].x, corners[index].y, next.x, next.y, radius, color);
-        }
-        canvas.fillTriangle(corners[0].x, corners[0].y, corners[1].x, corners[1].y, corners[2].x, corners[2].y, color);
-        canvas.fillTriangle(corners[0].x, corners[0].y, corners[2].x, corners[2].y, corners[3].x, corners[3].y, color);
-    };
-    body(static_cast<float>(Corner), Theme.text);
-    body(static_cast<float>(Corner) - 5.0F, doorColors(1).door);
-    canvas.fillSmoothCircle(Middle, Y, Side + 2, Theme.surface);
+    const float angle = std::sin(seconds * 1.7F) * 50.0F;
+    constexpr int Y   = 94;
+    motion_game::drawDevice(canvas, Middle, Y, angle, Theme.text, doorColors(1).door);
+    canvas.fillSmoothCircle(Middle, Y, 42, Theme.surface);
     for (int index = 0; index < 12; ++index) {
         const float degrees = angle + static_cast<float>(index) * 30.0F;
-        const Point from    = around(degrees, 38.0F, Middle, Y);
-        const Point to      = around(degrees, index % 3 == 0 ? 29.0F : 33.0F, Middle, Y);
+        const Point from    = motion_game::around(degrees, 38.0F, Middle, Y);
+        const Point to      = motion_game::around(degrees, index % 3 == 0 ? 29.0F : 33.0F, Middle, Y);
         canvas.drawWideLine(from.x, from.y, to.x, to.y, 1.4F, index == 0 ? AlertColor : Theme.text);
     }
     canvas.fillSmoothCircle(Middle, Y, 20, doorColors(1).rim);

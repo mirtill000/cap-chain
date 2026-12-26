@@ -8,8 +8,8 @@ Fermarsi anche se il firmware supera l'85% della partizione o un gioco resta sot
 | # | Gioco | Stato |
 |---|---|---|
 | - | Moduli condivisi e Motion Test | provato sul dispositivo: "funziona benissimo" riferito dall'utente, senza misure |
-| 1 | Safe Cracker | compilato e visto nel simulatore; da fare la Prova 2 |
-| 2 | Gyro Pong | da fare |
+| 1 | Safe Cracker | provato sul dispositivo: "funziona bene" riferito dall'utente, senza fps né dettagli |
+| 2 | Gyro Pong | compilato e visto nel simulatore |
 | 3 | Lighthouse | da fare |
 | 4 | Tea Time | da fare |
 | 5 | Sand Art | da fare |
@@ -42,6 +42,7 @@ in un file senza LVGL, M5GFX o HAL, provato in `tests/`.
 - `Controls::ok` arriva alla pressione, `okTapped` al rilascio: usare il secondo se la pausa con OK tenuto non deve
   contare come azione. La pausa con PREV+NEXT si aggiunge con Moon Lander.
 - Dopo un'interruzione, come una sveglia, il gioco va in pausa da solo.
+- `motion_game/drawing`: scritte, sprite, punti su un cerchio e il dispositivo che gira, per le istruzioni.
 - Per ruotare uno sprite usare `common/rotated_picture`: `pushRotateZoomWithAA` di M5GFX sbaglia nel simulatore.
 
 ## 1. Safe Cracker
@@ -54,6 +55,18 @@ Il dispositivo è la manopola: il quadrante gira con lui, mentre il segno, il nu
 - Partita di 150 secondi. Ogni cassaforte vale 100 punti per il suo numero d'ordine, più fino a 100 se l'allarme è basso.
 - Ogni cassaforte è più difficile: meno tolleranza (da 9 a 4,5 gradi), allarme più sensibile (da 100 a 50 gradi al
   secondo), indizio più vicino. I numeri stanno entro 108 gradi dalla posizione dritta; fra due casseforti si torna lì.
+
+## 2. Gyro Pong
+
+La racchetta è ferma in basso sullo schermo e si muove girando il dispositivo. Il campo gira al contrario, quindi chi
+gioca lo vede fermo.
+
+- La parete chiude i 148 gradi in alto. La pallina parte dal centro e alterna racchetta e parete, così arriva sempre entro
+  100 gradi dal basso e mai più lontano di quanto si possa girare in tempo.
+- Il lato della racchetta che colpisce cambia la direzione: serve a mirare alla stella. Colpo 10 punti, stella 30.
+- Tre palline, al massimo 180 secondi. A ogni colpo la pallina accelera del 3,5% (da 125 a 380 pixel al secondo) e la
+  racchetta si stringe (da 50 a 28 gradi); una pallina persa la rallenta.
+- Per i primi sei colpi un punto chiaro sul bordo mostra dove arriverà.
 
 ## Moduli condivisi
 
@@ -112,3 +125,14 @@ Ripetere Tilt e Check con la rotazione dello schermo a 90 gradi. Dal log: righe 
 
 Giudizio richiesto su sensibilità, ritardo, leggibilità e divertimento. In particolare: 100 gradi al secondo sono pochi o
 troppi per l'allarme? I numeri si leggono mentre si gira?
+
+## Prova 3: dopo Tea Time
+
+La sosta è dopo il gioco 4. Gyro Pong si può provare già ora:
+
+| Cosa fare | Esito atteso |
+|---|---|
+| Girare il dispositivo durante una partita | parete, stella e punti restano fermi rispetto alla stanza |
+| Seguire la pallina per dieci colpi | si arriva sempre in tempo |
+| Colpire coi due lati della racchetta | la pallina va da parti diverse |
+| Tenere OK un secondo | pausa, con gli fps |

@@ -222,6 +222,13 @@
             "height": 100
         },
         {
+            "source": "images/apps/gyro_pong.svg",
+            "symbol": "image_app_gyro_pong",
+            "format": "GFX_RGB565_SWAPPED",
+            "width": 100,
+            "height": 100
+        },
+        {
             "source": "images/apps/marble_maze.svg",
             "symbol": "image_app_marble_maze",
             "format": "GFX_RGB565_SWAPPED",

@@ -17,6 +17,7 @@ set(CHAIN_CAPTAIN_ASSET_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_bricks.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_chain_iot.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_dice.c"
+    "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_gyro_pong.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_i2c_scan.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_imu_bubble_level.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_ir_analyzer.c"

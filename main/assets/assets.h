@@ -25,6 +25,7 @@ extern const gfx_image_dsc_t image_app_ble_trackers;
 extern const gfx_image_dsc_t image_app_bricks;
 extern const gfx_image_dsc_t image_app_chain_iot;
 extern const gfx_image_dsc_t image_app_dice;
+extern const gfx_image_dsc_t image_app_gyro_pong;
 extern const gfx_image_dsc_t image_app_i2c_scan;
 extern const gfx_image_dsc_t image_app_imu_bubble_level;
 extern const gfx_image_dsc_t image_app_ir_analyzer;

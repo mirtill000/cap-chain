@@ -12,6 +12,7 @@
 #include "app_bricks/app_bricks.h"
 #include "app_chain_iot/app_chain_iot.h"
 #include "app_dice/app_dice.h"
+#include "app_gyro_pong/app_gyro_pong.h"
 #include "app_i2c_scan/app_i2c_scan.h"
 #include "app_imu_bubble_level/app_imu_bubble_level.h"
 #include "app_ir_analyzer/app_ir_analyzer.h"

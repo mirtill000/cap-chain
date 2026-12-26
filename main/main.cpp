@@ -61,6 +61,7 @@ extern "C" void app_main(void)
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppDice>());
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppPet>());
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppSafeCracker>());
+    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppGyroPong>());
 
     while (true) {
         GetHAL().feedTheDog();
