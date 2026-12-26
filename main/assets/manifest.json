@@ -320,6 +320,13 @@
             "height": 100
         },
         {
+            "source": "images/apps/paper_pilot.svg",
+            "symbol": "image_app_paper_pilot",
+            "format": "GFX_INDEXED_RUNS",
+            "width": 100,
+            "height": 100
+        },
+        {
             "source": "images/apps/tea_time.svg",
             "symbol": "image_app_tea_time",
             "format": "GFX_INDEXED_RUNS",

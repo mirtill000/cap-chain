@@ -86,3 +86,7 @@ capitano_test(approach_rules_test
     "${ROOT}/main/apps/app_final_approach/approach_rules.cpp"
     "${ROOT}/main/apps/common/flight/flight_model.cpp"
 )
+capitano_test(paper_rules_test
+    "${ROOT}/main/apps/app_paper_pilot/paper_rules.cpp"
+    "${ROOT}/main/apps/common/flight/flight_model.cpp"
+)

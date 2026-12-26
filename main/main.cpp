@@ -69,6 +69,7 @@ extern "C" void app_main(void)
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppGoneFishing>());
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppMoonLander>());
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppFinalApproach>());
+    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppPaperPilot>());
 
     while (true) {
         GetHAL().feedTheDog();

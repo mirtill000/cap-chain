@@ -30,6 +30,7 @@ set(CHAIN_CAPTAIN_ASSET_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_moon_lander.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_motion_test.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_noise.c"
+    "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_paper_pilot.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_pet.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_pomodoro_timer.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_qr.c"

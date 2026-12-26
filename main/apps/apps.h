@@ -26,6 +26,7 @@
 #include "app_moon_lander/app_moon_lander.h"
 #include "app_motion_test/app_motion_test.h"
 #include "app_noise/app_noise.h"
+#include "app_paper_pilot/app_paper_pilot.h"
 #include "app_pet/app_pet.h"
 #include "app_pomodoro_timer/app_pomodoro_timer.h"
 #include "app_qr/app_qr.h"
