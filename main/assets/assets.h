@@ -34,6 +34,7 @@ extern const gfx_image_dsc_t image_app_ir_copy;
 extern const gfx_image_dsc_t image_app_lan_devices;
 extern const gfx_image_dsc_t image_app_lan_ports;
 extern const gfx_image_dsc_t image_app_lighthouse;
+extern const gfx_image_dsc_t image_app_mail_plane;
 extern const gfx_image_dsc_t image_app_marble_maze;
 extern const gfx_image_dsc_t image_app_moon_lander;
 extern const gfx_image_dsc_t image_app_motion_test;

@@ -22,6 +22,7 @@
 #include "app_lan_ports/app_lan_ports.h"
 #include "app_launcher/app_launcher.h"
 #include "app_lighthouse/app_lighthouse.h"
+#include "app_mail_plane/app_mail_plane.h"
 #include "app_marble_maze/app_marble_maze.h"
 #include "app_moon_lander/app_moon_lander.h"
 #include "app_motion_test/app_motion_test.h"

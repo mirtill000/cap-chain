@@ -71,6 +71,7 @@ void setup()
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppFinalApproach>());
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppPaperPilot>());
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppSkyGlider>());
+    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppMailPlane>());
 }
 
 void loop()
