@@ -22,9 +22,11 @@ struct DetailContent {
     int rssi      = 0;
     // Up to four labels with their values.
     std::vector<std::pair<std::string, std::string>> rows;
+    // Shown in place of the signal when not empty.
+    std::string headline = {};
 };
 
-// Signal strength and details of one device of a ListView.
+// Signal strength, or a headline, and details of one device of a ListView.
 class DetailView {
 public:
     explicit DetailView(const ListTheme& theme);
@@ -34,6 +36,7 @@ public:
 
 private:
     void draw(std::uint32_t now);
+    void drawRows() const;
 
     ListTheme _theme;
     DetailContent _content;

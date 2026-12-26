@@ -39,6 +39,7 @@ extern "C" void app_main(void)
     launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppWifiChannels>());
     launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppWifiSignal>());
     launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppWifiGuard>());
+    launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppLanDevices>());
     launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppBleScan>());
     launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppBleFinder>());
     launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppBleTrackers>());

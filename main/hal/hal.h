@@ -287,6 +287,17 @@ struct WifiStatus {
     std::string apWebUrl;
 };
 
+// A device that answered on the connected network.
+struct LanDevice {
+    std::array<std::uint8_t, 4> address{};
+    std::array<std::uint8_t, 6> hardwareAddress{};
+    // Both can be empty.
+    std::string name;
+    std::string kind;
+    bool router = false;
+    bool self   = false;
+};
+
 // Networks of location trackers recognized from their packets.
 enum class BleTracker : std::uint8_t {
     None,
@@ -530,6 +541,14 @@ public:
     bool takeWifiGuard(WifiGuardReport& report);
     // Names of the networks saved in Settings.
     std::vector<std::string> savedWifiNames() const;
+    // Looks for the devices of the connected network, at most 254 addresses around this one.
+    bool startLanScan();
+    // Must be called before Wi-Fi is turned off.
+    void stopLanScan();
+    // From 0 to 100.
+    int lanScanProgress() const;
+    // In order of appearance.
+    std::vector<LanDevice> lanDevices();
     WifiStatus getWifiStatus() const;
 
     // Waits for the whole answer: call it away from the main loop. Certificates are verified.

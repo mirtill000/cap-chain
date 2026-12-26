@@ -61,6 +61,13 @@
             "height": 100
         },
         {
+            "source": "images/apps/lan_devices.svg",
+            "symbol": "image_app_lan_devices",
+            "format": "GFX_RGB565_SWAPPED",
+            "width": 100,
+            "height": 100
+        },
+        {
             "source": "images/apps/ble_remote.svg",
             "symbol": "image_app_ble_remote",
             "format": "GFX_RGB565_SWAPPED",

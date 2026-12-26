@@ -67,8 +67,13 @@ void DetailView::draw(std::uint32_t now)
     canvas.setFont(&NameFont);
     canvas.setTextColor(_theme.text);
     canvas.drawString(fitText(canvas, &NameFont, _content.name, 176).c_str(), CenterX, 24);
-    drawBusyDot(canvas, 222, 26, now, _theme.accent, _theme.background);
     canvas.setFont(&ValueFont);
+    if (!_content.headline.empty()) {
+        canvas.drawString(fitText(canvas, &ValueFont, _content.headline, 216).c_str(), CenterX, 74);
+        drawRows();
+        return;
+    }
+    drawBusyDot(canvas, 222, 26, now, _theme.accent, _theme.background);
     canvas.drawString(_content.received ? (std::to_string(_content.rssi) + " dBm").c_str() : "No signal", CenterX, 60);
 
     canvas.fillSmoothRoundRect(BarX, BarY, BarWidth, BarHeight, BarHeight / 2, _theme.track);
@@ -77,7 +82,12 @@ void DetailView::draw(std::uint32_t now)
         canvas.fillSmoothRoundRect(BarX, BarY, std::clamp(width, BarHeight, BarWidth), BarHeight, BarHeight / 2,
                                    _theme.accent);
     }
+    drawRows();
+}
 
+void DetailView::drawRows() const
+{
+    auto& canvas = GetHAL().gfxCanvas();
     canvas.fillSmoothRoundRect(CardX, CardY, CardWidth, 110, 16, _theme.surface);
     canvas.setBaseColor(_theme.surface);
     canvas.setFont(&RowFont);
