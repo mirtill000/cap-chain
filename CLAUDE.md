@@ -32,14 +32,16 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 | 6 | Weather, QR | compilato e visto nel simulatore | `docs/ui/phase6/`; da provare con la rete vera |
 | 7 | Funzioni B, senza Home e Tools (richiesta dell'utente) | compilato e visto nel simulatore | `docs/phase-7.md`, `docs/ui/phase7/`; prove da fare nella colonna "Dispositivo" |
 | 8 | Funzioni C | da fare | |
+| M | Dodici giochi col sensore di movimento | moduli condivisi e Motion Test compilati e visti nel simulatore | regole, stato di ogni gioco e soste in `docs/motion-games.md`, `docs/ui/motion/` |
 
 ### Ripresa
 
 Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa blocca, prossimo passo.
 
-- **Prossimo passo:** l'utente installa la 0.7.0 (Fasi 4-7) e la prova; servono dal log le righe `HAL-OTA: running`,
-  `HAL-WIFI-SCAN`, `HAL-BLE`, `HAL-MEMO` e gli fps dei giochi. Home, Wake-on-LAN, Ping e Password sono rimandate:
-  farle solo su richiesta. La Fase 8 solo su richiesta.
+- **Prossimo passo:** richiesta in corso: dodici giochi col sensore di movimento, `docs/motion-games.md`. L'utente installa
+  la 0.8.0 e fa la "Prova 1" di quel file; poi correggere segni e sensibilità e scrivere Safe Cracker col nuovo flusso.
+- Mancano ancora le prove delle Fasi 4-7: dal log le righe `HAL-OTA: running`, `HAL-WIFI-SCAN`, `HAL-BLE`, `HAL-MEMO` e
+  gli fps dei giochi. Home, Wake-on-LAN, Ping, Password e la Fase 8 solo su richiesta.
 - Chi aggiorna dalla 0.6.0 o precedente con PlatformIO deve cancellare `sdkconfig.capitano` (`sdkconfig` con idf.py):
   `sdkconfig.defaults` ora attiva i ruoli BLE di Remote. Un `#error` in `main/hal/hal_ble.cpp` lo ricorda.
 - BLE è stato attivato prima di conoscere l'heap del dispositivo: `hal::internal::bleStart()` lo misura e rinuncia se non
@@ -177,7 +179,7 @@ Games: motore comune, record in NVS, nomi e grafica originali.
 cmake -S simu -B simu/build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build simu/build
 
 # Screenshot senza schermo
-python3 -m venv .venv && .venv/bin/pip install -r main/assets/requirements.txt pyzmq mss
+python3 -m venv .venv && .venv/bin/pip install -r main/assets/requirements.txt pyzmq mss python-xlib
 xvfb-run -a -s "-screen 0 800x600x24" .venv/bin/python tools/simu_shot.py docs/ui/NOME shot:launcher ok wait:1.5 shot:app
 
 # ESP-IDF, se manca
@@ -190,8 +192,12 @@ python3 ./fetch_repos.py && idf.py build
 # Firmware con PlatformIO (pioarduino 55.03.312-1, stessa ESP-IDF 5.5.5): l'utente fa il flash così, via USB-C
 python3 ./fetch_repos.py && pio run            # poi, dopo backup e ok: pio run -t upload
 
+# Test della logica, senza hardware
+cmake -S tests -B tests/build && cmake --build tests/build -j && ctest --test-dir tests/build --output-on-failure
+
 # Asset (lv_font_conv 1.5.3 nel PATH o in LV_FONT_CONV)
 .venv/bin/python main/assets/generate_assets.py [--check]
 ```
 
-Il simulatore usa i tasti A/D per PREV/NEXT, E per OK, Q per il tasto rosso.
+Il simulatore usa i tasti A/D per PREV/NEXT, E per OK, Q per il tasto rosso. I tasti di movimento sono in
+`simu/README.md`; `tools/simu_shot.py` li preme con `key:NOME:SECONDI` (serve `pip install python-xlib`).

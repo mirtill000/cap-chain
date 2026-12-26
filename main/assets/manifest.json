@@ -61,6 +61,13 @@
             "height": 100
         },
         {
+            "source": "images/apps/motion_test.svg",
+            "symbol": "image_app_motion_test",
+            "format": "GFX_RGB565_SWAPPED",
+            "width": 100,
+            "height": 100
+        },
+        {
             "source": "images/apps/voice_memos.svg",
             "symbol": "image_app_voice_memos",
             "format": "GFX_RGB565_SWAPPED",
@@ -344,7 +351,8 @@
             "size": 14,
             "bpp": 4,
             "ranges": [
-                "0x20-0x7E"
+                "0x20-0x7E",
+                "0xB0"
             ],
             "args": [
                 "--no-compress"
@@ -356,7 +364,8 @@
             "size": 16,
             "bpp": 4,
             "ranges": [
-                "0x20-0x7E"
+                "0x20-0x7E",
+                "0xB0"
             ],
             "args": [
                 "--no-compress"
@@ -368,7 +377,8 @@
             "size": 20,
             "bpp": 4,
             "ranges": [
-                "0x20-0x7E"
+                "0x20-0x7E",
+                "0xB0"
             ],
             "args": [
                 "--no-compress"
@@ -404,7 +414,8 @@
             "size": 32,
             "bpp": 4,
             "ranges": [
-                "0x20-0x7E"
+                "0x20-0x7E",
+                "0xB0"
             ],
             "args": [
                 "--no-compress"
