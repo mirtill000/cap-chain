@@ -287,6 +287,23 @@ struct WifiStatus {
     std::string apWebUrl;
 };
 
+// Networks of location trackers recognized from their packets.
+enum class BleTracker : std::uint8_t {
+    None,
+    FindMy,
+    FindHub,
+    SmartTag,
+    Tile,
+    // Follows the common rules against unwanted tracking.
+    Other,
+};
+
+enum class TrackerOwner : std::uint8_t {
+    Unknown,
+    Near,
+    Away,
+};
+
 struct BleDevice {
     // Empty when the device does not announce one.
     std::string name;
@@ -300,14 +317,30 @@ struct BleDevice {
     int company = -1;
     // Time since the last packet.
     std::uint32_t ageMs = 0;
+    BleTracker tracker  = BleTracker::None;
+    TrackerOwner owner  = TrackerOwner::Unknown;
 };
 
-enum class BleScanStart : std::uint8_t {
+enum class BleStart : std::uint8_t {
     Started,
     RadioBusy,
     // Bluetooth is not turned on when the internal heap is too small.
     NoMemory,
     Failed,
+};
+
+// Keys sent by the Bluetooth remote.
+enum class BleKey : std::uint8_t {
+    PlayPause,
+    NextTrack,
+    PreviousTrack,
+    VolumeUp,
+    VolumeDown,
+    Mute,
+    RightArrow,
+    LeftArrow,
+    // Starts a presentation.
+    F5,
 };
 
 enum class OtaState : std::uint8_t {
@@ -510,11 +543,21 @@ public:
 
     /* -------------------------------- Bluetooth ------------------------------- */
     // Listens to advertising packets without transmitting. Never together with Wi-Fi.
-    BleScanStart startBleScan();
+    BleStart startBleScan();
     // Turns Bluetooth off and gives its memory back.
     void stopBleScan();
     // Devices heard since the start, forgetting those silent for a while.
     std::vector<BleDevice> bleDevices();
+    // Offers a remote control to phones and computers. Never together with a scan or Wi-Fi.
+    BleStart startBleRemote();
+    void stopBleRemote();
+    bool isBleRemoteConnected() const;
+    // Accept a device that was never paired. Always true until the first one is.
+    void setBleRemotePairing(bool allowed);
+    bool isBleRemotePairing() const;
+    // Presses and releases one key.
+    bool sendBleKey(BleKey key);
+    bool forgetBleRemotes();
 
     /* ---------------------------------- Power --------------------------------- */
     bool setBatteryChargingEnabled(bool enabled);

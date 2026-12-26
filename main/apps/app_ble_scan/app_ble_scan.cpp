@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <apps/common/audio/audio.h>
+#include <apps/common/ble/ble_text.h>
 #include <assets/assets.h>
 #include <cstdio>
 #include <mooncake_log.h>
@@ -40,23 +41,6 @@ std::string companyName(int company)
     }
 }
 
-std::string addressText(const BleDevice& device)
-{
-    char text[18] = {};
-    const auto& a = device.address;
-    std::snprintf(text, sizeof(text), "%02X:%02X:%02X:%02X:%02X:%02X", a[0], a[1], a[2], a[3], a[4], a[5]);
-    return text;
-}
-
-std::string displayName(const BleDevice& device)
-{
-    if (!device.name.empty()) {
-        return device.name;
-    }
-    const std::string address = addressText(device);
-    return "No name " + address.substr(address.size() - 5);
-}
-
 }  // namespace
 
 AppBleScan::AppBleScan()
@@ -84,20 +68,7 @@ void AppBleScan::onOpen()
 
     _key_manager = {};
     _devices.clear();
-    _message.clear();
-    switch (GetHAL().startBleScan()) {
-        case BleScanStart::RadioBusy:
-            _message = "Wi-Fi is busy";
-            break;
-        case BleScanStart::NoMemory:
-            _message = "Not enough memory";
-            break;
-        case BleScanStart::Failed:
-            _message = "Bluetooth failed";
-            break;
-        default:
-            break;
-    }
+    _message   = common::bleProblem(GetHAL().startBleScan());
     _scanning  = _message.empty();
     _opened_at = GetHAL().millis();
     _list      = std::make_unique<::view::ListView>(ble_scan::Theme);
@@ -167,19 +138,19 @@ void AppBleScan::refresh()
         if (found != _devices.end()) {
             _shown = *found;
         }
-        _detail->setContent({displayName(_shown),
+        _detail->setContent({common::bleName(_shown),
                              received,
                              _shown.rssi,
                              {{"Maker", companyName(_shown.company)},
                               {"Address", _shown.privateAddress ? "Changes" : "Fixed"},
                               {"Connectable", _shown.connectable ? "Yes" : "No"},
-                              {"ID", addressText(_shown)}}});
+                              {"ID", common::bleAddress(_shown)}}});
         return;
     }
 
     std::vector<::view::ListRow> rows;
     for (const auto& device : _devices) {
-        rows.push_back({displayName(device), std::to_string(device.rssi) + " dBm  " + companyName(device.company),
+        rows.push_back({common::bleName(device), std::to_string(device.rssi) + " dBm  " + companyName(device.company),
                         device.ageMs < SilentAfterMs ? ::view::signalBars(device.rssi) : 0});
     }
     _list->setHeader(

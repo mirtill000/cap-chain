@@ -13,6 +13,7 @@
 class M5IOE1;
 class M5PM1;
 struct ChainSnapshot;
+enum class BleStart : std::uint8_t;
 struct EzDataStatus;
 
 namespace hal::internal {
@@ -31,6 +32,9 @@ void wifiUpdate(std::uint32_t now);
 bool wifiInit();
 // Gives the memory of the Wi-Fi driver back until the next wifiInit(). False while Wi-Fi is in use.
 bool wifiRelease();
+// Turns Bluetooth on for one use at a time: prepare runs before the host starts, onReady in the host task.
+BleStart bleStart(void (*onReady)(), bool (*prepare)() = nullptr);
+void bleStop();
 void otaUpdate(std::uint32_t now);
 bool ezdataStart();
 void ezdataStop();

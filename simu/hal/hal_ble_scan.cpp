@@ -8,7 +8,8 @@
 #include <cstdlib>
 #include <string_view>
 
-// Invented devices. CHAIN_CAPTAIN_SIMU_BLE_SCAN=empty finds none, =memory and =failed cannot start.
+// Invented devices. CHAIN_CAPTAIN_SIMU_BLE_SCAN=empty finds none, =trackers adds some,
+// =lost loses them after six seconds, =memory and =failed cannot start.
 
 namespace {
 
@@ -23,17 +24,17 @@ std::string_view scenario()
 
 }  // namespace
 
-BleScanStart Hal::startBleScan()
+BleStart Hal::startBleScan()
 {
     if (scenario() == "memory") {
-        return BleScanStart::NoMemory;
+        return BleStart::NoMemory;
     }
     if (scenario() == "failed") {
-        return BleScanStart::Failed;
+        return BleStart::Failed;
     }
     scanning   = true;
     started_at = millis();
-    return BleScanStart::Started;
+    return BleStart::Started;
 }
 
 void Hal::stopBleScan()
@@ -66,5 +67,21 @@ std::vector<BleDevice> Hal::bleDevices()
     add(1200, "Heart rate", 3, false, true, -70, -1);
     add(1500, "", 4, true, false, -77, 0x0006);
     add(2500, "", 5, false, false, -85, 0x1234);
+    const auto track = [&devices, elapsed, &add](std::uint32_t after, std::uint8_t id, int rssi, BleTracker tracker,
+                                                 TrackerOwner owner) {
+        add(after, "", id, true, false, rssi, -1);
+        if (elapsed >= after) {
+            devices.back().tracker = tracker;
+            devices.back().owner   = owner;
+        }
+    };
+    if (scenario() == "trackers") {
+        track(700, 6, -58, BleTracker::FindMy, TrackerOwner::Away);
+        track(1900, 7, -72, BleTracker::Other, TrackerOwner::Near);
+        track(2600, 8, -80, BleTracker::Tile, TrackerOwner::Unknown);
+    }
+    if (scenario() == "lost" && elapsed > 6000) {
+        devices.clear();
+    }
     return devices;
 }

@@ -5,32 +5,22 @@
  */
 #include "hal.h"
 
+#include "ble_tracker.h"
 #include "hal_internal.h"
 
 #include <algorithm>
-#include <esp_heap_caps.h>
 #include <esp_log.h>
 #include <esp_timer.h>
 #include <mutex>
-#include <sdkconfig.h>
 #include <utility>
 
-#if !CONFIG_BT_NIMBLE_ENABLED
-#error "sdkconfig was made before Bluetooth was added: delete sdkconfig and sdkconfig.capitano, then build again"
-#endif
-
 #include <host/ble_hs.h>
-#include <nimble/nimble_port.h>
-#include <nimble/nimble_port_freertos.h>
 
 namespace {
 
-constexpr char Tag[] = "HAL-BLE-SCAN";
-// The controller only uses internal memory. What it leaves must be enough for the other tasks.
-constexpr std::size_t MinimumFreeHeap  = 60 * 1024;
-constexpr std::size_t MinimumFreeBlock = 16 * 1024;
-constexpr std::size_t MaximumDevices   = 64;
-constexpr std::uint32_t ForgetAfterMs  = 20'000;
+constexpr char Tag[]                  = "HAL-BLE-SCAN";
+constexpr std::size_t MaximumDevices  = 64;
+constexpr std::uint32_t ForgetAfterMs = 20'000;
 // In units of 0.625 ms: listen for 50 ms out of every 100.
 constexpr std::uint16_t ScanInterval = 160;
 constexpr std::uint16_t ScanWindow   = 80;
@@ -40,17 +30,9 @@ struct Heard {
     std::int64_t at = 0;
 };
 
-bool running = false;
+bool scanning = false;
 std::mutex devices_mutex;
 std::vector<Heard> heard;
-
-void logHeap(const char* moment)
-{
-    ESP_LOGI(Tag, "%s, internal heap: free %u, largest block %u, minimum %u", moment,
-             static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
-             static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)),
-             static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL)));
-}
 
 void addReport(const ble_gap_disc_desc& report)
 {
@@ -92,6 +74,10 @@ void addReport(const ble_gap_disc_desc& report)
     if (parsed && fields.mfg_data != nullptr && fields.mfg_data_len >= 2) {
         device.company = fields.mfg_data[0] | (fields.mfg_data[1] << 8U);
     }
+    if (const TrackerInfo info = recognizeTracker(report.data, report.length_data); info.tracker != BleTracker::None) {
+        device.tracker = info.tracker;
+        device.owner   = info.owner;
+    }
 }
 
 int onGapEvent(ble_gap_event* event, void*)
@@ -114,57 +100,27 @@ void onSync()
     }
 }
 
-void hostTask(void*)
-{
-    nimble_port_run();
-    nimble_port_freertos_deinit();
-}
-
 }  // namespace
 
-BleScanStart Hal::startBleScan()
+BleStart Hal::startBleScan()
 {
-    if (running) {
-        return BleScanStart::Started;
+    if (scanning) {
+        return BleStart::Started;
     }
-    if (!hal::internal::wifiRelease()) {
-        return BleScanStart::RadioBusy;
-    }
-    logHeap("before");
-    if (heap_caps_get_free_size(MALLOC_CAP_INTERNAL) < MinimumFreeHeap ||
-        heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) < MinimumFreeBlock) {
-        ESP_LOGE(Tag, "not enough internal memory for Bluetooth");
-        return BleScanStart::NoMemory;
-    }
-    if (nimble_port_init() != ESP_OK) {
-        return BleScanStart::Failed;
-    }
-    ble_hs_cfg.sync_cb = onSync;
-    nimble_port_freertos_init(hostTask);
-    running = true;
-    logHeap("started");
-    return BleScanStart::Started;
+    const BleStart result = hal::internal::bleStart(onSync);
+    scanning              = result == BleStart::Started;
+    return result;
 }
 
 void Hal::stopBleScan()
 {
-    if (!running) {
+    if (!scanning) {
         return;
     }
-    // Stopping the host also ends the scan.
-    if (nimble_port_stop() != 0) {
-        ESP_LOGE(Tag, "cannot stop the host");
-        return;
-    }
-    if (nimble_port_deinit() != ESP_OK) {
-        ESP_LOGE(Tag, "cannot turn Bluetooth off");
-    }
-    running = false;
-    {
-        std::lock_guard<std::mutex> lock(devices_mutex);
-        std::vector<Heard>().swap(heard);
-    }
-    logHeap("stopped");
+    hal::internal::bleStop();
+    scanning = false;
+    std::lock_guard<std::mutex> lock(devices_mutex);
+    std::vector<Heard>().swap(heard);
 }
 
 std::vector<BleDevice> Hal::bleDevices()
