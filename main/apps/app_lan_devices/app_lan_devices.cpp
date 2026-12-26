@@ -8,11 +8,15 @@
 #include <M5GFX.h>
 #include <apps/common/audio/audio.h>
 #include <apps/common/connection/network_consent.h>
+#include <apps/common/lan_device/lan_device_text.h>
 #include <assets/assets.h>
 #include <cstdio>
 #include <mooncake_log.h>
 #include <utility>
 
+using common::addressText;
+using common::kindOf;
+using common::titleOf;
 using lan_devices::Theme;
 
 namespace {
@@ -22,36 +26,12 @@ constexpr std::uint32_t RefreshMs = 400;
 const lgfx::LVGLFont SmallFont{&font_noto_sans_semibold_16};
 const lgfx::LVGLFont TitleFont{&font_noto_sans_semibold_20};
 
-std::string addressText(const LanDevice& device)
-{
-    char text[16] = {};
-    std::snprintf(text, sizeof(text), "%u.%u.%u.%u", device.address[0], device.address[1], device.address[2],
-                  device.address[3]);
-    return text;
-}
-
 std::string hardwareAddressText(const LanDevice& device)
 {
     char text[18] = {};
     const auto& a = device.hardwareAddress;
     std::snprintf(text, sizeof(text), "%02X:%02X:%02X:%02X:%02X:%02X", a[0], a[1], a[2], a[3], a[4], a[5]);
     return text;
-}
-
-std::string kindOf(const LanDevice& device)
-{
-    return device.self ? "This device" : (device.router ? "Router" : device.kind);
-}
-
-std::string titleOf(const LanDevice& device)
-{
-    if (device.self) {
-        return "Captain";
-    }
-    if (!device.name.empty()) {
-        return device.name;
-    }
-    return device.router ? "Router" : "No name";
 }
 
 }  // namespace

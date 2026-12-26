@@ -616,6 +616,14 @@ public:
     int lanScanProgress() const;
     // In order of appearance.
     std::vector<LanDevice> lanDevices();
+    // Opens and closes a TCP connection to each port, sending nothing. Only for addresses of the connected network.
+    bool startPortCheck(const std::array<std::uint8_t, 4>& address, std::vector<std::uint16_t> ports);
+    // Must be called before Wi-Fi is turned off.
+    void stopPortCheck();
+    // From 0 to 100.
+    int portCheckProgress() const;
+    // The ports that answered, in order.
+    std::vector<std::uint16_t> openPorts() const;
     WifiStatus getWifiStatus() const
     {
         return _wifi_status;

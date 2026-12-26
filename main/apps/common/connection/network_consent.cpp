@@ -12,14 +12,18 @@
 
 namespace {
 
-constexpr char SavedKey[]             = "lan_networks";
 constexpr std::size_t MaximumNetworks = 16;
 
-std::vector<std::string> load()
+const char* savedKey(common::NetworkUse use)
+{
+    return use == common::NetworkUse::CheckPorts ? "port_networks" : "lan_networks";
+}
+
+std::vector<std::string> load(common::NetworkUse use)
 {
     std::vector<std::string> names;
     JsonDocument document;
-    if (deserializeJson(document, GetHAL().loadAppText(SavedKey)) == DeserializationError::Ok) {
+    if (deserializeJson(document, GetHAL().loadAppText(savedKey(use))) == DeserializationError::Ok) {
         for (const auto item : document.as<JsonArrayConst>()) {
             names.emplace_back(item | "");
         }
@@ -31,18 +35,18 @@ std::vector<std::string> load()
 
 namespace common {
 
-bool isNetworkApproved(const std::string& name)
+bool isNetworkApproved(const std::string& name, NetworkUse use)
 {
-    const auto names = load();
+    const auto names = load(use);
     return !name.empty() && std::find(names.begin(), names.end(), name) != names.end();
 }
 
-bool approveNetwork(const std::string& name)
+bool approveNetwork(const std::string& name, NetworkUse use)
 {
     if (name.empty()) {
         return false;
     }
-    auto names = load();
+    auto names = load(use);
     names.erase(std::remove(names.begin(), names.end(), name), names.end());
     names.push_back(name);
     // The oldest one is asked again.
@@ -56,7 +60,7 @@ bool approveNetwork(const std::string& name)
     }
     std::string text;
     serializeJson(document, text);
-    return GetHAL().saveAppText(SavedKey, text);
+    return GetHAL().saveAppText(savedKey(use), text);
 }
 
 }  // namespace common

@@ -5,12 +5,18 @@
  */
 #pragma once
 
+#include <cstdint>
 #include <string>
 
 namespace common {
 
-// Networks on which the user agreed to look for other devices.
-bool isNetworkApproved(const std::string& name);
-bool approveNetwork(const std::string& name);
+// What the user agreed to do on a network. Each one is asked separately.
+enum class NetworkUse : std::uint8_t {
+    FindDevices,
+    CheckPorts,
+};
+
+bool isNetworkApproved(const std::string& name, NetworkUse use = NetworkUse::FindDevices);
+bool approveNetwork(const std::string& name, NetworkUse use = NetworkUse::FindDevices);
 
 }  // namespace common

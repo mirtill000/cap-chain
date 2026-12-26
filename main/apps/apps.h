@@ -14,6 +14,7 @@
 #include "app_imu_bubble_level/app_imu_bubble_level.h"
 #include "app_ir_copy/app_ir_copy.h"
 #include "app_lan_devices/app_lan_devices.h"
+#include "app_lan_ports/app_lan_ports.h"
 #include "app_launcher/app_launcher.h"
 #include "app_marble_maze/app_marble_maze.h"
 #include "app_motion_test/app_motion_test.h"
