@@ -54,8 +54,11 @@ def check_repository() -> str:
     """Return the version. The release must match what everyone can read on GitHub."""
     if git("rev-parse", "--abbrev-ref", "HEAD") != BRANCH:
         raise SystemExit(f"switch to the branch first: git checkout {BRANCH}")
-    if git("status", "--porcelain", "--untracked-files=no"):
-        raise SystemExit("there are changes to commit or undo first: see git status")
+    # A public key made earlier is committed later by check_key().
+    key = ota.PUBLIC_KEY.relative_to(ROOT).as_posix()
+    changed = [line for line in git("diff", "HEAD", "--name-only").splitlines() if line != key]
+    if changed:
+        raise SystemExit("these files have changes to commit or undo first:\n  " + "\n  ".join(changed))
     git("fetch", "--quiet", "origin", BRANCH)
     if git("rev-parse", "HEAD") != git("rev-parse", f"origin/{BRANCH}"):
         raise SystemExit(f"this copy is not the one on GitHub: git pull origin {BRANCH}, then git push origin {BRANCH}")
