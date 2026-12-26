@@ -354,6 +354,8 @@ struct MemoCapture {
     std::uint32_t maximumSeconds = 0;
     // False at the end of the time or of the memory, and after an error.
     bool running = false;
+    // The microphone stopped. What was recorded before is kept.
+    bool failed = false;
     RecorderWaveform waveform{};
 };
 

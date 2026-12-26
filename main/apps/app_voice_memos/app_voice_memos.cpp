@@ -239,21 +239,24 @@ void AppVoiceMemos::updateRecording(input::KeyEvent event)
 
 void AppVoiceMemos::save()
 {
-    const auto clip  = GetHAL().finishMemoCapture();
-    const int number = nextNumber(_memos);
+    const bool broken = GetHAL().memoCapture().failed;
+    const auto clip   = GetHAL().finishMemoCapture();
+    const int number  = nextNumber(_memos);
     if (clip == nullptr) {
         show(Page::List);
-        notify("Too short", true);
+        notify(broken ? "Microphone error" : "Too short", true);
         return;
     }
     _transfer->progress = 0;
     show(Page::Save);
     _worker.post([clip, number, transfer = _transfer]() { return saveMemo(*clip, number, transfer->progress); },
-                 [this](bool saved) {
+                 [this, broken](bool saved) {
                      show(Page::List);
                      audio::play_ui_sfx(saved ? audio::UiSfx::Confirm : audio::UiSfx::Boundary);
                      if (!saved) {
                          notify("Not saved", true);
+                     } else if (broken) {
+                         notify("Saved until the error", true);
                      }
                      loadList();
                  });

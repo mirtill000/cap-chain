@@ -130,6 +130,7 @@ MemoCapture Hal::memoCapture() const
     std::lock_guard<std::mutex> lock(state_mutex);
     MemoCapture result = state;
     result.running     = running;
+    result.failed      = failed;
     return result;
 }
 
@@ -148,8 +149,6 @@ std::shared_ptr<audio::AdpcmClip> Hal::finishMemoCapture()
     }
     auto finished = std::exchange(clip, nullptr);
     finished->finish(static_cast<std::size_t>(_audio_sample_rate) * TrimEndMs / 1000);
-    if (failed || finished->info().blocks == 0) {
-        return nullptr;
-    }
-    return finished;
+    // After an error of the microphone the sound recorded until then is kept.
+    return finished->info().blocks > 0 ? finished : nullptr;
 }
