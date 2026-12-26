@@ -64,8 +64,8 @@ Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa bloc
 - Il ciclo principale è `common/main_loop`: sveglie (`alarms::service()`), poi app, poi schermo. Un'app che non va interrotta
   chiama a ogni ciclo `screen_off::stayOn()` (schermo acceso) e `alarms::service().hold()` (microfono o installazione).
 - Riquadro della dashboard: `app_launcher/shortcut.h`; le macro si inviano con `remotes::MacroPlayer`.
-- La chiave pubblica OTA non è su `origin/capitano`: va committata dal computer dell'utente, o ogni build senza di essa
-  ha Update disattivato. `tools/release.py`, eseguito dall'utente, la crea, la committa e pubblica la release.
+- La chiave pubblica OTA è su `origin/capitano`, creata dall'utente sul suo computer: non rigenerarla né cambiarla.
+  `tools/release.py`, eseguito dall'utente, compila, firma e pubblica la release. Senza chiave Update è disattivato.
 - Remotes riusa il menu di Settings e i file IR di IR Copy, che resta invariata. `common::Worker` esegue file e rete fuori
   dal ciclo principale: usarlo anche nelle prossime app. Il simulatore si compila in C++17.
 - La migrazione da 0x590000 è in `main/hal/storage_migration.cpp`; FAT è senza nomi lunghi: solo nomi 8.3.

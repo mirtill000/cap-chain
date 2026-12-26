@@ -87,7 +87,11 @@ def check_key() -> bool:
         git("checkout", "--", str(ota.PUBLIC_KEY))
         raise SystemExit("nothing was published")
     git("commit", "--quiet", "-m", "Add the update public key", "--", str(ota.PUBLIC_KEY))
-    git("push", "--quiet", "origin", BRANCH)
+    try:
+        git("push", "--quiet", "origin", BRANCH)
+    except subprocess.CalledProcessError:
+        raise SystemExit("the key is committed here, but GitHub refused it: sign in with gh auth login and "
+                         f"gh auth setup-git, then git push origin {BRANCH}, and start again") from None
     return True
 
 
