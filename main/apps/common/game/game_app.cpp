@@ -86,7 +86,8 @@ void GameApp::onOpen()
     _last_frame  = 0;
     _game        = createGame();
     _game->start();
-    _state = State::Ready;
+    _resumed = _info.savedKey[0] != '\0' && _game->load(GetHAL().loadAppText(_info.savedKey));
+    _state   = State::Ready;
     showCard();
 }
 
@@ -109,6 +110,8 @@ void GameApp::onRunning()
         if (!used && event == input::KeyEvent::OkPressed) {
             audio::play_ui_sfx(audio::UiSfx::Confirm);
             _state = State::Paused;
+            // The device may be turned off now.
+            saveGame();
             showCard();
         }
     } else if (event == input::KeyEvent::OkPressed && (_state != State::Over || now - _over_since >= RestartAfterMs)) {
@@ -156,7 +159,17 @@ void GameApp::onClose()
         mclog::tagInfo(_info.name, "{} frames, {} fps, slowest {} ms", _frames, _frames * 1000U / _frame_time,
                        _worst_frame);
     }
+    if (_game != nullptr && _state == State::Playing) {
+        saveGame();
+    }
     _game.reset();
+}
+
+void GameApp::saveGame() const
+{
+    if (_info.savedKey[0] != '\0' && !GetHAL().saveAppText(_info.savedKey, _game->save())) {
+        mclog::tagWarn(_info.name, "failed to save the game");
+    }
 }
 
 void GameApp::play(std::uint32_t now)
@@ -178,6 +191,9 @@ void GameApp::finish(std::uint32_t now)
     if (_new_record) {
         _record = score;
         GetHAL().saveAppText(_info.recordKey, std::to_string(score));
+    }
+    if (_info.savedKey[0] != '\0') {
+        GetHAL().saveAppText(_info.savedKey, "");
     }
     audio::play_ui_sfx(_new_record ? audio::UiSfx::Confirm : audio::UiSfx::Boundary);
     _state      = State::Over;
@@ -242,7 +258,10 @@ void GameApp::drawCard(lgfx::LGFX_Sprite& canvas)
     std::string title   = _info.name;
     std::string footer  = "OK to play";
     bool large          = false;
-    if (_state == State::Paused) {
+    if (_state == State::Ready && _resumed) {
+        caption = "Your last game";
+        footer  = "OK to go on";
+    } else if (_state == State::Paused) {
         caption = "Paused";
         footer  = "OK to go on";
     } else if (_state == State::Over) {

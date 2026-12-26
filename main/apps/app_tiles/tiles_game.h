@@ -5,9 +5,12 @@
  */
 #pragma once
 
+#include "tiles_board.h"
+
 #include <apps/common/game/game.h>
 #include <array>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 namespace tiles {
@@ -19,8 +22,6 @@ inline constexpr game::Theme Theme = {
     .secondary  = 0xA98B52,
     .accent     = 0xE3B95B,
 };
-
-inline constexpr int Size = 4;
 
 enum class Direction : std::uint8_t {
     Left,
@@ -48,14 +49,15 @@ public:
     {
         return _score;
     }
+    std::string save() const override
+    {
+        return saveBoard(_board, _score);
+    }
+    bool load(const std::string& saved) override;
 
 protected:
-    // Powers of two, 0 for an empty cell.
-    using Board = std::array<std::array<std::uint8_t, Size>, Size>;
-
     // False when nothing moves.
     bool move(Direction direction);
-    bool canMove() const;
 
     Board _board{};
     int _score = 0;

@@ -607,6 +607,8 @@ void Hal::setWifiSignalFromDebugger(WifiSignal signal)
             _wifi_status.rssi  = 0;
             break;
     }
+    const auto names  = savedWifiNames();
+    _wifi_status.ssid = _wifi_status.state == WifiState::Connected && !names.empty() ? names.front() : "";
 }
 
 bool Hal::setBackLightBrightness(int brightness)

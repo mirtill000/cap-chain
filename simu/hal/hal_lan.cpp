@@ -6,6 +6,7 @@
 #include "hal.h"
 
 #include <algorithm>
+#include <cstdlib>
 
 // Invented devices on a network reserved for documentation, found in six seconds.
 
@@ -61,5 +62,9 @@ std::vector<LanDevice> Hal::lanDevices()
     add(20, 23, "", "");
     add(35, 31, "Living Room", "Cast");
     add(50, 40, "Office Printer", "Printer");
+    // One more, never seen before.
+    if (std::getenv("CHAIN_CAPTAIN_SIMU_LAN_NEW") != nullptr) {
+        add(60, 77, "Camera", "");
+    }
     return devices;
 }

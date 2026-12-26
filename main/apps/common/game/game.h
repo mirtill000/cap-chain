@@ -55,6 +55,17 @@ public:
     {
         return std::to_string(score);
     }
+    // What is needed to go on later with a game left halfway. Empty when it always starts again.
+    virtual std::string save() const
+    {
+        return {};
+    }
+    // False, with nothing changed, when the text is not a game to go on with.
+    virtual bool load(const std::string& saved)
+    {
+        (void)saved;
+        return false;
+    }
     // Right side of the header, the record when empty.
     virtual std::string status() const
     {

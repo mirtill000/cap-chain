@@ -14,6 +14,7 @@ AppTiles::AppTiles()
           .name      = "2048",
           .icon      = &image_app_tiles,
           .recordKey = "rec_tiles",
+          .savedKey  = "tiles_game",
           .hint      = "Tilt to slide",
           .theme     = tiles::Theme,
       })

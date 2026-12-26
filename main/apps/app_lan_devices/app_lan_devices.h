@@ -5,6 +5,8 @@
  */
 #pragma once
 
+#include "known_devices.h"
+
 #include <apps/common/connection/connection.h>
 #include <apps/common/key_manager/key_manager.h>
 #include <apps/common/list_view/detail_view.h>
@@ -50,6 +52,8 @@ private:
     void connected();
     void search();
     void refresh();
+    void learn();
+    bool isNew(const LanDevice& device) const;
     void updateList(std::uint32_t now, input::KeyEvent event);
     void drawMessage() const;
 
@@ -59,6 +63,10 @@ private:
     std::unique_ptr<::view::DetailView> _detail;
     input::KeyManager _key_manager;
     std::vector<LanDevice> _devices;
+    // As they were before this search.
+    lan_devices::KnownDevices _known;
+    std::string _network;
+    bool _learned               = false;
     Page _page                  = Page::Connecting;
     std::size_t _shown          = 0;
     bool _dirty                 = true;

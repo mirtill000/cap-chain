@@ -38,6 +38,12 @@ capitano_test(pet_test
     "${ROOT}/main/apps/app_pet/pet.cpp"
 )
 capitano_test(sound_meter_test)
+capitano_test(tiles_board_test
+    "${ROOT}/main/apps/app_tiles/tiles_board.cpp"
+)
+capitano_test(known_devices_test
+    "${ROOT}/main/apps/app_lan_devices/known_devices.cpp"
+)
 capitano_test(ir_analysis_test
     "${ROOT}/main/apps/app_ir_analyzer/ir_analysis.cpp"
     "${ROOT}/main/apps/app_remotes/ir_protocol.cpp"

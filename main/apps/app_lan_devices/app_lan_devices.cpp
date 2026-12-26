@@ -22,6 +22,7 @@ using lan_devices::Theme;
 namespace {
 
 constexpr std::uint32_t RefreshMs = 400;
+constexpr char KnownKey[]         = "lan_known";
 
 const lgfx::LVGLFont SmallFont{&font_noto_sans_semibold_16};
 const lgfx::LVGLFont TitleFont{&font_noto_sans_semibold_20};
@@ -144,6 +145,9 @@ void AppLanDevices::search()
 {
     _page = Page::List;
     _devices.clear();
+    _network = GetHAL().getWifiStatus().ssid;
+    _known.load(GetHAL().loadAppText(KnownKey));
+    _learned = false;
     GetHAL().startLanScan();
     refresh();
     _list->redraw();
@@ -154,6 +158,10 @@ void AppLanDevices::refresh()
     _refreshed_at      = GetHAL().millis();
     _devices           = GetHAL().lanDevices();
     const int progress = GetHAL().lanScanProgress();
+    if (progress >= 100 && !_learned) {
+        _learned = true;
+        learn();
+    }
     if (_detail != nullptr && _shown < _devices.size()) {
         const auto& device     = _devices[_shown];
         const std::string kind = kindOf(device);
@@ -163,7 +171,7 @@ void AppLanDevices::refresh()
             {titleOf(device),
              true,
              0,
-             {{"Type", kind.empty() ? "Unknown" : kind},
+             {{"Type", (isNew(device) ? "New, " : "") + (kind.empty() ? "Unknown" : kind)},
               {"Name", device.name.empty() ? "Not shared"
                                            : (device.name.size() > 20 ? "See above" : ::view::asciiText(device.name))},
               {"MAC", hardwareAddressText(device)},
@@ -173,15 +181,42 @@ void AppLanDevices::refresh()
     }
 
     std::vector<::view::ListRow> rows;
+    int found = 0;
     for (const auto& device : _devices) {
         const std::string kind = kindOf(device);
-        rows.push_back({titleOf(device), addressText(device) + (kind.empty() ? "" : ", " + kind), -1});
+        const bool new_here    = isNew(device);
+        found += new_here ? 1 : 0;
+        rows.push_back(
+            {titleOf(device), (new_here ? "New, " : "") + addressText(device) + (kind.empty() ? "" : ", " + kind), -1});
     }
-    _list->setHeader(progress < 100 ? "Searching " + std::to_string(progress) + "%"
-                                    : std::to_string(rows.size()) + (rows.size() == 1 ? " device" : " devices"),
-                     progress < 100);
+    std::string header = std::to_string(rows.size()) + (rows.size() == 1 ? " device" : " devices");
+    if (found > 0) {
+        header += ", " + std::to_string(found) + " new";
+    }
+    _list->setHeader(progress < 100 ? "Searching " + std::to_string(progress) + "%" : header, progress < 100);
     _list->setMessage(progress < 100 ? "Searching..." : "Nothing here");
     _list->setRows(std::move(rows));
+}
+
+bool AppLanDevices::isNew(const LanDevice& device) const
+{
+    return !device.self && _known.isNew(_network, device.hardwareAddress);
+}
+
+// Next time they are not new. An unfinished search teaches nothing.
+void AppLanDevices::learn()
+{
+    std::vector<lan_devices::HardwareAddress> addresses;
+    for (const auto& device : _devices) {
+        if (!device.self) {
+            addresses.push_back(device.hardwareAddress);
+        }
+    }
+    auto known = _known;
+    known.learn(_network, addresses);
+    if (_network.empty() || !GetHAL().saveAppText(KnownKey, known.save())) {
+        mclog::tagWarn(getAppInfo().name, "failed to save the known devices");
+    }
 }
 
 void AppLanDevices::updateList(std::uint32_t now, input::KeyEvent event)

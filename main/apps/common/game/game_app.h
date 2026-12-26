@@ -23,8 +23,10 @@ struct GameInfo {
     const gfx_image_dsc_t* icon = nullptr;
     // Where the record is saved.
     const char* recordKey = "";
-    const char* hint      = "";
-    bool lowerIsBetter    = false;
+    // Where a game left halfway is saved. Empty when it always starts again.
+    const char* savedKey = "";
+    const char* hint     = "";
+    bool lowerIsBetter   = false;
     // The game draws the whole screen while playing.
     bool ownHeader = false;
     Theme theme;
@@ -52,6 +54,7 @@ private:
 
     void play(std::uint32_t now);
     void finish(std::uint32_t now);
+    void saveGame() const;
     void showCard();
     void draw();
     void drawHeader(lgfx::LGFX_Sprite& canvas) const;
@@ -64,6 +67,7 @@ private:
     State _state = State::Ready;
     std::optional<int> _record;
     bool _new_record           = false;
+    bool _resumed              = false;
     bool _dirty                = true;
     std::uint32_t _last_tick   = 0;
     std::uint32_t _accumulated = 0;

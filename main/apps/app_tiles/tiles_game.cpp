@@ -110,7 +110,7 @@ void TilesGame::readTilt()
             return;
         }
         addTile();
-        _over = !canMove();
+        _over = !canMove(_board);
     }
 }
 
@@ -164,17 +164,9 @@ bool TilesGame::move(Direction direction)
     return true;
 }
 
-bool TilesGame::canMove() const
+bool TilesGame::load(const std::string& saved)
 {
-    for (int y = 0; y < Size; ++y) {
-        for (int x = 0; x < Size; ++x) {
-            if (_board[y][x] == 0 || (x + 1 < Size && _board[y][x] == _board[y][x + 1]) ||
-                (y + 1 < Size && _board[y][x] == _board[y + 1][x])) {
-                return true;
-            }
-        }
-    }
-    return false;
+    return loadBoard(saved, _board, _score);
 }
 
 void TilesGame::addTile()
