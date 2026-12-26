@@ -36,6 +36,7 @@
 #include "app_snake/app_snake.h"
 #include "app_tea_time/app_tea_time.h"
 #include "app_tiles/app_tiles.h"
+#include "app_tiny_planet/app_tiny_planet.h"
 #include "app_universal/app_universal.h"
 #include "app_update/app_update.h"
 #include "app_voice_memos/app_voice_memos.h"

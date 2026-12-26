@@ -72,3 +72,6 @@ target_include_directories(ir_analysis_test BEFORE PRIVATE "${CMAKE_CURRENT_SOUR
 capitano_test(sand_rules_test
     "${ROOT}/main/apps/app_sand_art/sand_rules.cpp"
 )
+capitano_test(planet_rules_test
+    "${ROOT}/main/apps/app_tiny_planet/planet_rules.cpp"
+)
