@@ -42,6 +42,12 @@ capitano_test(idle_timer_test)
 capitano_test(alarm_rules_test
     "${ROOT}/main/apps/app_alarms/alarm_rules.cpp"
 )
+capitano_test(rotated_picture_test
+    "${ROOT}/main/apps/common/rotated_picture/rotated_picture.cpp"
+)
+capitano_test(safe_rules_test
+    "${ROOT}/main/apps/app_safe_cracker/safe_rules.cpp"
+)
 capitano_test(tiles_board_test
     "${ROOT}/main/apps/app_tiles/tiles_board.cpp"
 )

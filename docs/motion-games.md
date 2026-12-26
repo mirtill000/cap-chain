@@ -7,8 +7,8 @@ Fermarsi anche se il firmware supera l'85% della partizione o un gioco resta sot
 
 | # | Gioco | Stato |
 |---|---|---|
-| - | Moduli condivisi e Motion Test | compilato e visto nel simulatore |
-| 1 | Safe Cracker | da fare |
+| - | Moduli condivisi e Motion Test | provato sul dispositivo: "funziona benissimo" riferito dall'utente, senza misure |
+| 1 | Safe Cracker | compilato e visto nel simulatore; da fare la Prova 2 |
 | 2 | Gyro Pong | da fare |
 | 3 | Lighthouse | da fare |
 | 4 | Tea Time | da fare |
@@ -29,8 +29,31 @@ Fermarsi anche se il firmware supera l'85% della partizione o un gioco resta sot
 - Logica a passo fisso di 60 Hz, separata dal disegno, senza LVGL, M5GFX o HAL, con test in `tests/`. Nessuna
   allocazione durante la partita. Obiettivo 30 fps misurati sul dispositivo.
 - Il motore di Snake e degli altri giochi (`common/game`) ha passi di 10 ms e la pausa con OK: per i dodici giochi il
-  nuovo flusso si scrive con Safe Cracker, senza cambiare quello esistente.
+  nuovo flusso è in `common/motion_game`, scritto con Safe Cracker, senza cambiare quello esistente.
 - Nei giochi di volo: opzione per invertire il beccheggio (`motion::loadInvertedPitch`).
+
+## Come si aggiunge un gioco
+
+Una classe `motion_game::MotionGame` (`start`, `step` a 60 Hz, `draw`, `drawHint`) e un'app `motion_game::MotionGameApp`,
+come in `app_safe_cracker`. Titolo, istruzione, calibrazione, pausa, risultato, record e fps sono comuni. Le regole stanno
+in un file senza LVGL, M5GFX o HAL, provato in `tests/`.
+
+- La memoria si prende nel costruttore del gioco. Le parti ferme si disegnano una volta in uno sprite e si copiano.
+- `Controls::ok` arriva alla pressione, `okTapped` al rilascio: usare il secondo se la pausa con OK tenuto non deve
+  contare come azione. La pausa con PREV+NEXT si aggiunge con Moon Lander.
+- Dopo un'interruzione, come una sveglia, il gioco va in pausa da solo.
+- Per ruotare uno sprite usare `common/rotated_picture`: `pushRotateZoomWithAA` di M5GFX sbaglia nel simulatore.
+
+## 1. Safe Cracker
+
+Il dispositivo è la manopola: il quadrante gira con lui, mentre il segno, il numero e le spie restano dritti.
+
+- Tre numeri in sensi alternati, indicati dalla freccia e dai puntini. Il clic è più acuto vicino al numero, e solo nel
+  senso giusto. Le barre e l'anello dorato dicono la stessa cosa, per giocare senza audio.
+- OK conferma il numero. Uno sbaglio o girare troppo in fretta alza l'allarme sul bordo; pieno, la partita finisce.
+- Partita di 150 secondi. Ogni cassaforte vale 100 punti per il suo numero d'ordine, più fino a 100 se l'allarme è basso.
+- Ogni cassaforte è più difficile: meno tolleranza (da 9 a 4,5 gradi), allarme più sensibile (da 100 a 50 gradi al
+  secondo), indizio più vicino. I numeri stanno entro 108 gradi dalla posizione dritta; fra due casseforti si torna lì.
 
 ## Moduli condivisi
 
@@ -76,3 +99,16 @@ PREV/NEXT cambiano pagina. In alto a destra ci sono i fotogrammi al secondo.
 | Sensitivity | provare i tre livelli | scegliere quello preferito |
 
 Ripetere Tilt e Check con la rotazione dello schermo a 90 gradi. Dal log: righe `Motion Test` e `HAL-MEMORY`.
+
+## Prova 2: Safe Cracker (Games)
+
+| Cosa fare | Esito atteso |
+|---|---|
+| Aprire tre casseforti, in piano e poi in verticale | il segno resta in alto nella stanza, il numero sotto è quello scelto |
+| Girare piano e poi in fretta | clic distinti; l'allarme sale solo in fretta |
+| Giocare con il volume a zero | barre e anello dorato bastano |
+| Tenere OK un secondo | pausa, senza tentativo sbagliato; accanto ci sono gli fps, almeno 30 |
+| Finire una partita e riaprire | record salvato |
+
+Giudizio richiesto su sensibilità, ritardo, leggibilità e divertimento. In particolare: 100 gradi al secondo sono pochi o
+troppi per l'allarme? I numeri si leggono mentre si gira?

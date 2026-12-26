@@ -60,6 +60,7 @@ void setup()
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppTiles>());
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppDice>());
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppPet>());
+    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppSafeCracker>());
 }
 
 void loop()
