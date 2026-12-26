@@ -34,6 +34,10 @@
         "url": "https://github.com/78/esp-wifi-connect.git",
         "path": "components/esp-wifi-connect",
         "ref": "c24b97c194e6b4a1d7be0237b3c28980661cac1e",
-        "patch": "patches/esp-wifi-connect-thread-safety.patch"
+        "patch": "patches/esp-wifi-connect-thread-safety.patch",
+        "compressed_page": {
+            "file": "assets/wifi_configuration.html",
+            "patch": "patches/esp-wifi-connect-compressed-page.patch"
+        }
     }
 ]

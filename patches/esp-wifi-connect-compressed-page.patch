@@ -1,0 +1,29 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -32,6 +32,7 @@
+         INCLUDE_DIRS
+             "include"
++        EMBED_FILES
++            "assets/wifi_configuration.html.gz"
+         EMBED_TXTFILES
+-            "assets/wifi_configuration.html"
+             "assets/wifi_configuration_done.html"
+         REQUIRES "esp_timer" "esp_http_server" "esp_wifi" "nvs_flash" "json"
+--- a/wifi_configuration_ap.cc
++++ b/wifi_configuration_ap.cc
+@@ -65,5 +65,6 @@
+ };
+ 
+-extern const char index_html_start[] asm("_binary_wifi_configuration_html_start");
++extern const char index_html_start[] asm("_binary_wifi_configuration_html_gz_start");
++extern const char index_html_end[] asm("_binary_wifi_configuration_html_gz_end");
+ extern const char done_html_start[] asm("_binary_wifi_configuration_done_html_start");
+ 
+@@ -283,5 +284,6 @@
+         .handler = [](httpd_req_t *req) -> esp_err_t {
+             httpd_resp_set_hdr(req, "Connection", "close");
+-            httpd_resp_send(req, index_html_start, strlen(index_html_start));
++            httpd_resp_set_hdr(req, "Content-Encoding", "gzip");
++            httpd_resp_send(req, index_html_start, index_html_end - index_html_start);
+             return ESP_OK;
+         },
