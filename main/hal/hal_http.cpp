@@ -6,6 +6,7 @@
 #include "hal.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cstdio>
 #include <esp_crt_bundle.h>
 #include <esp_http_client.h>
@@ -19,49 +20,71 @@ namespace {
 constexpr char Tag[]                  = "HAL-HTTP";
 constexpr int TimeoutMs               = 10000;
 constexpr std::size_t MaximumFormSize = 4096;
-constexpr std::size_t ServerStackSize = 6144;
+constexpr std::size_t ServerStackSize = 8192;
 constexpr std::size_t ReadSize        = 1024;
-constexpr int MaximumReceiveTimeouts  = 3;
+constexpr int ReceiveTimeoutS         = 2;
+constexpr int MaximumReceiveTimeouts  = 5;
 
 httpd_handle_t server = nullptr;
+std::atomic<bool> stopping{false};
 // Not changed while the server runs.
-std::string form_path;
-std::string form_page;
-Hal::WebFormHandler form_handler;
+std::string site_path;
+std::size_t maximum_upload = 0;
+Hal::WebHandler site_handler;
 
-esp_err_t sendPage(httpd_req_t* request, const std::string& page)
+std::string headerOf(httpd_req_t* request, const char* name)
 {
-    httpd_resp_set_type(request, "text/html; charset=utf-8");
+    std::string value(httpd_req_get_hdr_value_len(request, name), '\0');
+    if (value.empty() || value.size() > 200 ||
+        httpd_req_get_hdr_value_str(request, name, value.data(), value.size() + 1) != ESP_OK) {
+        return {};
+    }
+    return value;
+}
+
+esp_err_t onRequest(httpd_req_t* request)
+{
+    WebRequest received;
+    received.post = request->method == HTTP_POST;
+    received.path = std::string(request->uri).substr(site_path.size());
+    if (received.post) {
+        if (request->content_len > maximum_upload) {
+            return httpd_resp_send_err(request, HTTPD_413_CONTENT_TOO_LARGE, "Too long");
+        }
+        received.contentType = headerOf(request, "Content-Type");
+        auto& body           = received.body;
+        body.resize(request->content_len);
+        std::size_t count = 0;
+        int timeouts      = 0;
+        while (count < body.size()) {
+            const int part = httpd_req_recv(request, body.data() + count, body.size() - count);
+            if (stopping || (part == HTTPD_SOCK_ERR_TIMEOUT && ++timeouts >= MaximumReceiveTimeouts)) {
+                return ESP_FAIL;
+            }
+            if (part == HTTPD_SOCK_ERR_TIMEOUT) {
+                continue;
+            }
+            if (part <= 0) {
+                return ESP_FAIL;
+            }
+            timeouts = 0;
+            count += static_cast<std::size_t>(part);
+        }
+    }
+
+    const WebReply reply = site_handler(received);
+    if (!reply.found) {
+        return httpd_resp_send_err(request, HTTPD_404_NOT_FOUND, "Not found");
+    }
+    httpd_resp_set_type(request, reply.type.c_str());
     httpd_resp_set_hdr(request, "Cache-Control", "no-store");
     httpd_resp_set_hdr(request, "Referrer-Policy", "no-referrer");
     httpd_resp_set_hdr(request, "Connection", "close");
-    return httpd_resp_send(request, page.data(), static_cast<ssize_t>(page.size()));
-}
-
-esp_err_t onGet(httpd_req_t* request)
-{
-    return sendPage(request, form_page);
-}
-
-esp_err_t onPost(httpd_req_t* request)
-{
-    if (request->content_len > MaximumFormSize) {
-        return httpd_resp_send_err(request, HTTPD_413_CONTENT_TOO_LARGE, "Too long");
+    const std::string disposition = "attachment; filename=\"" + reply.fileName + "\"";
+    if (!reply.fileName.empty()) {
+        httpd_resp_set_hdr(request, "Content-Disposition", disposition.c_str());
     }
-    std::string body(request->content_len, '\0');
-    std::size_t received = 0;
-    int timeouts         = 0;
-    while (received < body.size()) {
-        const int count = httpd_req_recv(request, body.data() + received, body.size() - received);
-        if (count == HTTPD_SOCK_ERR_TIMEOUT && ++timeouts < MaximumReceiveTimeouts) {
-            continue;
-        }
-        if (count <= 0) {
-            return ESP_FAIL;
-        }
-        received += static_cast<std::size_t>(count);
-    }
-    return sendPage(request, form_handler(body));
+    return httpd_resp_send(request, reply.body.data(), static_cast<ssize_t>(reply.body.size()));
 }
 
 }  // namespace
@@ -99,7 +122,7 @@ bool Hal::httpGet(const std::string& url, std::size_t maximumSize, std::string& 
     return success;
 }
 
-std::string Hal::startWebForm(std::string page, WebFormHandler onSubmit)
+std::string Hal::startWebSite(std::size_t maximumUpload, WebHandler handler)
 {
     stopWebForm();
     const std::string address = getWifiStatus().ipAddress;
@@ -110,40 +133,56 @@ std::string Hal::startWebForm(std::string page, WebFormHandler onSubmit)
     char path[18] = {};
     std::snprintf(path, sizeof(path), "/%08lx%08lx", static_cast<unsigned long>(esp_random()),
                   static_cast<unsigned long>(esp_random()));
-    form_path    = path;
-    form_page    = std::move(page);
-    form_handler = std::move(onSubmit);
+    site_path      = path;
+    maximum_upload = maximumUpload;
+    site_handler   = std::move(handler);
+    stopping       = false;
 
-    httpd_config_t config   = HTTPD_DEFAULT_CONFIG();
-    config.stack_size       = ServerStackSize;
-    config.max_open_sockets = 3;
-    config.lru_purge_enable = true;
+    httpd_config_t config    = HTTPD_DEFAULT_CONFIG();
+    config.stack_size        = ServerStackSize;
+    config.max_open_sockets  = 3;
+    config.lru_purge_enable  = true;
+    config.recv_wait_timeout = ReceiveTimeoutS;
+    config.uri_match_fn      = httpd_uri_match_wildcard;
     if (httpd_start(&server, &config) != ESP_OK) {
         server = nullptr;
         ESP_LOGE(Tag, "cannot start the server");
         return {};
     }
-    httpd_uri_t get  = {};
-    get.uri          = form_path.c_str();
-    get.method       = HTTP_GET;
-    get.handler      = onGet;
-    httpd_uri_t post = get;
-    post.method      = HTTP_POST;
-    post.handler     = onPost;
+    const std::string pattern = site_path + "*";
+    httpd_uri_t get           = {};
+    get.uri                   = pattern.c_str();
+    get.method                = HTTP_GET;
+    get.handler               = onRequest;
+    httpd_uri_t post          = get;
+    post.method               = HTTP_POST;
     if (httpd_register_uri_handler(server, &get) != ESP_OK || httpd_register_uri_handler(server, &post) != ESP_OK) {
         stopWebForm();
         return {};
     }
-    return "http://" + address + form_path;
+    return "http://" + address + site_path;
+}
+
+std::string Hal::startWebForm(std::string page, WebFormHandler onSubmit)
+{
+    return startWebSite(MaximumFormSize,
+                        [page = std::move(page), submit = std::move(onSubmit)](const WebRequest& request) {
+                            WebReply reply;
+                            reply.found = request.path.empty();
+                            if (reply.found) {
+                                reply.body = request.post ? submit(request.body) : page;
+                            }
+                            return reply;
+                        });
 }
 
 void Hal::stopWebForm()
 {
+    stopping = true;
     if (server != nullptr) {
         // Waits for the request being served.
         httpd_stop(server);
         server = nullptr;
     }
-    form_page.clear();
-    form_handler = nullptr;
+    site_handler = nullptr;
 }

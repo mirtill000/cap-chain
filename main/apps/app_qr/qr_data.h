@@ -41,7 +41,4 @@ std::string formPage(const Codes& codes);
 bool applyForm(const std::string& body, Codes& codes, std::string& problem);
 std::string answerPage(bool success, const std::string& problem);
 
-// Smallest QR version that holds a text with the lowest error correction, 0 when none does.
-int versionFor(std::size_t size);
-
 }  // namespace qr

@@ -298,6 +298,22 @@ struct LanDevice {
     bool self   = false;
 };
 
+struct WebRequest {
+    // What follows the address of the site.
+    std::string path;
+    std::string contentType;
+    std::string body;
+    bool post = false;
+};
+
+struct WebReply {
+    std::string body;
+    std::string type = "text/html; charset=utf-8";
+    // Saved as a file with this name when not empty.
+    std::string fileName = {};
+    bool found           = true;
+};
+
 // Networks of location trackers recognized from their packets.
 enum class BleTracker : std::uint8_t {
     None,
@@ -553,8 +569,11 @@ public:
 
     // Waits for the whole answer: call it away from the main loop. Certificates are verified.
     bool httpGet(const std::string& url, std::size_t maximumSize, std::string& body);
-    // Serves one page to the local network at an address that cannot be guessed, and returns that address.
-    // The handler gets the submitted form in another task and returns the page to show next.
+    // Serves pages to the local network below an address that cannot be guessed, and returns that address.
+    // The handler runs in another task. One server at a time.
+    using WebHandler = std::function<WebReply(const WebRequest& request)>;
+    std::string startWebSite(std::size_t maximumUpload, WebHandler handler);
+    // The same with one form. The handler gets the submitted form and returns the page to show next.
     using WebFormHandler = std::function<std::string(const std::string& body)>;
     std::string startWebForm(std::string page, WebFormHandler onSubmit);
     // The handler is not called any more once this returns.

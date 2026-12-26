@@ -7,11 +7,14 @@
 
 #include <chrono>
 #include <cstdlib>
+#include <fstream>
+#include <iterator>
 #include <string_view>
 #include <thread>
 
 // Invented answers. CHAIN_CAPTAIN_SIMU_HTTP=failed never answers. CHAIN_CAPTAIN_SIMU_FORM is
 // submitted as soon as the form is served.
+// CHAIN_CAPTAIN_SIMU_UPLOAD is a file sent to a site that accepts uploads.
 
 namespace {
 
@@ -47,6 +50,24 @@ bool Hal::httpGet(const std::string& url, std::size_t maximumSize, std::string& 
         body.replace(position + 15, 1, code);
     }
     return body.size() <= maximumSize;
+}
+
+std::string Hal::startWebSite(std::size_t maximumUpload, WebHandler handler)
+{
+    const std::string path = variable("CHAIN_CAPTAIN_SIMU_UPLOAD");
+    if (!path.empty()) {
+        std::ifstream file(path, std::ios::binary);
+        WebRequest request;
+        request.post        = true;
+        request.contentType = "multipart/form-data; boundary=simu";
+        request.body = "--simu\r\nContent-Disposition: form-data; name=\"file\"; filename=\"Upload_Test.ir\"\r\n\r\n";
+        request.body.append(std::istreambuf_iterator<char>(file), {});
+        request.body += "\r\n--simu--\r\n";
+        if (request.body.size() <= maximumUpload) {
+            handler(request);
+        }
+    }
+    return "http://192.0.2.10/0123456789abcdef";
 }
 
 std::string Hal::startWebForm(std::string page, WebFormHandler onSubmit)

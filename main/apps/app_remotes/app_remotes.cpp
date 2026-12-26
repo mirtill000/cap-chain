@@ -9,6 +9,7 @@
 #include <apps/app_settings/view/menu/action_item.h>
 #include <apps/app_settings/view/menu/roller_item.h>
 #include <apps/common/audio/audio.h>
+#include <apps/common/qr_view/qr_view.h>
 #include <apps/common/toast/toast.h>
 #include <array>
 #include <assets/assets.h>
@@ -144,6 +145,9 @@ void AppRemotes::onRunning()
         case Page::Copy:
             updateCopy(now, event);
             break;
+        case Page::Files:
+            updateFiles(event);
+            break;
         case Page::Run:
             if (event == input::KeyEvent::Home) {
                 audio::play_ui_sfx(audio::UiSfx::Back);
@@ -176,6 +180,9 @@ void AppRemotes::onClose()
     mclog::tagInfo(getAppInfo().name, "on close");
 
     _worker.detach();
+    GetHAL().stopWebForm();
+    _connection.stop();
+    _site.reset();
     if (_listening) {
         GetHAL().cancelIrRawCapture();
         _listening = false;
@@ -233,6 +240,9 @@ void AppRemotes::showPage()
         case Page::Run:
             _status_view = std::make_unique<StatusView>();
             _status_view->setContent(_status);
+            break;
+        case Page::Files:
+            drawFiles();
             break;
         default:
             buildMenu();
@@ -345,6 +355,9 @@ void AppRemotes::buildHome()
             });
         },
         hasSignals() && _book.macros.size() < MaximumMacros);
+
+    addSection("Files");
+    addAction("Send and receive", [this]() { openFiles(); });
 }
 
 void AppRemotes::buildRemote()
@@ -727,6 +740,80 @@ void AppRemotes::saveBook()
 void AppRemotes::notify(std::string_view message, bool error)
 {
     ::view::pop_a_toast(message, error ? ::view::ToastType::Error : ::view::ToastType::Info);
+}
+
+/* ---------------------------------- Files --------------------------------- */
+
+void AppRemotes::openFiles()
+{
+    _playback.reset();
+    _site_address.clear();
+    _site_news.clear();
+    _connection.start();
+    open({.page = Page::Files});
+}
+
+void AppRemotes::updateFiles(input::KeyEvent event)
+{
+    using State        = common::Connection::State;
+    const State before = _connection.state();
+    const State state  = _connection.update();
+    bool changed       = state != before;
+    if (event == input::KeyEvent::Home) {
+        audio::play_ui_sfx(audio::UiSfx::Back);
+        // A file being added is finished first.
+        GetHAL().stopWebForm();
+        _connection.stop();
+        if (_site != nullptr) {
+            _site->takeChanges(_book);
+            _site.reset();
+        }
+        if (!_site_news.empty()) {
+            _pages.front().selected = static_cast<int>(_book.remotes.size()) - 1;
+        }
+        back();
+        return;
+    }
+    if (event == input::KeyEvent::OkPressed && (state == State::Failed || state == State::NotSetUp)) {
+        audio::play_ui_sfx(audio::UiSfx::Confirm);
+        _connection.start();
+        changed = true;
+    }
+    if (changed && state == State::Failed) {
+        GetHAL().stopWebForm();
+        _site_address.clear();
+    }
+    if (state == State::Connected && _site_address.empty()) {
+        // The address arrives shortly after the connection.
+        if (_site == nullptr) {
+            _site = std::make_shared<FileSite>(_book);
+        }
+        _site_address = GetHAL().startWebSite(
+            MaximumUpload, [site = _site](const WebRequest& request) { return site->answer(request); });
+        changed = changed || !_site_address.empty();
+    }
+    if (_site != nullptr && _site->takeChanges(_book)) {
+        audio::play_ui_sfx(audio::UiSfx::Confirm);
+        _site_news = "Added " + _book.remotes.back().name;
+        changed    = true;
+    }
+    if (changed) {
+        drawFiles();
+    }
+}
+
+void AppRemotes::drawFiles() const
+{
+    using State        = common::Connection::State;
+    const State state  = _connection.state();
+    const bool stopped = state == State::Failed || state == State::NotSetUp;
+    if (_site_address.empty()) {
+        ::view::drawQrPage(TypingTheme, {}, _connection.message(), stopped ? "OK to retry" : "");
+    } else {
+        ::view::drawQrPage(TypingTheme, _site_address, _site_news.empty() ? "Scan to open" : _site_news,
+                           "Same Wi-Fi as this device");
+    }
+    GetHAL().presentGfx();
 }
 
 /* -------------------------------- Playback -------------------------------- */

@@ -7,6 +7,8 @@
 
 #include <ArduinoJson.h>
 #include <algorithm>
+#include <apps/common/qr_view/qr_view.h>
+#include <apps/common/web/web_page.h>
 #include <cstddef>
 #include <string_view>
 
@@ -37,34 +39,6 @@ std::string escaped(std::string_view text, std::string_view special)
             result += '\\';
         }
         result += character;
-    }
-    return result;
-}
-
-std::string html(std::string_view text)
-{
-    std::string result;
-    for (const char character : text) {
-        switch (character) {
-            case '&':
-                result += "&amp;";
-                break;
-            case '<':
-                result += "&lt;";
-                break;
-            case '>':
-                result += "&gt;";
-                break;
-            case '"':
-                result += "&quot;";
-                break;
-            case '\'':
-                result += "&#39;";
-                break;
-            default:
-                result += character;
-                break;
-        }
     }
     return result;
 }
@@ -197,7 +171,7 @@ std::string formPage(const Codes& codes)
         const auto field = std::find_if(Fields.begin(), Fields.end(),
                                         [name](const Limits& other) { return std::string_view(other.field) == name; });
         return std::string("<label>") + label + "<input autocomplete=off name=" + name + " type=" + type +
-               " maxlength=" + std::to_string(field->size) + " value=\"" + html(value) + "\"></label>";
+               " maxlength=" + std::to_string(field->size) + " value=\"" + common::htmlText(value) + "\"></label>";
     };
     std::string page(PageHead);
     page += "<form method=post><fieldset><legend>Guest Wi-Fi</legend>";
@@ -220,7 +194,8 @@ std::string formPage(const Codes& codes)
 std::string answerPage(bool success, const std::string& problem)
 {
     return std::string(PageHead) + "<h1>" + (success ? "Saved" : "Not saved") + "</h1><p>" +
-           (success ? "You can close this page." : html(problem) + " Go back and try again.") + "</p></html>";
+           (success ? "You can close this page." : common::htmlText(problem) + " Go back and try again.") +
+           "</p></html>";
 }
 
 bool applyForm(const std::string& body, Codes& codes, std::string& problem)
@@ -271,25 +246,13 @@ bool applyForm(const std::string& body, Codes& codes, std::string& problem)
         result.link = "https://" + result.link;
     }
     for (const auto& text : {wifiText(result), contactText(result), linkText(result)}) {
-        if (!text.empty() && versionFor(text.size()) == 0) {
+        if (!text.empty() && ::view::qrVersion(text.size()) == 0) {
             problem = "Too long for a code that can be read.";
             return false;
         }
     }
     codes = std::move(result);
     return true;
-}
-
-int versionFor(std::size_t size)
-{
-    // Bytes of data with error correction L. Larger codes are too dense for the display.
-    constexpr std::array<std::size_t, 10> Capacities = {17, 32, 53, 78, 106, 134, 154, 192, 230, 271};
-    for (std::size_t index = 0; index < Capacities.size(); ++index) {
-        if (size <= Capacities[index]) {
-            return static_cast<int>(index) + 1;
-        }
-    }
-    return 0;
 }
 
 }  // namespace qr

@@ -5,11 +5,13 @@
  */
 #pragma once
 
+#include "file_site.h"
 #include "remote_book.h"
 #include "view/status_view.h"
 #include "view/theme.h"
 
 #include <apps/app_settings/view/menu/menu_view.h>
+#include <apps/common/connection/connection.h>
 #include <apps/common/key_manager/key_manager.h>
 #include <apps/common/name_view/name_view.h>
 #include <apps/common/worker/worker.h>
@@ -49,6 +51,7 @@ private:
         Copy,
         Run,
         Confirm,
+        Files,
     };
 
     using Action     = std::function<void()>;
@@ -98,6 +101,9 @@ private:
 
     void updateMenu(std::uint32_t now, input::KeyEvent event);
     void updateCopy(std::uint32_t now, input::KeyEvent event);
+    void openFiles();
+    void updateFiles(input::KeyEvent event);
+    void drawFiles() const;
     void updatePlayback(std::uint32_t now);
     void updateRepeat(std::uint32_t now);
 
@@ -123,6 +129,11 @@ private:
     remotes::Book _book;
     remotes::Remote _copied;
     common::Worker _worker;
+    common::Connection _connection;
+    // Shared with the task of the web server.
+    std::shared_ptr<remotes::FileSite> _site;
+    std::string _site_address;
+    std::string _site_news;
     input::KeyManager _key_manager;
     std::vector<PageState> _pages;
 
