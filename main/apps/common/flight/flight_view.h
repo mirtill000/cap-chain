@@ -31,6 +31,10 @@ void drawShape(lgfx::LGFX_Sprite& canvas, const Camera& camera, const Point* cor
                std::uint32_t color);
 void drawTree(lgfx::LGFX_Sprite& canvas, const Camera& camera, const Point& base, float height, std::uint32_t leaves,
               std::uint32_t trunk);
+// Trees and fields that never end, around a place. The same ones are found again there. Nothing where keepClear says
+// so.
+void drawCountry(lgfx::LGFX_Sprite& canvas, const Camera& camera, float x, float y,
+                 bool (*keepClear)(float x, float y) = nullptr);
 void drawCloud(lgfx::LGFX_Sprite& canvas, const Camera& camera, const Point& center, float size, std::uint32_t color);
 
 }  // namespace flight

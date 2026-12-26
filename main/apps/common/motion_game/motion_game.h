@@ -37,6 +37,14 @@ struct Controls {
     bool okTapped = false;
     // OK is down now.
     bool okHeld = false;
+    // The player wants the nose down when the near side goes down.
+    bool invertedPitch = false;
+
+    // For the flying games, from -1 to 1.
+    float noseUp() const
+    {
+        return invertedPitch ? -motion.tiltY() : motion.tiltY();
+    }
 };
 
 // Rules and drawing of one game. MotionGameApp provides title, instruction, calibration, pause, result and record.

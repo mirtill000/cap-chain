@@ -36,8 +36,6 @@ constexpr int Center           = 120;
 constexpr int MarkDegrees      = 30;
 constexpr float Radians        = 3.14159265F / 180.0F;
 
-constexpr float TreeSpacing = 55.0F;
-constexpr int TreeRange     = 4;
 constexpr float LowestPlane = 8.0F;
 
 const lgfx::LVGLFont TinyFont{&font_noto_sans_semibold_14};
@@ -447,33 +445,7 @@ void AppMotionTest::drawFlight()
     _camera.place({state.x, state.y, state.height}, state.heading, state.pitch, state.bank);
     flight::drawLandscape(canvas, _camera, {});
 
-    // The same trees come back everywhere. Far ones first.
-    const int column = rounded(state.x / TreeSpacing);
-    const int row    = rounded(state.y / TreeSpacing);
-    for (int ring = TreeRange; ring >= 0; --ring) {
-        for (int y = -ring; y <= ring; ++y) {
-            for (int x = -ring; x <= ring; ++x) {
-                if (std::max(std::abs(x), std::abs(y)) != ring) {
-                    continue;
-                }
-                const auto seed = static_cast<std::uint32_t>((column + x) * 7919 + (row + y) * 104729) * 2654435761U;
-                const float shift_x = static_cast<float>(seed >> 24U) / 255.0F - 0.5F;
-                const float shift_y = static_cast<float>(seed >> 16U & 255U) / 255.0F - 0.5F;
-                const flight::Point base{(static_cast<float>(column + x) + shift_x * 0.7F) * TreeSpacing,
-                                         (static_cast<float>(row + y) + shift_y * 0.7F) * TreeSpacing, 0.0F};
-                if ((seed >> 8U & 7U) == 0U) {
-                    const std::array<flight::Point, 4> field = {{{base.x - 16, base.y - 11, 0},
-                                                                 {base.x + 16, base.y - 11, 0},
-                                                                 {base.x + 16, base.y + 11, 0},
-                                                                 {base.x - 16, base.y + 11, 0}}};
-                    flight::drawShape(canvas, _camera, field.data(), field.size(), 0xF3E3A8);
-                } else {
-                    flight::drawTree(canvas, _camera, base, 10.0F + static_cast<float>(seed >> 8U & 7U), 0x86C58A,
-                                     0xB08968);
-                }
-            }
-        }
-    }
+    flight::drawCountry(canvas, _camera, state.x, state.y);
 
     canvas.drawWideLine(96, 120, 111, 120, 2.0F, TextColor);
     canvas.drawWideLine(129, 120, 144, 120, 2.0F, TextColor);

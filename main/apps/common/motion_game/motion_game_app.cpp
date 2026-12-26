@@ -89,13 +89,14 @@ void MotionGameApp::onOpen()
             _record = std::atoi(saved.c_str());
         }
     }
-    _title_page  = 0;
-    _key_manager = {};
-    _new_record  = false;
-    _frames      = 0;
-    _frame_time  = 0;
-    _worst_frame = 0;
-    _game        = createGame();
+    _title_page     = 0;
+    _inverted_pitch = _info.pitchOption && motion::loadInvertedPitch();
+    _key_manager    = {};
+    _new_record     = false;
+    _frames         = 0;
+    _frame_time     = 0;
+    _worst_frame    = 0;
+    _game           = createGame();
     show(State::Title, GetHAL().millis());
 }
 
@@ -123,6 +124,11 @@ void MotionGameApp::onRunning()
         press(now);
     } else if (_state == State::Title && (event == input::KeyEvent::Previous || event == input::KeyEvent::Next)) {
         turnPage(event == input::KeyEvent::Next ? 1 : -1);
+    } else if (_state == State::Hint && _info.pitchOption &&
+               (event == input::KeyEvent::Previous || event == input::KeyEvent::Next)) {
+        _inverted_pitch = !_inverted_pitch;
+        motion::saveInvertedPitch(_inverted_pitch);
+        audio::play_ui_sfx(audio::UiSfx::Navigate);
     } else if (_state == State::Calibrating && !_sensor.input().calibrating() && now - _since >= CalibrationMs) {
         audio::play_effect({audio::EffectShape::Triangle, 660.0F, 990.0F, 0.12F, 0.25F, 0.0F});
         _sensor.input().resetAngle();
@@ -249,7 +255,7 @@ void MotionGameApp::play(std::uint32_t now, input::KeyEvent event)
     _pending += std::min(static_cast<float>(elapsed) / 1000.0F, LongestFrame);
     while (_pending >= StepSeconds && !_game->over()) {
         _pending -= StepSeconds;
-        _game->step({_sensor.input(), _ok, _previous, _next, _tapped, held});
+        _game->step({_sensor.input(), _ok, _previous, _next, _tapped, held, _inverted_pitch});
         _ok       = false;
         _tapped   = false;
         _previous = false;
@@ -351,8 +357,21 @@ void MotionGameApp::drawHint(lgfx::LGFX_Sprite& canvas, std::uint32_t now)
     const auto& theme = _info.theme;
     canvas.fillScreen(theme.background);
     _game->drawHint(canvas, static_cast<float>(now - _since) / 1000.0F);
+    if (_info.pitchOption) {
+        drawPitch(canvas);
+    }
     write(canvas, _info.hint, 190, SmallFont, theme.text, theme.background);
     write(canvas, "OK to start", 216, SmallFont, theme.secondary, theme.background);
+}
+
+void MotionGameApp::drawPitch(lgfx::LGFX_Sprite& canvas) const
+{
+    constexpr int Y   = 160;
+    const auto& theme = _info.theme;
+    canvas.fillSmoothRoundRect(Center - 100, Y - 13, 200, 26, 13, theme.surface);
+    canvas.fillTriangle(Center - 82, Y - 6, Center - 82, Y + 6, Center - 90, Y, theme.accent);
+    canvas.fillTriangle(Center + 82, Y - 6, Center + 82, Y + 6, Center + 90, Y, theme.accent);
+    write(canvas, _inverted_pitch ? "Pull: nose down" : "Pull: nose up", Y, SmallFont, theme.text, theme.surface);
 }
 
 void MotionGameApp::drawCalibration(lgfx::LGFX_Sprite& canvas) const

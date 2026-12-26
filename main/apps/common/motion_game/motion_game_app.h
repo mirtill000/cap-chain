@@ -32,6 +32,8 @@ struct GameInfo {
     const char* caption = "";
     // For the games that hold OK: PREV and NEXT together pause.
     bool pauseWithArrows = false;
+    // For the flying games: PREV and NEXT choose the pitch under the instruction, that must stay above y 140.
+    bool pitchOption = false;
 };
 
 // Title with the record, instruction, calibration, game, result. OK held for a second pauses.
@@ -66,6 +68,7 @@ private:
     int framesPerSecond() const;
     void draw(std::uint32_t now);
     void turnPage(int direction);
+    void drawPitch(lgfx::LGFX_Sprite& canvas) const;
     bool hasRecord() const;
     void drawTitle(lgfx::LGFX_Sprite& canvas) const;
     void drawHint(lgfx::LGFX_Sprite& canvas, std::uint32_t now);
@@ -79,6 +82,7 @@ private:
     State _state         = State::Title;
     std::uint32_t _since = 0;
     int _title_page      = 0;
+    bool _inverted_pitch = false;
     std::optional<int> _record;
     bool _new_record         = false;
     bool _dirty              = true;

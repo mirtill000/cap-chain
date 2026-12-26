@@ -7,6 +7,7 @@
 
 #include <M5GFX.h>
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace {
@@ -16,6 +17,8 @@ constexpr int HazeRows   = 7;
 // Smaller things are dots, larger ones would cover the screen.
 constexpr float SmallestTree = 2.0F;
 constexpr float LargestSize  = 400.0F;
+constexpr float TreeSpacing  = 55.0F;
+constexpr int TreeRange      = 4;
 
 int rounded(float value)
 {
@@ -77,6 +80,40 @@ void drawTree(lgfx::LGFX_Sprite& canvas, const Camera& camera, const Point& base
     canvas.drawWideLine(rounded(low.position.x), rounded(low.position.y), rounded(high.position.x),
                         rounded(high.position.y), std::max(1.0F, radius * 0.2F), trunk);
     canvas.fillSmoothCircle(rounded(high.position.x), rounded(high.position.y), rounded(radius), leaves);
+}
+
+void drawCountry(lgfx::LGFX_Sprite& canvas, const Camera& camera, float x, float y, bool (*keepClear)(float x, float y))
+{
+    // Far ones first.
+    const int column = rounded(x / TreeSpacing);
+    const int row    = rounded(y / TreeSpacing);
+    for (int ring = TreeRange; ring >= 0; --ring) {
+        for (int down = -ring; down <= ring; ++down) {
+            for (int across = -ring; across <= ring; ++across) {
+                if (std::max(std::abs(across), std::abs(down)) != ring) {
+                    continue;
+                }
+                const auto seed =
+                    static_cast<std::uint32_t>((column + across) * 7919 + (row + down) * 104729) * 2654435761U;
+                const float shift_x = static_cast<float>(seed >> 24U) / 255.0F - 0.5F;
+                const float shift_y = static_cast<float>(seed >> 16U & 255U) / 255.0F - 0.5F;
+                const Point base{(static_cast<float>(column + across) + shift_x * 0.7F) * TreeSpacing,
+                                 (static_cast<float>(row + down) + shift_y * 0.7F) * TreeSpacing, 0.0F};
+                if (keepClear != nullptr && keepClear(base.x, base.y)) {
+                    continue;
+                }
+                if ((seed >> 8U & 7U) == 0U) {
+                    const std::array<Point, 4> field = {{{base.x - 16, base.y - 11, 0},
+                                                         {base.x + 16, base.y - 11, 0},
+                                                         {base.x + 16, base.y + 11, 0},
+                                                         {base.x - 16, base.y + 11, 0}}};
+                    drawShape(canvas, camera, field.data(), field.size(), 0xF3E3A8);
+                } else {
+                    drawTree(canvas, camera, base, 10.0F + static_cast<float>(seed >> 8U & 7U), 0x86C58A, 0xB08968);
+                }
+            }
+        }
+    }
 }
 
 void drawCloud(lgfx::LGFX_Sprite& canvas, const Camera& camera, const Point& center, float size, std::uint32_t color)
