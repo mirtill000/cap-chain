@@ -40,6 +40,7 @@ void setup()
     launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppWifiGuard>());
     launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppBleScan>());
     launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppBleFinder>());
+    launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppBleTrackers>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppUpdate>());
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppSnake>());
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppMarbleMaze>());
