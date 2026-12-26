@@ -49,6 +49,7 @@ void setup()
     launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppIrAnalyzer>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppUpdate>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppNoise>());
+    launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppI2cScan>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppMotionTest>());
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppSnake>());
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppMarbleMaze>());

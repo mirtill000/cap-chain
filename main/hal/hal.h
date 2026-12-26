@@ -330,6 +330,21 @@ struct WebReply {
     bool found           = true;
 };
 
+enum class GroveState : std::uint8_t {
+    Ready,
+    // A line stays low: short circuit, or a unit that is not I2C.
+    LineLow,
+    Failed,
+};
+
+struct GroveScan {
+    GroveState state = GroveState::Ready;
+    // Of 7 bits, in order.
+    std::vector<std::uint8_t> addresses;
+    // Found with the two signals exchanged.
+    bool swapped = false;
+};
+
 struct MemoCapture {
     std::uint32_t seconds        = 0;
     std::uint32_t maximumSeconds = 0;
@@ -647,6 +662,12 @@ public:
     {
         return _port_power_enabled;
     }
+    // Uses the Grove port as an I2C bus. The port gets 5 V, unless it is what powers the device.
+    bool beginGroveI2c();
+    // Waits for a scan in progress.
+    void endGroveI2c();
+    // Asks every address: call it away from the main loop.
+    GroveScan scanGroveI2c();
     bool setPowerButtonDoubleClickEnabled(bool enabled);
     bool isPowerButtonDoubleClickEnabled() const
     {

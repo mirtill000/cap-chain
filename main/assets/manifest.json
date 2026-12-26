@@ -68,6 +68,13 @@
             "height": 100
         },
         {
+            "source": "images/apps/i2c_scan.svg",
+            "symbol": "image_app_i2c_scan",
+            "format": "GFX_RGB565_SWAPPED",
+            "width": 100,
+            "height": 100
+        },
+        {
             "source": "images/apps/noise.svg",
             "symbol": "image_app_noise",
             "format": "GFX_RGB565_SWAPPED",
