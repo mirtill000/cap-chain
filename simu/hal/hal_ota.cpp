@@ -103,5 +103,6 @@ bool Hal::restorePreviousVersion()
 void Hal::restart()
 {
     mclog::tagInfo("HAL", "restart requested");
-    std::exit(0);
+    // Other threads are still running: skip the destructors, as a real restart does.
+    std::_Exit(0);
 }

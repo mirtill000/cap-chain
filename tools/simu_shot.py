@@ -8,6 +8,7 @@ Steps: shot:NAME  log:NAME  wait:SECONDS  home  ok  prev  next  hold:BUTTON:SECO
        key:NAME:SECONDS  keydown:NAME  keyup:NAME (movements of simu/README.md)
        wifi:SIGNAL (off, low, medium, high, failed)
 SIMU_SHOT_STORAGE names a folder with files to start from, such as nvs_KEY.txt. It is not changed.
+SIMU_BINARY is another build of the simulator to run.
 Buttons are pressed through the simulator's ZeroMQ debugger endpoint.
 The simulator does not exercise radio, IR, heap or power consumption.
 """
@@ -44,7 +45,7 @@ class Simulator:
         )
         self.log = open(Path(storage) / "simulator.log", "wb")
         self.process = subprocess.Popen(
-            ["stdbuf", "-oL", ROOT / "simu/build/chain_captain_simulator"],
+            ["stdbuf", "-oL", os.environ.get("SIMU_BINARY", ROOT / "simu/build/chain_captain_simulator")],
             cwd=storage, env=env, stdout=self.log, stderr=subprocess.STDOUT,
         )
         self.context = zmq.Context()
