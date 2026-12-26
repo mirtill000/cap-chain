@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 #pragma once
+#include "app_ble_finder/app_ble_finder.h"
 #include "app_ble_scan/app_ble_scan.h"
 #include "app_bricks/app_bricks.h"
 #include "app_chain_iot/app_chain_iot.h"
