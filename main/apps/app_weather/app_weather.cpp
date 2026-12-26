@@ -107,7 +107,9 @@ void AppWeather::onRunning()
             if (event == input::KeyEvent::Home) {
                 audio::play_ui_sfx(audio::UiSfx::Back);
                 if (_place) {
+                    // The request was given up to change the city.
                     show(Page::Forecast);
+                    request(Request::Forecast);
                 } else {
                     close();
                 }
