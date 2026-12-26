@@ -77,7 +77,7 @@ bool isValidSignal(const IrRawSignal& signal)
 {
     if (signal.carrierFrequency < MinimumCarrierHz || signal.carrierFrequency > MaximumCarrierHz ||
         signal.dutyPermille == 0 || signal.dutyPermille >= 1000 || signal.pulses.empty() ||
-        signal.pulses.size() > IrMaximumPulseCount) {
+        signal.pulses.size() > IrMaximumSentPulseCount) {
         return false;
     }
 
@@ -246,7 +246,7 @@ StoredFileResult readSignalFile(const std::string& path, IrRawSignal& signal)
     }
     const long fileSize = std::ftell(file);
     if (fileSize < static_cast<long>(StorageHeaderSize) ||
-        fileSize > static_cast<long>(StorageHeaderSize + IrMaximumPulseCount * StoredPulseSize) ||
+        fileSize > static_cast<long>(StorageHeaderSize + IrMaximumSentPulseCount * StoredPulseSize) ||
         std::fseek(file, 0, SEEK_SET) != 0) {
         std::fclose(file);
         return StoredFileResult::Invalid;
@@ -263,7 +263,7 @@ StoredFileResult readSignalFile(const std::string& path, IrRawSignal& signal)
     const std::uint16_t pulseCount  = readU16(data, 14);
     const std::uint32_t payloadSize = readU32(data, 16);
     const std::size_t expectedSize  = StorageHeaderSize + static_cast<std::size_t>(pulseCount) * StoredPulseSize;
-    if (pulseCount == 0 || pulseCount > IrMaximumPulseCount || payloadSize != pulseCount * StoredPulseSize ||
+    if (pulseCount == 0 || pulseCount > IrMaximumSentPulseCount || payloadSize != pulseCount * StoredPulseSize ||
         data.size() != expectedSize || readU32(data, ChecksumOffset) != calculateChecksum(data)) {
         return StoredFileResult::Invalid;
     }

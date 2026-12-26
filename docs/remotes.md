@@ -20,12 +20,14 @@ Limiti: 12 telecomandi da 32 pulsanti, 128 segnali in tutto, 12 macro da 16 pass
 da cui scaricare ogni telecomando o aggiungerne uno. L'indirizzo contiene un codice casuale e la pagina esiste solo
 finché la schermata è aperta; la connessione è in chiaro nella rete locale.
 
-- Importa `raw` e, fra i `parsed`, NEC, NECext, NEC42, Samsung32, SIRC, SIRC15, SIRC20, RC5, RC5X, RC6. Gli altri
+- Importa `raw` e, fra i `parsed`, NEC, NECext, NEC42, Samsung32, SIRC, SIRC15, SIRC20, RC5, RC5X, RC6,
+  Kaseikyo, Pioneer, RCA. Gli altri
   protocolli e le portanti fuori da 20-60 kHz sono contati come "Not supported".
-- I primi 32 pulsanti di un file, finché ci sono posti liberi. Un segnale `raw` più lungo di 512 impulsi si ferma
+- I primi 32 pulsanti di un file, finché ci sono posti liberi. Un segnale `raw` più lungo di 1024 impulsi si ferma
   all'ultima pausa di almeno 5 ms; se non ce n'è, è scartato.
 - Esporta come `parsed` i singoli blocchi NEC, NECext e Samsung32, il resto come `raw` con tutte le durate.
-- I tempi dei protocolli sono confrontati con il codificatore di `ir-ctl` (v4l-utils), tranne Samsung32, che lì manca.
+- I tempi dei protocolli sono confrontati con il codificatore di `ir-ctl` (v4l-utils) e con quello del firmware Unleashed
+  (`docs/universal.md`).
 
 ## Limiti noti
 

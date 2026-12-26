@@ -171,7 +171,9 @@ struct EzDataStatus {
     std::string lastError;
 };
 
+// Of a captured signal, then of one to send or to save.
 constexpr std::size_t IrMaximumPulseCount         = 512;
+constexpr std::size_t IrMaximumSentPulseCount     = 1024;
 constexpr std::size_t IrStoredSlotCount           = 144;
 constexpr std::uint32_t IrDefaultCarrierFrequency = 38000;
 constexpr std::uint16_t IrDefaultDutyPermille     = 333;

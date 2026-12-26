@@ -25,7 +25,6 @@ constexpr std::uint32_t MinimumCarrier = 20000;
 constexpr std::uint32_t MaximumCarrier = 60000;
 
 struct Entry {
-    std::string_view name;
     std::string_view type;
     std::string_view protocol;
     std::string_view address;
@@ -52,6 +51,21 @@ std::string_view nextWord(std::string_view& text)
     const std::string_view word = text.substr(0, text.find(' '));
     text.remove_prefix(word.size());
     return word;
+}
+
+// Takes one line from the text. False when it has no field.
+bool nextField(std::string_view& text, std::string_view& key, std::string_view& value)
+{
+    const std::size_t end       = std::min(text.find('\n'), text.size());
+    const std::string_view line = trimmed(text.substr(0, end));
+    text.remove_prefix(std::min(end + 1, text.size()));
+    const std::size_t colon = line.find(':');
+    if (line.empty() || line.front() == '#' || colon == std::string_view::npos) {
+        return false;
+    }
+    key   = trimmed(line.substr(0, colon));
+    value = trimmed(line.substr(colon + 1));
+    return true;
 }
 
 template <typename Number>
@@ -124,7 +138,7 @@ bool readRaw(const Entry& entry, IrRawSignal& signal)
             pulses.push_back({high, part});
             duration -= part;
         }
-        if (pulses.size() > IrMaximumPulseCount) {
+        if (pulses.size() > IrMaximumSentPulseCount) {
             truncated = true;
             break;
         }
@@ -163,62 +177,62 @@ std::string bytesText(std::uint32_t value)
 
 namespace remotes {
 
-IrFileResult readIrFile(std::string_view text,
-                        const std::function<bool(std::string_view name, IrRawSignal signal)>& onSignal)
+bool indexIrFile(std::string_view text,
+                 const std::function<bool(std::string_view name, std::string_view lines)>& onSignal)
 {
-    IrFileResult result;
-    Entry entry;
-    bool typed         = false;
-    bool versioned     = false;
-    const auto deliver = [&result, &onSignal](const Entry& finished) {
-        if (finished.name.empty()) {
-            return true;
-        }
-        IrRawSignal signal;
-        if (!readEntry(finished, signal)) {
-            ++result.skipped;
-            return true;
-        }
-        return onSignal(finished.name, std::move(signal));
-    };
+    bool typed     = false;
+    bool versioned = false;
+    std::string_view name;
+    const char* start = nullptr;
 
     // Some editors write a mark at the start of the file.
     if (text.substr(0, 3) == "\xEF\xBB\xBF") {
         text.remove_prefix(3);
     }
     while (!text.empty()) {
-        const std::size_t end = std::min(text.find('\n'), text.size());
-        std::string_view line = trimmed(text.substr(0, end));
-        text.remove_prefix(std::min(end + 1, text.size()));
-        const std::size_t colon = line.find(':');
-        if (line.empty() || line.front() == '#' || colon == std::string_view::npos) {
+        const char* const position = text.data();
+        std::string_view key;
+        std::string_view value;
+        if (!nextField(text, key, value)) {
             continue;
         }
-        const std::string_view key   = trimmed(line.substr(0, colon));
-        const std::string_view value = trimmed(line.substr(colon + 1));
         if (!typed) {
             if (key != "Filetype" || (value != "IR signals file" && value != "IR library file")) {
-                return result;
+                return false;
             }
             typed = true;
         } else if (!versioned) {
             if (key != "Version" || value != "1") {
-                return result;
+                return false;
             }
-            versioned    = true;
-            result.valid = true;
+            versioned = true;
         } else if (key == "name") {
-            if (!deliver(entry)) {
-                return result;
+            if (start != nullptr && !onSignal(name, {start, static_cast<std::size_t>(position - start)})) {
+                return true;
             }
-            entry      = {};
-            entry.name = value.empty() ? std::string_view("Button") : value;
-        } else {
-            constexpr std::pair<std::string_view, std::string_view Entry::*> Fields[] = {
-                {"type", &Entry::type},       {"protocol", &Entry::protocol},   {"address", &Entry::address},
-                {"command", &Entry::command}, {"frequency", &Entry::frequency}, {"duty_cycle", &Entry::duty},
-                {"data", &Entry::data},
-            };
+            name  = value.empty() ? std::string_view("Button") : value;
+            start = text.data();
+        }
+    }
+    if (start != nullptr) {
+        onSignal(name, {start, static_cast<std::size_t>(text.data() - start)});
+    }
+    return versioned;
+}
+
+bool readIrSignal(std::string_view lines, IrRawSignal& signal)
+{
+    constexpr std::pair<std::string_view, std::string_view Entry::*> Fields[] = {
+        {"type", &Entry::type},       {"protocol", &Entry::protocol},   {"address", &Entry::address},
+        {"command", &Entry::command}, {"frequency", &Entry::frequency}, {"duty_cycle", &Entry::duty},
+        {"data", &Entry::data},
+    };
+    signal = {};
+    Entry entry;
+    while (!lines.empty()) {
+        std::string_view key;
+        std::string_view value;
+        if (nextField(lines, key, value)) {
             for (const auto& [name, field] : Fields) {
                 if (key == name) {
                     entry.*field = value;
@@ -226,7 +240,21 @@ IrFileResult readIrFile(std::string_view text,
             }
         }
     }
-    deliver(entry);
+    return readEntry(entry, signal);
+}
+
+IrFileResult readIrFile(std::string_view text,
+                        const std::function<bool(std::string_view name, IrRawSignal signal)>& onSignal)
+{
+    IrFileResult result;
+    result.valid = indexIrFile(text, [&result, &onSignal](std::string_view name, std::string_view lines) {
+        IrRawSignal signal;
+        if (!readIrSignal(lines, signal)) {
+            ++result.skipped;
+            return true;
+        }
+        return onSignal(name, std::move(signal));
+    });
     return result;
 }
 

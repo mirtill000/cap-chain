@@ -22,7 +22,7 @@ std::unordered_map<std::size_t, IrRawSignal> stored_signals;
 bool isValidSignal(const IrRawSignal& signal)
 {
     if (signal.carrierFrequency == 0 || signal.dutyPermille == 0 || signal.dutyPermille > 1000 ||
-        signal.pulses.empty() || signal.pulses.size() > IrMaximumPulseCount) {
+        signal.pulses.empty() || signal.pulses.size() > IrMaximumSentPulseCount) {
         return false;
     }
 

@@ -30,3 +30,7 @@ capitano_test(flight_test
     "${ROOT}/main/apps/common/flight/camera.cpp"
 )
 capitano_test(particles_test)
+capitano_test(ir_protocol_test
+    "${ROOT}/main/apps/app_remotes/ir_protocol.cpp"
+)
+target_include_directories(ir_protocol_test BEFORE PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/stub")

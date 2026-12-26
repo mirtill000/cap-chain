@@ -12,10 +12,13 @@ namespace {
 
 using remotes::IrMessage;
 
-constexpr std::uint32_t NecCarrier  = 38000;
-constexpr std::uint32_t RcCarrier   = 36000;
-constexpr std::uint32_t SonyCarrier = 40000;
-constexpr std::size_t FramePulses   = 67;
+constexpr std::uint32_t NecCarrier     = 38000;
+constexpr std::uint32_t RcCarrier      = 36000;
+constexpr std::uint32_t SonyCarrier    = 40000;
+constexpr std::uint32_t PioneerCarrier = 40000;
+constexpr std::uint32_t PioneerPauseUs = 26000;
+constexpr std::uint32_t KaseikyoUnit   = 432;
+constexpr std::size_t FramePulses      = 67;
 
 // Builds a signal from marks and spaces of any length.
 class Builder {
@@ -128,9 +131,9 @@ bool encodeMessage(const IrMessage& message, IrRawSignal& signal)
         Builder builder(signal, NecCarrier);
         builder.add(true, 4500);
         builder.add(false, 4500);
-        addDistanceBits(builder, address | address << 8U, 16, 560, 560, 1690);
-        addDistanceBits(builder, withInverse(command, 8), 16, 560, 560, 1690);
-        builder.add(true, 560);
+        addDistanceBits(builder, address | address << 8U, 16, 550, 550, 1650);
+        addDistanceBits(builder, withInverse(command, 8), 16, 550, 550, 1650);
+        builder.add(true, 550);
         return true;
     }
     if ((protocol == "SIRC" && fits(5, 7)) || (protocol == "SIRC15" && fits(8, 7)) ||
@@ -139,11 +142,53 @@ bool encodeMessage(const IrMessage& message, IrRawSignal& signal)
         return true;
     }
     if ((protocol == "RC5" && fits(5, 6)) || (protocol == "RC5X" && fits(5, 7))) {
-        // The second bit is the inverse of the seventh bit of the command, the third changes at each press.
-        const std::uint32_t start = (command & 0x40U) != 0 ? 0b100U : 0b110U;
+        // The second bit replaces the seventh bit of the command, inverted. The third changes at each press.
+        const std::uint32_t start = protocol == "RC5X" ? 0b100U : 0b110U;
         Builder builder(signal, RcCarrier);
         addPhaseBits(builder, start << 11U | address << 6U | (command & 0x3FU), 14, 889, false);
         builder.finish();
+        return true;
+    }
+    if (protocol == "Kaseikyo" && fits(26, 10)) {
+        // Vendor, its parity, two genres, command, identifier, then the parity of the last three bytes.
+        const std::uint32_t vendor = address >> 8U & 0xFFFFU;
+        std::uint32_t parity       = (vendor ^ vendor >> 8U) & 0xFFU;
+        parity                     = (parity ^ parity >> 4U) & 0xFU;
+        const std::uint32_t first  = parity | (address & 0xF0U);
+        const std::uint32_t second = (address & 0xFU) | (command & 0xFU) << 4U;
+        const std::uint32_t third  = command >> 4U | address >> 24U << 6U;
+        Builder builder(signal, NecCarrier);
+        builder.add(true, KaseikyoUnit * 8);
+        builder.add(false, KaseikyoUnit * 4);
+        addDistanceBits(builder, vendor | first << 16U | second << 24U, 32, KaseikyoUnit, KaseikyoUnit,
+                        KaseikyoUnit * 3);
+        addDistanceBits(builder, third | (first ^ second ^ third) << 8U, 16, KaseikyoUnit, KaseikyoUnit,
+                        KaseikyoUnit * 3);
+        builder.add(true, KaseikyoUnit);
+        return true;
+    }
+    if (protocol == "Pioneer" && fits(8, 8)) {
+        Builder builder(signal, PioneerCarrier);
+        // Sent twice, or devices ignore it.
+        for (int frame = 0; frame < 2; ++frame) {
+            builder.add(false, PioneerPauseUs);
+            builder.add(true, 8500);
+            builder.add(false, 4225);
+            addDistanceBits(builder, withInverse(address, 8) | withInverse(command, 8) << 16U, 32, 500, 500, 1500);
+            // One more bit, always zero.
+            builder.add(true, 500);
+            builder.add(false, 500);
+        }
+        builder.finish();
+        return true;
+    }
+    if (protocol == "RCA" && fits(4, 8)) {
+        const std::uint32_t value = address | command << 4U;
+        Builder builder(signal, NecCarrier);
+        builder.add(true, 4000);
+        builder.add(false, 4000);
+        addDistanceBits(builder, withInverse(value, 12), 24, 500, 1000, 2000);
+        builder.add(true, 500);
         return true;
     }
     if (protocol == "RC6" && fits(8, 8)) {

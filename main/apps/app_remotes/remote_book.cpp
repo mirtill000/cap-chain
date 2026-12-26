@@ -31,6 +31,7 @@ constexpr std::string_view Footer      = "END\t";
 constexpr std::size_t MaximumFileSize  = 32 * 1024;
 constexpr std::uint32_t SonyLeaderMin  = 2100;
 constexpr std::uint32_t SonyLeaderMax  = 2700;
+constexpr std::uint32_t SonySpaceMax   = 750;
 constexpr std::uint32_t SonyPeriodUs   = 45000;
 constexpr std::uint32_t SonyMinimumGap = 10000;
 constexpr std::uint32_t MaximumPulseUs = 32767;
@@ -244,9 +245,9 @@ bool saveBook(const Book& book)
 IrRawSignal withRequiredRepeats(IrRawSignal signal)
 {
     const std::size_t count = signal.pulses.size();
-    // SIRC frames: a 2.4 ms mark, then 12, 15 or 20 bits.
+    // SIRC frames: a 2.4 ms mark, a short space, then 12, 15 or 20 bits. RC6 starts with a longer space.
     if ((count != 25 && count != 31 && count != 41) || signal.pulses.front().durationUs < SonyLeaderMin ||
-        signal.pulses.front().durationUs > SonyLeaderMax) {
+        signal.pulses.front().durationUs > SonyLeaderMax || signal.pulses[1].durationUs > SonySpaceMax) {
         return signal;
     }
     std::uint32_t duration = 0;
