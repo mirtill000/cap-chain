@@ -723,6 +723,12 @@ public:
     void stopRecorderPlayback();
     RecorderWaveform getRecorderWaveform() const;
 
+    // Listens to the microphone without keeping the sound. The speaker is off meanwhile.
+    bool startSoundMeter();
+    void stopSoundMeter();
+    // From -96 to 0 dB of the largest signal, not a pressure. False until the first measure, and after an error.
+    bool soundLevel(float& decibels) const;
+
     // Long recordings, compressed in memory while they are captured.
     bool startMemoCapture();
     MemoCapture memoCapture() const;
