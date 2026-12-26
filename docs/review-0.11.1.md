@@ -33,14 +33,7 @@ provare sul dispositivo. Per ripetere: `tools/simu_monkey.py`.
 - NVS: circa 20 KB utili, divisi fra tutte le app. Se è piena le app dicono "Not saved"; Weather perde solo l'ultima
   previsione salvata.
 
-## Proposte, da approvare
+## Proposte
 
-1. Prima release firmata su GitHub: finché non esiste, Update non trova nulla. Serve la chiave generata dall'utente.
-2. Schermo attenuato e poi spento anche dentro le app: ora il salvaschermo c'è solo nel launcher e in Settings.
-3. Un riquadro della dashboard a scelta, per esempio una macro di Remotes con un solo tasto.
-4. Meteo aggiornato dalla dashboard, su richiesta o quando il Wi-Fi è già acceso.
-5. Copia e ripristino di telecomandi, reti e record da una pagina web locale (le password restano sul dispositivo).
-6. Sveglia e timer.
-7. 2048 che riprende la partita lasciata a metà.
-8. LAN Devices che segnala gli apparecchi mai visti prima su una rete.
-9. Versione di Capitano in About, ora solo in Update.
+L'utente ha scelto tutte le proposte tranne una: sono nella 0.12.0, `docs/phase-9.md`. Resta fuori, solo su richiesta, la
+copia e il ripristino di telecomandi, reti e record da una pagina web locale.

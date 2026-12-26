@@ -6,24 +6,28 @@ quando si preme Check, usando la rete Wi-Fi già salvata.
 Stato: installato sul dispositivo e provato in emulazione QEMU ESP32-S3 (vedi sotto). Un aggiornamento scaricato da una
 release vera e "Go back" non sono ancora confermati sul dispositivo.
 
-## Chiave, una sola volta
+## Pubblicare una versione
 
-Sul proprio computer, con il Python di PlatformIO (contiene già `cryptography`):
+Sul proprio computer, nella copia del repository con il branch `capitano` aggiornato:
 
 ```bash
-~/.platformio/penv/bin/python tools/ota.py keygen          # Windows: %USERPROFILE%\.platformio\penv\Scripts\python
-git add main/hal/ota_public_key.h && git commit -m "Add the update public key"
+~/.platformio/penv/bin/python tools/release.py     # Windows: %USERPROFILE%\.platformio\penv\Scripts\python tools\release.py
 ```
+
+Il comando controlla che la copia sia uguale a quella su GitHub e che la versione non sia già pubblicata, compila, firma,
+pubblica la release e verifica che si scarichi. Chiede conferma prima di creare la chiave, di pubblicare la chiave
+pubblica e di pubblicare la release. Se `gh` non è installato apre la pagina di GitHub, dove trascinare il file. Per una
+versione nuova si aumenta prima `PROJECT_VER` in `CMakeLists.txt` (sempre `MAJOR.MINOR.PATCH`).
+
+**La prima volta** crea la chiave. Il firmware già sul dispositivo non la conosce: installare quella versione una volta
+via USB con `pio run -t upload`. Update la troverà "up to date"; dalla versione successiva si aggiorna da solo.
 
 - La chiave privata resta in `~/.capitano/ota_private.pem`. Non va mai nel repository, in chat o nei log; conservarne una
   copia: senza, gli aggiornamenti possono arrivare solo via USB.
-- La chiave pubblica entra nel firmware: ricompilare e installare via USB. Senza chiave l'app mostra "Updates are off".
+- Senza chiave pubblica nel firmware l'app mostra "Updates are off".
 
-## Pubblicare una versione
-
-1. Aumentare `PROJECT_VER` in `CMakeLists.txt` (sempre `MAJOR.MINOR.PATCH`) e compilare con `pio run`.
-2. `~/.platformio/penv/bin/python tools/ota.py pack .pio/build/capitano/firmware.bin`
-3. Creare una release GitHub (non pre-release) con `capitano.ota` allegato.
+Gli stessi passi a mano: `tools/ota.py keygen`, commit e push di `main/hal/ota_public_key.h`, `pio run`,
+`tools/ota.py pack .pio/build/capitano/firmware.bin`, poi una release non pre-release con `capitano.ota` allegato.
 
 ## Sicurezza
 

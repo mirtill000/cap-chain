@@ -35,6 +35,7 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 | D | Dashboard come prima schermata, Chain IoT nascosta (richieste dell'utente) | compilato e visto nel simulatore | `docs/phase-8.md`, `docs/ui/dashboard/` |
 | M | Dodici giochi col sensore di movimento | moduli condivisi e Motion Test compilati e visti nel simulatore | regole, stato di ogni gioco e soste in `docs/motion-games.md`, `docs/ui/motion/` |
 | W | Add network e Saved networks in Settings | compilato e visto nel simulatore | `docs/wifi-networks.md`, `docs/ui/networks/`; collegamento vero da provare |
+| 9 | Evolutive 0.12.0: schermo che si spegne nelle app, dashboard a scelta, meteo dalla dashboard, Alarm & Timer, ripresa di 2048, nuovi in LAN Devices, `tools/release.py` | compilato e visto nel simulatore | `docs/phase-9.md`, `docs/ui/phase9/`; la release la pubblica l'utente |
 | U | Universal (telecomando universale) in Daily | compilato e visto nel simulatore | `docs/universal.md`, `docs/ui/universal/`; il database GPL si scarica, mai nel repository |
 
 ### Ripresa
@@ -42,7 +43,7 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa blocca, prossimo passo.
 
 - **Prossimo passo:** richiesta in corso: dodici giochi col sensore di movimento, `docs/motion-games.md`. L'utente installa
-  la 0.11.1 e fa la "Prova 1" di quel file; poi correggere segni e sensibilità e scrivere Safe Cracker col nuovo flusso.
+  la 0.12.0 e fa la "Prova 1" di quel file; poi correggere segni e sensibilità e scrivere Safe Cracker col nuovo flusso.
 - Codice riletto e provato con tasti a caso: esito e limiti accettati in `docs/review-0.11.1.md`; `tools/simu_monkey.py`
   ripete la prova.
 - Mancano ancora le prove delle Fasi 4-8: dal log le righe `HAL-OTA: running`, `HAL-WIFI-SCAN`, `HAL-BLE`, `HAL-MEMO` e
@@ -56,11 +57,14 @@ Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa bloc
   `common/web`, `common/ble`, `Hal::httpGet`/`httpUpload`, `Hal::startWebForm`/`startWebSite`,
   `Hal::loadAppText`/`saveAppText` (NVS).
 - Simulatore: `CHAIN_CAPTAIN_SIMU_WIFI_SCAN`, `_BLE_SCAN`, `_HTTP`, `_FORM`, `_NO_WIFI`, `_WEATHER_CODE`, `_GUARD`,
-  `_BLE_REMOTE`, `_UPLOAD`, `_MEMO`, `_JOIN`, `_IRDB`, `_IR`, `_NOISE`, `_I2C`; il passo `wifi:high` di
+  `_BLE_REMOTE`, `_UPLOAD`, `_MEMO`, `_JOIN`, `_IRDB`, `_IR`, `_NOISE`, `_I2C`, `_LAN_NEW`, `_SCREEN_OFF` (secondi), `_CLOCK` (ora di avvio, secondi dal 1970); il passo `wifi:high` di
   `tools/simu_shot.py`, dopo l'apertura dell'app, simula la connessione. `SIMU_SHOT_STORAGE` dà una memoria di partenza.
   L'avvio è sulla dashboard: `ok` apre il menu, dove Settings è la quinta voce e `prev` va a Games, Tools, Lab, Daily.
+- Il ciclo principale è `common/main_loop`: sveglie (`alarms::service()`), poi app, poi schermo. Un'app che non va interrotta
+  chiama a ogni ciclo `screen_off::stayOn()` (schermo acceso) e `alarms::service().hold()` (microfono o installazione).
+- Riquadro della dashboard: `app_launcher/shortcut.h`; le macro si inviano con `remotes::MacroPlayer`.
 - La chiave pubblica OTA non è su `origin/capitano`: va committata dal computer dell'utente, o ogni build senza di essa
-  ha Update disattivato.
+  ha Update disattivato. `tools/release.py`, eseguito dall'utente, la crea, la committa e pubblica la release.
 - Remotes riusa il menu di Settings e i file IR di IR Copy, che resta invariata. `common::Worker` esegue file e rete fuori
   dal ciclo principale: usarlo anche nelle prossime app. Il simulatore si compila in C++17.
 - La migrazione da 0x590000 è in `main/hal/storage_migration.cpp`; FAT è senza nomi lunghi: solo nomi 8.3.
