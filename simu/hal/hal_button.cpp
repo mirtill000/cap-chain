@@ -42,8 +42,14 @@ bool Button::pressedFor(std::uint32_t ms) const
 void Hal::updateButtonStates()
 {
     const std::uint32_t now = millis();
-    btnPwr.update(now, _debug_btn_pwr_pressed || !lgfx::gpio_in(3));
-    btnA.update(now, _debug_btn_a_pressed || !lgfx::gpio_in(0));
-    btnB.update(now, _debug_btn_b_pressed || !lgfx::gpio_in(1));
-    btnC.update(now, _debug_btn_c_pressed || !lgfx::gpio_in(2));
+    const bool pwr          = _debug_btn_pwr_pressed || !lgfx::gpio_in(3);
+    const bool a            = _debug_btn_a_pressed || !lgfx::gpio_in(0);
+    const bool b            = _debug_btn_b_pressed || !lgfx::gpio_in(1);
+    const bool c            = _debug_btn_c_pressed || !lgfx::gpio_in(2);
+    _any_button_down        = pwr || a || b || c;
+
+    btnPwr.update(now, pwr && !_buttons_held_back);
+    btnA.update(now, a && !_buttons_held_back);
+    btnB.update(now, b && !_buttons_held_back);
+    btnC.update(now, c && !_buttons_held_back);
 }

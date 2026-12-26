@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <apps/common/flight/flight_view.h>
+#include <apps/common/screen_off/screen_off.h>
 #include <array>
 #include <assets/assets.h>
 #include <cmath>
@@ -128,6 +129,7 @@ void AppMotionTest::onOpen()
 
 void AppMotionTest::onRunning()
 {
+    screen_off::stayOn();
     const auto event = _key_manager.update();
     if (event == input::KeyEvent::Home) {
         audio::play_ui_sfx(audio::UiSfx::Back);

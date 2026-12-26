@@ -6,6 +6,7 @@
 #include "app_imu_bubble_level.h"
 
 #include <apps/common/audio/audio.h>
+#include <apps/common/screen_off/screen_off.h>
 #include <assets/assets.h>
 #include <hal/hal.h>
 #include <mooncake_log.h>
@@ -54,6 +55,7 @@ void AppImuBubbleLevel::onOpen()
 
 void AppImuBubbleLevel::onRunning()
 {
+    screen_off::stayOn();
     const input::KeyEvent event = _key_manager.update();
     if (event == input::KeyEvent::Home) {
         audio::play_ui_sfx(audio::UiSfx::Back);

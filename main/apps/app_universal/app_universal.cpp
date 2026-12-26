@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <apps/app_remotes/ir_file.h>
 #include <apps/common/audio/audio.h>
+#include <apps/common/screen_off/screen_off.h>
 #include <apps/common/toast/toast.h>
 #include <assets/assets.h>
 #include <hal/hal.h>
@@ -93,6 +94,8 @@ void AppUniversal::onRunning()
             updateButtons(event);
             break;
         case Page::Sending:
+            // OK is pressed as soon as the device answers.
+            screen_off::stayOn();
             updateSending(now, event);
             break;
         case Page::Found:

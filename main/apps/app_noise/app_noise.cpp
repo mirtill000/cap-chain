@@ -8,6 +8,7 @@
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
+#include <apps/common/screen_off/screen_off.h>
 #include <assets/assets.h>
 #include <cmath>
 #include <mooncake_log.h>
@@ -85,6 +86,7 @@ void AppNoise::onOpen()
 
 void AppNoise::onRunning()
 {
+    screen_off::stayOn();
     const std::uint32_t now = GetHAL().millis();
     const auto event        = _key_manager.update();
     if (event == input::KeyEvent::Home) {

@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <apps/common/audio/audio.h>
+#include <apps/common/screen_off/screen_off.h>
 #include <apps/common/toast/toast.h>
 #include <assets/assets.h>
 #include <hal/hal.h>
@@ -171,6 +172,7 @@ void AppWifiGuard::warn()
     const bool alarm = _disconnections.alarm(GetHAL().millis()) ||
                        std::any_of(_watched.begin(), _watched.end(), [](const Watched& item) { return item.alarm(); });
     if (alarm && !_warned) {
+        screen_off::stayOn();
         audio::play_tone(880, 0.25F);
     }
     _warned = alarm;

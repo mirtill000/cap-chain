@@ -9,6 +9,7 @@
 #include <cmath>
 #endif
 #include <apps/common/audio/audio.h>
+#include <apps/common/screen_off/screen_off.h>
 #include <apps/common/toast/toast.h>
 #include <hal/hal.h>
 #include <mooncake_log.h>
@@ -181,6 +182,8 @@ void AppLauncher::_update_folder()
 
 void AppLauncher::onLauncherRunning()
 {
+    // It has its own screensaver.
+    screen_off::stayOn();
 #ifdef ESP_PLATFORM
     if (_boot_fading) {
         constexpr std::uint32_t BootFadeDurationMs = 500;

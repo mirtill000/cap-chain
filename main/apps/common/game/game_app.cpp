@@ -8,6 +8,7 @@
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
+#include <apps/common/screen_off/screen_off.h>
 #include <assets/assets.h>
 #include <cmath>
 #include <cstdlib>
@@ -146,6 +147,7 @@ void GameApp::onRunning()
         }
     }
     if (moving) {
+        screen_off::stayOn();
         countFrame(now);
     } else {
         _last_frame = 0;

@@ -6,6 +6,7 @@
 #include "app_recorder.h"
 
 #include <apps/common/audio/audio.h>
+#include <apps/common/screen_off/screen_off.h>
 #include <apps/common/toast/toast.h>
 #include <array>
 #include <assets/assets.h>
@@ -103,6 +104,7 @@ void AppRecorder::onRunning()
     }
 
     if (_recording_slot != NoSlot) {
+        screen_off::stayOn();
         const auto result = hal.pollRecorderCapture();
         if (result == RecorderCaptureResult::Failed) {
             failRecording();

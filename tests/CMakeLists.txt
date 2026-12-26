@@ -38,6 +38,7 @@ capitano_test(pet_test
     "${ROOT}/main/apps/app_pet/pet.cpp"
 )
 capitano_test(sound_meter_test)
+capitano_test(idle_timer_test)
 capitano_test(tiles_board_test
     "${ROOT}/main/apps/app_tiles/tiles_board.cpp"
 )

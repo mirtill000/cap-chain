@@ -23,6 +23,7 @@ constexpr char SchemaKey[]       = "schema";
 constexpr char BrightnessKey[]   = "brightness";
 constexpr char RotationKey[]     = "rotation";
 constexpr char ScreensaverKey[]  = "screensaver";
+constexpr char ScreenOffKey[]    = "screen_off";
 constexpr char VolumeKey[]       = "volume";
 constexpr char ButtonSfxKey[]    = "button_sfx";
 constexpr char TimezoneKey[]     = "timezone";
@@ -33,6 +34,7 @@ constexpr std::int32_t SchemaVer = 5;
 
 constexpr int MinimumBrightness          = 10;
 constexpr int MaximumBrightness          = 100;
+constexpr int MaximumScreenOff           = 3600;
 constexpr int MinimumVolume              = 0;
 constexpr int MaximumVolume              = 100;
 constexpr std::size_t MaximumTimezone    = 63;
@@ -45,7 +47,8 @@ DeviceSettings sanitizeSettings(DeviceSettings settings)
     if (settings.screensaver.empty() || settings.screensaver.size() > MaximumScreensaver) {
         settings.screensaver = DeviceSettings{}.screensaver;
     }
-    settings.speakerVolume = std::clamp(settings.speakerVolume, MinimumVolume, MaximumVolume);
+    settings.screenOffSeconds = std::clamp(settings.screenOffSeconds, 0, MaximumScreenOff);
+    settings.speakerVolume    = std::clamp(settings.speakerVolume, MinimumVolume, MaximumVolume);
     if (settings.timezone.empty() || settings.timezone.size() > MaximumTimezone) {
         settings.timezone = DeviceSettings{}.timezone;
     }
@@ -55,10 +58,10 @@ DeviceSettings sanitizeSettings(DeviceSettings settings)
 bool settingsEqual(const DeviceSettings& left, const DeviceSettings& right)
 {
     return left.backlightBrightness == right.backlightBrightness && left.displayRotation == right.displayRotation &&
-           left.screensaver == right.screensaver && left.speakerVolume == right.speakerVolume &&
-           left.buttonSfxEnabled == right.buttonSfxEnabled && left.timezone == right.timezone &&
-           left.use24HourClock == right.use24HourClock && left.autoTimeSync == right.autoTimeSync &&
-           left.ezDataUploadEnabled == right.ezDataUploadEnabled;
+           left.screensaver == right.screensaver && left.screenOffSeconds == right.screenOffSeconds &&
+           left.speakerVolume == right.speakerVolume && left.buttonSfxEnabled == right.buttonSfxEnabled &&
+           left.timezone == right.timezone && left.use24HourClock == right.use24HourClock &&
+           left.autoTimeSync == right.autoTimeSync && left.ezDataUploadEnabled == right.ezDataUploadEnabled;
 }
 
 int readBoundedInt(nvs_handle_t handle, const char* key, int defaultValue, int minimum, int maximum)
@@ -191,6 +194,7 @@ bool Hal::loadDeviceSettings()
         readBoundedInt(handle, BrightnessKey, loaded.backlightBrightness, MinimumBrightness, MaximumBrightness);
     loaded.displayRotation     = readBoundedInt(handle, RotationKey, loaded.displayRotation, 0, 3);
     loaded.screensaver         = readString(handle, ScreensaverKey, loaded.screensaver, MaximumScreensaver);
+    loaded.screenOffSeconds    = readBoundedInt(handle, ScreenOffKey, loaded.screenOffSeconds, 0, MaximumScreenOff);
     loaded.speakerVolume       = readBoundedInt(handle, VolumeKey, loaded.speakerVolume, MinimumVolume, MaximumVolume);
     loaded.buttonSfxEnabled    = readBool(handle, ButtonSfxKey, loaded.buttonSfxEnabled);
     loaded.timezone            = readString(handle, TimezoneKey, loaded.timezone, MaximumTimezone);
@@ -241,6 +245,9 @@ bool Hal::saveDeviceSettings(const DeviceSettings& settings)
     }
     if (result == ESP_OK) {
         result = nvs_set_str(handle, ScreensaverKey, sanitized.screensaver.c_str());
+    }
+    if (result == ESP_OK) {
+        result = nvs_set_i32(handle, ScreenOffKey, sanitized.screenOffSeconds);
     }
     if (result == ESP_OK) {
         result = nvs_set_i32(handle, VolumeKey, sanitized.speakerVolume);

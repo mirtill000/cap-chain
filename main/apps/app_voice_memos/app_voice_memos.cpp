@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <apps/common/qr_view/qr_view.h>
+#include <apps/common/screen_off/screen_off.h>
 #include <apps/common/toast/toast.h>
 #include <assets/assets.h>
 #include <hal/hal.h>
@@ -94,6 +95,7 @@ void AppVoiceMemos::onRunning()
             updateList(now, event);
             break;
         case Page::Record:
+            screen_off::stayOn();
             updateRecording(event);
             break;
         case Page::Save:

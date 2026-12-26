@@ -77,8 +77,13 @@ void Hal::updateButtonStates()
         }
     }
 
-    btnPwr.update(now, pwr_pressed);
-    btnA.update(now, gpio_get_level(ButtonAPin) == 0);
-    btnB.update(now, gpio_get_level(ButtonBPin) == 0);
-    btnC.update(now, gpio_get_level(ButtonCPin) == 0);
+    const bool a     = gpio_get_level(ButtonAPin) == 0;
+    const bool b     = gpio_get_level(ButtonBPin) == 0;
+    const bool c     = gpio_get_level(ButtonCPin) == 0;
+    _any_button_down = pwr_pressed || a || b || c;
+
+    btnPwr.update(now, pwr_pressed && !_buttons_held_back);
+    btnA.update(now, a && !_buttons_held_back);
+    btnB.update(now, b && !_buttons_held_back);
+    btnC.update(now, c && !_buttons_held_back);
 }

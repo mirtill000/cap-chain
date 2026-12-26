@@ -16,6 +16,7 @@
 #include <array>
 #include <apps/common/audio/audio.h>
 #include <apps/common/common.h>
+#include <apps/common/screen_off/screen_off.h>
 #include <apps/common/screensaver/screensaver.h>
 #include <assets/assets.h>
 #include <hal/hal.h>
@@ -39,6 +40,19 @@ constexpr std::array<TimeZoneOption, 27> TimeZoneOptions = {{
     {"UTC+03", "UTC-3"},  {"UTC+04", "UTC-4"},  {"UTC+05", "UTC-5"},  {"UTC+06", "UTC-6"},  {"UTC+07", "UTC-7"},
     {"UTC+08", "UTC-8"},  {"UTC+09", "UTC-9"},  {"UTC+10", "UTC-10"}, {"UTC+11", "UTC-11"}, {"UTC+12", "UTC-12"},
     {"UTC+13", "UTC-13"}, {"UTC+14", "UTC-14"},
+}};
+
+struct ScreenOffTime {
+    std::string_view label;
+    int seconds = 0;
+};
+
+constexpr std::array<ScreenOffTime, 5> ScreenOffTimes = {{
+    {"Never", 0},
+    {"1 min", 60},
+    {"2 min", 120},
+    {"5 min", 300},
+    {"10 min", 600},
 }};
 
 std::vector<std::string_view> timeZoneLabels()
@@ -107,6 +121,7 @@ void AppSettings::onRunning()
     const std::uint32_t current_time = GetHAL().millis();
 
     if (_screensaver.active()) {
+        screen_off::stayOn();
         // Ignore the held button that opened the preview; wait for a full
         // release before any press counts as a wake.
         if (!_preview_released) {
@@ -251,6 +266,8 @@ void AppSettings::openRootMenu()
             _open_about_requested = true;
         }
     });
+    _capitano_version = "Capitano " + GetHAL().otaCurrentVersion();
+    system.addItem<ActionItem>(_capitano_version);
 
     // auto& development = sections.emplace_back("Development");
     // development.addItem<ActionItem>("Controls Lab", [this]() { _open_controls_test_requested = true; });
@@ -458,6 +475,27 @@ void AppSettings::openDevicePage(DevicePage page)
                                                 screensaver::registry()[static_cast<std::size_t>(index)].id;
                                             if (!GetHAL().saveDeviceSettings(next_settings)) {
                                                 mclog::tagError(getAppInfo().name, "failed to save screensaver");
+                                                return false;
+                                            }
+                                            return true;
+                                        });
+            int selected_time = 0;
+            for (std::size_t index = 0; index < ScreenOffTimes.size(); ++index) {
+                if (ScreenOffTimes[index].seconds <= current_settings.screenOffSeconds) {
+                    selected_time = static_cast<int>(index);
+                }
+            }
+            std::vector<std::string_view> time_labels;
+            for (const auto& time : ScreenOffTimes) {
+                time_labels.push_back(time.label);
+            }
+            display.addItem<RollerItem>("Screen Off in Apps", std::move(time_labels), selected_time, false,
+                                        RollerItem::ChangedCallback{}, [this](int index) {
+                                            DeviceSettings next_settings = GetHAL().deviceSettings();
+                                            next_settings.screenOffSeconds =
+                                                ScreenOffTimes[static_cast<std::size_t>(index)].seconds;
+                                            if (!GetHAL().saveDeviceSettings(next_settings)) {
+                                                mclog::tagError(getAppInfo().name, "failed to save the screen time");
                                                 return false;
                                             }
                                             return true;

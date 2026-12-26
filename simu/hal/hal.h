@@ -448,9 +448,11 @@ enum class DisplayRenderer : std::uint8_t {
 };
 
 struct DeviceSettings {
-    int backlightBrightness  = 60;
-    int displayRotation      = 0;
-    std::string screensaver  = "cat-spring";
+    int backlightBrightness = 60;
+    int displayRotation     = 0;
+    std::string screensaver = "cat-spring";
+    // Without buttons, inside the apps. 0 keeps the display on.
+    int screenOffSeconds     = 120;
     int speakerVolume        = 80;
     bool buttonSfxEnabled    = true;
     std::string timezone     = "UTC0";
@@ -563,6 +565,16 @@ public:
     Button btnB;
     Button btnC;
     void updateButtonStates();
+    // The buttons above look released while they are held back.
+    void holdBackButtons(bool heldBack)
+    {
+        _buttons_held_back = heldBack;
+    }
+    // As of the last update, held back or not.
+    bool anyButtonDown() const
+    {
+        return _any_button_down;
+    }
 
     /* ----------------------------------- IMU ---------------------------------- */
     bool updateImuData();
@@ -767,6 +779,8 @@ private:
     void setWifiSignalFromDebugger(WifiSignal signal);
 
     std::unique_ptr<debugger::DebuggerReceiver> _debugger_receiver;
+    bool _buttons_held_back = false;
+    bool _any_button_down   = false;
     DeviceSettings _device_settings;
     ImuData _imu_data;
     RgbColor _rgb_color;

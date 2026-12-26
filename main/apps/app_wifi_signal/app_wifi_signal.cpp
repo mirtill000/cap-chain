@@ -8,6 +8,7 @@
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
+#include <apps/common/screen_off/screen_off.h>
 #include <assets/assets.h>
 #include <cstddef>
 #include <hal/hal.h>
@@ -91,6 +92,10 @@ void AppWifiSignal::onRunning()
         return;
     }
     const State state = _connection.update();
+    if (state == State::Connected) {
+        // It is read while walking.
+        screen_off::stayOn();
+    }
     if (event == input::KeyEvent::OkPressed && (state == State::Failed || state == State::NotSetUp)) {
         audio::play_ui_sfx(audio::UiSfx::Confirm);
         _samples.clear();

@@ -6,6 +6,7 @@
 #include "app_dice.h"
 
 #include <apps/common/audio/audio.h>
+#include <apps/common/screen_off/screen_off.h>
 #include <assets/assets.h>
 #include <cmath>
 #include <hal/hal.h>
@@ -82,6 +83,7 @@ void AppDice::onRunning()
     }
     if (_view->rolling()) {
         _shake_allowed_at = now + ShakeCooldownMs;
+        screen_off::stayOn();
     }
     _view->update(now);
 }

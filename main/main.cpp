@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include <apps/apps.h>
+#include <apps/common/main_loop/main_loop.h>
 #include <cstdint>
 #include <hal/hal.h>
 #include <mooncake.h>
@@ -61,6 +62,6 @@ extern "C" void app_main(void)
 
     while (true) {
         GetHAL().feedTheDog();
-        GetMooncake().update();
+        main_loop::update();
     }
 }

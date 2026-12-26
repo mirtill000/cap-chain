@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <apps/common/screensaver/screensaver.h>
+#include <cstdlib>
 #include <utility>
 
 namespace {
@@ -22,6 +23,7 @@ DeviceSettings sanitizeSettings(DeviceSettings settings)
     settings.backlightBrightness = std::clamp(settings.backlightBrightness, MinimumBrightness, MaximumBrightness);
     settings.displayRotation     = std::clamp(settings.displayRotation, 0, 3);
     settings.screensaver         = screensaver::find(settings.screensaver).id;
+    settings.screenOffSeconds    = std::clamp(settings.screenOffSeconds, 0, 3600);
     settings.speakerVolume       = std::clamp(settings.speakerVolume, MinimumVolume, MaximumVolume);
     if (settings.timezone.empty() || settings.timezone.size() > MaximumTimezone) {
         settings.timezone = DeviceSettings{}.timezone;
@@ -33,7 +35,12 @@ DeviceSettings sanitizeSettings(DeviceSettings settings)
 
 bool Hal::loadDeviceSettings()
 {
-    _device_settings      = sanitizeSettings(DeviceSettings{});
+    DeviceSettings settings;
+    // Seconds, to see it without waiting.
+    if (const char* seconds = std::getenv("CHAIN_CAPTAIN_SIMU_SCREEN_OFF"); seconds != nullptr) {
+        settings.screenOffSeconds = std::atoi(seconds);
+    }
+    _device_settings      = sanitizeSettings(settings);
     _backlight_brightness = _device_settings.backlightBrightness;
     _display_rotation     = _device_settings.displayRotation;
     _speaker_volume       = _device_settings.speakerVolume;

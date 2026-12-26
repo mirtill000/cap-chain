@@ -6,6 +6,7 @@
 #include "app_pomodoro_timer.h"
 
 #include <apps/common/audio/audio.h>
+#include <apps/common/screen_off/screen_off.h>
 #include <assets/assets.h>
 #include <hal/hal.h>
 #include <mooncake_log.h>
@@ -112,6 +113,9 @@ void AppPomodoroTimer::onRunning()
             tilt_y = std::clamp(imu_data.accelY / magnitude, -1.0F, 1.0F);
         }
         imu_updated = true;
+    }
+    if (_active_panel != view::PomodoroPanel::None) {
+        screen_off::stayOn();
     }
 #if CHAIN_CAPTAIN_POMODORO_DEBUG
     if (event == input::KeyEvent::OkPressed) {

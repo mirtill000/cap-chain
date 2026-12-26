@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <apps/common/ble/ble_text.h>
+#include <apps/common/screen_off/screen_off.h>
 #include <assets/assets.h>
 #include <cmath>
 #include <mooncake_log.h>
@@ -97,6 +98,8 @@ void AppBleFinder::onRunning()
 
     const auto event = _key_manager.update();
     if (_finding) {
+        // It is read while walking.
+        screen_off::stayOn();
         updateFinder(now, event);
         return;
     }
