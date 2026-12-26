@@ -7,10 +7,12 @@
 
 #include <M5GFX.h>
 #include <algorithm>
+#include <array>
 #include <apps/app_pet/pet_clock.h>
 #include <apps/app_pet/pet_draw.h>
 #include <apps/app_remotes/view/theme.h>
 #include <apps/app_weather/weather_view.h>
+#include <apps/common/gfx/image_reader.h>
 #include <apps/common/audio/audio.h>
 #include <apps/common/list_view/list_view.h>
 #include <assets/assets.h>
@@ -450,16 +452,17 @@ void DashboardView::shrinkIcon()
 {
     const auto* icon = _tile.icon;
     _icon.clear();
-    if (_tile.shortcut.kind != launcher::Shortcut::Kind::App || icon == nullptr ||
-        icon->format != GFX_IMAGE_FORMAT_RGB565_SWAPPED || icon->width != IconSize * 2 ||
+    if (_tile.shortcut.kind != launcher::Shortcut::Kind::App || icon == nullptr || icon->width != IconSize * 2 ||
         icon->height != IconSize * 2) {
         return;
     }
-    const auto* pixels = reinterpret_cast<const lgfx::swap565_t*>(icon->data);
+    std::array<std::uint16_t, IconSize * 4> rows;
+    gfx::ImageReader reader(*icon);
     _icon.reserve(static_cast<std::size_t>(IconSize) * IconSize);
-    for (int y = 0; y < IconSize; ++y) {
+    for (int y = 0; y < IconSize && reader.read(rows.data(), rows.size()); ++y) {
+        const auto* pixels = reinterpret_cast<const lgfx::swap565_t*>(rows.data());
         for (int x = 0; x < IconSize; ++x) {
-            const auto* corner = pixels + (y * 2 * IconSize + x) * 2;
+            const auto* corner = pixels + x * 2;
             int red            = 0;
             int green          = 0;
             int blue           = 0;

@@ -4,7 +4,7 @@
         {
             "source": "images/boot/chain_captain_logo.svg",
             "symbol": "image_boot_chain_captain_logo",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 189,
             "height": 72
         },
@@ -14,301 +14,294 @@
         {
             "source": "images/apps/pomodoro_timer.png",
             "symbol": "image_app_pomodoro_timer",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/imu_bubble_level.png",
             "symbol": "image_app_imu_bubble_level",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/ir_copy.png",
             "symbol": "image_app_ir_copy",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/recorder.png",
             "symbol": "image_app_recorder",
-            "format": "GFX_RGB565_SWAPPED",
-            "width": 100,
-            "height": 100
-        },
-        {
-            "source": "images/apps/chain_iot.png",
-            "symbol": "image_app_chain_iot",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/settings.png",
             "symbol": "image_app_settings",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/dice.svg",
             "symbol": "image_app_dice",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/ir_analyzer.svg",
             "symbol": "image_app_ir_analyzer",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/i2c_scan.svg",
             "symbol": "image_app_i2c_scan",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/alarms.svg",
             "symbol": "image_app_alarms",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/noise.svg",
             "symbol": "image_app_noise",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/lan_ports.svg",
             "symbol": "image_app_lan_ports",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/pet.svg",
             "symbol": "image_app_pet",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/universal.svg",
             "symbol": "image_app_universal",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/motion_test.svg",
             "symbol": "image_app_motion_test",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/voice_memos.svg",
             "symbol": "image_app_voice_memos",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/lan_devices.svg",
             "symbol": "image_app_lan_devices",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/ble_remote.svg",
             "symbol": "image_app_ble_remote",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/ble_trackers.svg",
             "symbol": "image_app_ble_trackers",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/ble_finder.svg",
             "symbol": "image_app_ble_finder",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/wifi_guard.svg",
             "symbol": "image_app_wifi_guard",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/wifi_signal.svg",
             "symbol": "image_app_wifi_signal",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/wifi_channels.svg",
             "symbol": "image_app_wifi_channels",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/tiles.svg",
             "symbol": "image_app_tiles",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/sequence.svg",
             "symbol": "image_app_sequence",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/bricks.svg",
             "symbol": "image_app_bricks",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/remotes.svg",
             "symbol": "image_app_remotes",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/update.svg",
             "symbol": "image_app_update",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/snake.svg",
             "symbol": "image_app_snake",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/safe_cracker.svg",
             "symbol": "image_app_safe_cracker",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/gyro_pong.svg",
             "symbol": "image_app_gyro_pong",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/lighthouse.svg",
             "symbol": "image_app_lighthouse",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/tea_time.svg",
             "symbol": "image_app_tea_time",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/marble_maze.svg",
             "symbol": "image_app_marble_maze",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/reflex.svg",
             "symbol": "image_app_reflex",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/weather.svg",
             "symbol": "image_app_weather",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/qr.svg",
             "symbol": "image_app_qr",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/ble_scan.svg",
             "symbol": "image_app_ble_scan",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/apps/wifi_scan.svg",
             "symbol": "image_app_wifi_scan",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/folders/daily.svg",
             "symbol": "image_folder_daily",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/folders/lab.svg",
             "symbol": "image_folder_lab",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/folders/tools.svg",
             "symbol": "image_folder_tools",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
         {
             "source": "images/folders/games.svg",
             "symbol": "image_folder_games",
-            "format": "GFX_RGB565_SWAPPED",
+            "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100
         },
@@ -395,13 +388,6 @@
             "format": "LVGL_A8",
             "width": 64,
             "height": 64
-        },
-        {
-            "source": "images/chain_iot/change_history_fill.svg",
-            "symbol": "image_chain_iot_change_history_fill",
-            "format": "LVGL_A8",
-            "width": 18,
-            "height": 18
         }
     ],
     "fonts": [

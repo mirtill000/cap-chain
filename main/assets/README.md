@@ -96,14 +96,16 @@ antialiasing and can be recolored. SVG entries require an explicit output size:
 Use `LVGL_RGB565A8` for colored LVGL images with transparency and
 `LVGL_RGB565` for opaque LVGL images. Opaque images consumed only by M5GFX can
 use `GFX_RGB565_SWAPPED`; this generates a lightweight GFX descriptor whose
-pixels can be copied directly into the display-order RGB565 canvas. Raster
+pixels can be copied directly into the display-order RGB565 canvas.
+`GFX_INDEXED_RUNS` takes about an eighth of that for flat icons: the same pixels
+as runs of palette indexes, up to 256 colors, drawn by `gfx::drawImage()`. Raster
 input can also set `width` and `height` to request resizing:
 
 ```json
 {
     "source": "images/apps/settings.png",
     "symbol": "image_app_settings",
-    "format": "GFX_RGB565_SWAPPED",
+    "format": "GFX_INDEXED_RUNS",
     "width": 100,
     "height": 100
 }

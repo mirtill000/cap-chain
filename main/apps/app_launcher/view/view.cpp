@@ -7,6 +7,7 @@
 
 #include <M5GFX.h>
 #include <algorithm>
+#include <apps/common/gfx/image.h>
 #include <apps/common/audio/audio.h>
 #include <apps/common/toast/toast.h>
 #include <assets/assets.h>
@@ -119,15 +120,11 @@ void drawRectangle(lgfx::LGFX_Sprite& canvas, int x, int y, int width, int heigh
 
 void drawImage(lgfx::LGFX_Sprite& canvas, const gfx_image_dsc_t* image, int x, int y)
 {
-    constexpr std::size_t ExpectedStride = IconImageSize * sizeof(lgfx::swap565_t);
-    constexpr std::size_t ExpectedSize   = IconImageSize * ExpectedStride;
-    if (image == nullptr || image->format != GFX_IMAGE_FORMAT_RGB565_SWAPPED || image->width != IconImageSize ||
-        image->height != IconImageSize || image->stride != ExpectedStride || image->data_size != ExpectedSize ||
+    if (image == nullptr || image->width != IconImageSize || image->height != IconImageSize ||
         !isVisible(x, y, IconImageSize, IconImageSize)) {
         return;
     }
-
-    canvas.pushImage(x, y, IconImageSize, IconImageSize, reinterpret_cast<const lgfx::swap565_t*>(image->data));
+    gfx::drawImage(canvas, *image, x, y);
 }
 
 int indicatorCenterX(int pageCount, int index)

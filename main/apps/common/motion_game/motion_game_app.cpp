@@ -7,6 +7,7 @@
 
 #include <M5GFX.h>
 #include <algorithm>
+#include <apps/common/gfx/image.h>
 #include <apps/common/audio/audio.h>
 #include <apps/common/screen_off/screen_off.h>
 #include <assets/assets.h>
@@ -289,8 +290,7 @@ void MotionGameApp::drawTitle(lgfx::LGFX_Sprite& canvas) const
     canvas.fillScreen(theme.background);
     canvas.fillSmoothRoundRect(Center - IconTile / 2, 22, IconTile, IconTile, 26, IconBackground);
     const auto& icon = *_info.icon;
-    canvas.pushImage(Center - icon.width / 2, 22 + (IconTile - icon.height) / 2, icon.width, icon.height,
-                     static_cast<const lgfx::swap565_t*>(icon.data));
+    gfx::drawImage(canvas, icon, Center - icon.width / 2, 22 + (IconTile - icon.height) / 2);
     write(canvas, _info.name, 156, TitleFont, theme.text, theme.background);
     write(canvas, _record ? ("Best " + _game->scoreText(*_record)).c_str() : "No record yet", 184, SmallFont,
           theme.secondary, theme.background);

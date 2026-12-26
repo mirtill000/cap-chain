@@ -41,7 +41,7 @@ LVGL_COLOR_FORMATS = {
     "RGB888",
     "XRGB8888",
 }
-GFX_FORMATS = {"GFX_RGB565_SWAPPED"}
+GFX_FORMATS = {"GFX_INDEXED_RUNS", "GFX_RGB565_SWAPPED"}
 IMAGE_FORMATS = {f"LVGL_{item}" for item in LVGL_COLOR_FORMATS} | GFX_FORMATS
 LVGL_ALPHA_FORMATS = {
     "LVGL_A1",
@@ -477,8 +477,64 @@ def gfx_image_definition(symbol: str, width: int, height: int, rgb_pixels: Itera
     )
 
 
+def _encode_runs(indexes: list[int]) -> list[int]:
+    """See GFX_IMAGE_FORMAT_INDEXED_RUNS in gfx_image.h."""
+    encoded: list[int] = []
+    different: list[int] = []
+
+    def flush() -> None:
+        for offset in range(0, len(different), 128):
+            part = different[offset : offset + 128]
+            encoded.extend([len(part) - 1, *part])
+        different.clear()
+
+    position = 0
+    while position < len(indexes):
+        end = position + 1
+        while end < len(indexes) and end - position < 129 and indexes[end] == indexes[position]:
+            end += 1
+        # Two equal indexes among different ones take less space with them.
+        if end - position > (2 if different else 1):
+            flush()
+            encoded.extend([end - position + 126, indexes[position]])
+        else:
+            different.extend(indexes[position:end])
+        position = end
+    flush()
+    return encoded
+
+
+def _hex_lines(values: list[int], digits: int) -> str:
+    return "\n".join(
+        "    " + ", ".join(f"0x{value:0{digits}x}" for value in values[offset : offset + 16]) + ","
+        for offset in range(0, len(values), 16)
+    )
+
+
+def gfx_indexed_definition(symbol: str, width: int, height: int, rgb_pixels: Iterable[tuple[int, int, int]]) -> str:
+    pixels = [_swap_u16(_rgb565(r, g, b)) for r, g, b in rgb_pixels]
+    palette = sorted(set(pixels))
+    if len(palette) > 256:
+        raise AssetError(f"{symbol} has {len(palette)} colors: GFX_INDEXED_RUNS holds 256")
+    position = {color: index for index, color in enumerate(palette)}
+    runs = _encode_runs([position[color] for color in pixels])
+    return (
+        f"static const uint16_t {symbol}_palette[] = {{\n{_hex_lines(palette, 4)}\n}};\n\n"
+        f"static const uint8_t {symbol}_map[] = {{\n{_hex_lines(runs, 2)}\n}};\n\n"
+        f"const gfx_image_dsc_t {symbol} = {{\n"
+        f"    .data = {symbol}_map,\n"
+        f"    .data_size = sizeof({symbol}_map),\n"
+        f"    .width = {width},\n"
+        f"    .height = {height},\n"
+        f"    .stride = 0,\n"
+        "    .format = GFX_IMAGE_FORMAT_INDEXED_RUNS,\n"
+        f"    .palette = {symbol}_palette,\n"
+        "};\n"
+    )
+
+
 def _generate_gfx_image(asset: ImageAsset, temp_dir: Path) -> str:
-    if asset.format != "GFX_RGB565_SWAPPED":
+    if asset.format not in GFX_FORMATS:
         raise AssetError(f"GFX converter does not support {asset.format}")
 
     try:
@@ -492,7 +548,8 @@ def _generate_gfx_image(asset: ImageAsset, temp_dir: Path) -> str:
     try:
         with Image.open(input_path) as source:
             image = source.convert("RGB")
-            definition = gfx_image_definition(asset.symbol, *image.size, image.get_flattened_data())
+            define = gfx_indexed_definition if asset.format == "GFX_INDEXED_RUNS" else gfx_image_definition
+            definition = define(asset.symbol, *image.size, image.get_flattened_data())
     except Exception as exc:
         raise AssetError(f"failed to convert {asset.source_name}: {exc}") from exc
     return f'{IMAGE_MARKER}\n#include "../gfx_image.h"\n\n{definition}'

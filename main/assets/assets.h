@@ -23,7 +23,6 @@ extern const gfx_image_dsc_t image_app_ble_remote;
 extern const gfx_image_dsc_t image_app_ble_scan;
 extern const gfx_image_dsc_t image_app_ble_trackers;
 extern const gfx_image_dsc_t image_app_bricks;
-extern const gfx_image_dsc_t image_app_chain_iot;
 extern const gfx_image_dsc_t image_app_dice;
 extern const gfx_image_dsc_t image_app_gyro_pong;
 extern const gfx_image_dsc_t image_app_i2c_scan;
@@ -66,7 +65,6 @@ extern const gfx_image_dsc_t image_rps_rock;
 extern const gfx_image_dsc_t image_rps_scissors;
 
 /* LVGL images */
-LV_IMAGE_DECLARE(image_chain_iot_change_history_fill);
 LV_IMAGE_DECLARE(image_status_battery_6_bar);
 LV_IMAGE_DECLARE(image_status_battery_lightning);
 LV_IMAGE_DECLARE(image_status_battery_outline);
