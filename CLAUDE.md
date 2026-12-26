@@ -33,7 +33,7 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 | 7 | Funzioni B, senza Home e Tools (richiesta dell'utente) | compilato e visto nel simulatore | `docs/phase-7.md`, `docs/ui/phase7/`; prove da fare nella colonna "Dispositivo" |
 | 8 | Funzioni C: LAN Ports, IR Analyzer, Noise, I2C Scan, Pet | compilato e visto nel simulatore | `docs/phase-8.md`, `docs/ui/phase8/`; prove da fare nella colonna "Dispositivo" |
 | D | Dashboard come prima schermata, Chain IoT nascosta, poi tolta (richieste dell'utente) | compilato e visto nel simulatore | `docs/phase-8.md`, `docs/ui/dashboard/` |
-| M | Dodici giochi col sensore di movimento | moduli condivisi e Motion Test provati sul dispositivo ("funziona benissimo", senza misure); 1 Safe Cracker provato ("funziona bene", senza fps); 2 Gyro Pong, 3 Lighthouse, 4 Tea Time provati ("Tutto ok. Perfetto", senza fps) | regole, stato di ogni gioco e soste in `docs/motion-games.md`, `docs/ui/motion/` |
+| M | Dodici giochi col sensore di movimento | moduli condivisi e Motion Test provati sul dispositivo ("funziona benissimo", senza misure); 1 Safe Cracker provato ("funziona bene", senza fps); 2 Gyro Pong, 3 Lighthouse, 4 Tea Time provati ("Tutto ok. Perfetto", senza fps); 5 Sand Art, 6 Tiny Planet, 7 Gone Fishing, 8 Moon Lander compilati e visti nel simulatore | regole, stato di ogni gioco e soste in `docs/motion-games.md`, `docs/ui/motion/` |
 | W | Add network e Saved networks in Settings | compilato e visto nel simulatore | `docs/wifi-networks.md`, `docs/ui/networks/`; collegamento vero da provare |
 | 9 | Evolutive 0.12.0: schermo che si spegne nelle app, dashboard a scelta, meteo dalla dashboard, Alarm & Timer, ripresa di 2048, nuovi in LAN Devices, `tools/release.py` | compilato e visto nel simulatore; 0.12.0 installata dall'utente, prove senza dettagli | `docs/phase-9.md`, `docs/ui/phase9/`; la release la pubblica l'utente |
 | U | Universal (telecomando universale) in Lab | compilato e visto nel simulatore | `docs/universal.md`, `docs/ui/universal/`; il database GPL si scarica, mai nel repository |
@@ -43,9 +43,9 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 
 Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa blocca, prossimo passo.
 
-- **Prossimo passo:** prova sul dispositivo della 0.16.0 (`docs/optimization.md`). Poi, dei dodici giochi col sensore di
-  movimento (`docs/motion-games.md`), Sand Art, Tiny Planet, Gone Fishing e Moon Lander. Chiedere gli fps: non sono mai
-  stati riferiti. Ogni gioco è un `motion_game::MotionGame` (`common/motion_game`).
+- **Prossimo passo:** sosta per la "Prova 4" di `docs/motion-games.md` con la 0.17.0, che comprende l'ottimizzazione della
+  0.16.0 (`docs/optimization.md`), ancora da provare. Chiedere gli fps: non sono mai stati riferiti. Dopo il giudizio
+  dell'utente, Final Approach. Ogni gioco è un `motion_game::MotionGame` (`common/motion_game`).
 - Codice riletto e provato con tasti a caso: esito e limiti accettati in `docs/review-0.11.1.md`; `tools/simu_monkey.py`
   ripete la prova.
 - LVGL serve solo per i font: niente display, task o widget. Le icone 100x100 sono `GFX_INDEXED_RUNS` (al massimo 256
