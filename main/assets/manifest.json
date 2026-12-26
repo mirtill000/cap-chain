@@ -327,6 +327,13 @@
             "height": 100
         },
         {
+            "source": "images/apps/sky_glider.svg",
+            "symbol": "image_app_sky_glider",
+            "format": "GFX_INDEXED_RUNS",
+            "width": 100,
+            "height": 100
+        },
+        {
             "source": "images/apps/tea_time.svg",
             "symbol": "image_app_tea_time",
             "format": "GFX_INDEXED_RUNS",

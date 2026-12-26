@@ -70,6 +70,7 @@ extern "C" void app_main(void)
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppMoonLander>());
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppFinalApproach>());
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppPaperPilot>());
+    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppSkyGlider>());
 
     while (true) {
         GetHAL().feedTheDog();

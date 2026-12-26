@@ -37,6 +37,7 @@
 #include "app_sand_art/app_sand_art.h"
 #include "app_sequence/app_sequence.h"
 #include "app_settings/app_settings.h"
+#include "app_sky_glider/app_sky_glider.h"
 #include "app_snake/app_snake.h"
 #include "app_tea_time/app_tea_time.h"
 #include "app_tiles/app_tiles.h"
