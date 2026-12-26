@@ -75,6 +75,13 @@
             "height": 100
         },
         {
+            "source": "images/apps/snake.svg",
+            "symbol": "image_app_snake",
+            "format": "GFX_RGB565_SWAPPED",
+            "width": 100,
+            "height": 100
+        },
+        {
             "source": "images/apps/ble_scan.svg",
             "symbol": "image_app_ble_scan",
             "format": "GFX_RGB565_SWAPPED",

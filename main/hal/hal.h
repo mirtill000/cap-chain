@@ -383,6 +383,9 @@ public:
         return _device_settings;
     }
     bool saveDeviceSettings(const DeviceSettings& settings);
+    // Small texts kept by the apps: records, places, contents. Keys have at most 15 characters.
+    std::string loadAppText(const char* key) const;
+    bool saveAppText(const char* key, const std::string& text);
 
     /* --------------------------------- Display -------------------------------- */
     bool lvglLock();

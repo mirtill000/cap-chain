@@ -26,6 +26,7 @@ extern const gfx_image_dsc_t image_app_pomodoro_timer;
 extern const gfx_image_dsc_t image_app_recorder;
 extern const gfx_image_dsc_t image_app_remotes;
 extern const gfx_image_dsc_t image_app_settings;
+extern const gfx_image_dsc_t image_app_snake;
 extern const gfx_image_dsc_t image_app_update;
 extern const gfx_image_dsc_t image_app_wifi_scan;
 extern const gfx_image_dsc_t image_boot_chain_captain_logo;

@@ -35,6 +35,7 @@ extern "C" void app_main(void)
     launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppWifiScan>());
     launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppBleScan>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppUpdate>());
+    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppSnake>());
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppDice>());
 
     while (true) {
