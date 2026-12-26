@@ -23,4 +23,5 @@
 #include "app_tiles/app_tiles.h"
 #include "app_update/app_update.h"
 #include "app_weather/app_weather.h"
+#include "app_wifi_channels/app_wifi_channels.h"
 #include "app_wifi_scan/app_wifi_scan.h"
