@@ -9,9 +9,9 @@ Fermarsi anche se il firmware supera l'85% della partizione o un gioco resta sot
 |---|---|---|
 | - | Moduli condivisi e Motion Test | provato sul dispositivo: "funziona benissimo" riferito dall'utente, senza misure |
 | 1 | Safe Cracker | provato sul dispositivo: "funziona bene" riferito dall'utente, senza fps né dettagli |
-| 2 | Gyro Pong | compilato e visto nel simulatore |
-| 3 | Lighthouse | da fare |
-| 4 | Tea Time | da fare |
+| 2 | Gyro Pong | compilato e visto nel simulatore; da fare la Prova 3 |
+| 3 | Lighthouse | compilato e visto nel simulatore; da fare la Prova 3 |
+| 4 | Tea Time | compilato e visto nel simulatore; da fare la Prova 3 |
 | 5 | Sand Art | da fare |
 | 6 | Tiny Planet | da fare |
 | 7 | Gone Fishing | da fare |
@@ -42,6 +42,7 @@ in un file senza LVGL, M5GFX o HAL, provato in `tests/`.
 - `Controls::ok` arriva alla pressione, `okTapped` al rilascio: usare il secondo se la pausa con OK tenuto non deve
   contare come azione. La pausa con PREV+NEXT si aggiunge con Moon Lander.
 - Dopo un'interruzione, come una sveglia, il gioco va in pausa da solo.
+- `motion_game/random.h`: numeri casuali ripetibili per le regole e i loro test.
 - `motion_game/drawing`: scritte, sprite, punti su un cerchio e il dispositivo che gira, per le istruzioni.
 - Per ruotare uno sprite usare `common/rotated_picture`: `pushRotateZoomWithAA` di M5GFX sbaglia nel simulatore.
 
@@ -67,6 +68,31 @@ gioca lo vede fermo.
 - Tre palline, al massimo 180 secondi. A ogni colpo la pallina accelera del 3,5% (da 125 a 380 pixel al secondo) e la
   racchetta si stringe (da 50 a 28 gradi); una pallina persa la rallenta.
 - Per i primi sei colpi un punto chiaro sul bordo mostra dove arriverà.
+
+## 3. Lighthouse
+
+Il faro è al centro e la sua luce punta sempre verso l'alto dello schermo. Mare, costa e barche restano fermi per chi
+gioca, che gira il dispositivo per puntare la luce.
+
+- Fascio stretto (18 gradi): arriva in fondo al mare e accende una barca in 0,45 s. Fascio largo (60 gradi): arriva a due
+  terzi, impiega 0,8 s, ma prende i convogli di tre barche vicine. OK li alterna, al rilascio.
+- Le barche arrivano entro 100 gradi dall'alto. L'anello dorato mostra quanta luce hanno visto; senza luce si svuota in 6
+  secondi. Il battello va più piano ma vuole il doppio della luce, e si annuncia con la sirena.
+- Barca 10 punti, battello 20, più fino a 10 se è ancora lontana dagli scogli. Tre naufragi o 120 secondi.
+- In 95 secondi le barche passano da 8 a 19 pixel al secondo e da una ogni 4 secondi a una ogni 1,7.
+
+## 4. Tea Time
+
+La tazza scivola su un sentiero inclinando il dispositivo. Il tè è una molla smorzata mossa dai cambi di velocità della
+tazza: a velocità costante sta fermo, agli scatti si piega e oltre il bordo si versa.
+
+- Con la tazza piena basta poco; più tè si perde, più il bordo è alto. Anche gli urti contro il bordo del sentiero
+  muovono il tè.
+- All'arrivo si guadagna la percentuale di tè rimasta, da 1 a 100, e parte una nuova tazza. La tazza vuota non vale nulla.
+- 120 secondi in tutto; durante la consegna il tempo si ferma. Il sentiero diventa più lungo, più stretto e più curvo
+  fino all'ottava tazza.
+- Chi gioca piano arriva a circa 700 punti, chi corre senza cura a quasi zero: misurato con i giocatori simulati di
+  `tests/tea_rules_test.cpp`.
 
 ## Moduli condivisi
 
@@ -128,11 +154,13 @@ troppi per l'allarme? I numeri si leggono mentre si gira?
 
 ## Prova 3: dopo Tea Time
 
-La sosta è dopo il gioco 4. Gyro Pong si può provare già ora:
+Annotare gli fps di ogni gioco: OK tenuto un secondo li mostra nella pausa.
 
-| Cosa fare | Esito atteso |
-|---|---|
-| Girare il dispositivo durante una partita | parete, stella e punti restano fermi rispetto alla stanza |
-| Seguire la pallina per dieci colpi | si arriva sempre in tempo |
-| Colpire coi due lati della racchetta | la pallina va da parti diverse |
-| Tenere OK un secondo | pausa, con gli fps |
+| Gioco | Cosa fare | Esito atteso |
+|---|---|---|
+| Gyro Pong | girare durante la partita | parete e stella restano ferme rispetto alla stanza |
+| Gyro Pong | seguire la pallina e colpire coi due lati | si arriva in tempo, la direzione cambia |
+| Lighthouse | puntare una barca lontana, poi un convoglio col fascio largo | la luce va dove ci si aspetta, OK cambia subito |
+| Lighthouse | girare molto a sinistra e a destra | le barche ai lati si raggiungono senza fatica |
+| Tea Time | inclinare piano in ogni direzione | la tazza va verso il lato più basso |
+| Tea Time | inclinare di scatto | il tè si versa dal lato opposto allo scatto |

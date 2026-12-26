@@ -34,6 +34,7 @@
 #include "app_sequence/app_sequence.h"
 #include "app_settings/app_settings.h"
 #include "app_snake/app_snake.h"
+#include "app_tea_time/app_tea_time.h"
 #include "app_tiles/app_tiles.h"
 #include "app_universal/app_universal.h"
 #include "app_update/app_update.h"

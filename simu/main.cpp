@@ -63,6 +63,7 @@ void setup()
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppSafeCracker>());
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppGyroPong>());
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppLighthouse>());
+    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppTeaTime>());
 }
 
 void loop()

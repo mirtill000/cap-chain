@@ -26,25 +26,25 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 | 0 | Flash V0.2 e controllo guidato | provato sul dispositivo | "Funziona tutto" riferito dall'utente |
 | 1 | Cartelle nel launcher + Dice | provato sul dispositivo | `docs/ui/phase1/`; "Funziona tutto" riferito dall'utente |
 | 2 | Partizioni 16 MB + OTA firmato con rollback | provato sul dispositivo | "Funziona tutto" riferito dall'utente, senza dettagli: aggiornamento da release, "Go back" e heap minimo non confermati; prove QEMU in `docs/update.md` |
-| 3 | IR Copy esteso e macro | provato sul dispositivo | app Remotes in Daily, `docs/remotes.md`; "0.4.0 installata e funzionante" riferito dall'utente, senza dettagli sui due apparecchi |
+| 3 | IR Copy esteso e macro | provato sul dispositivo | app Remotes in Lab, `docs/remotes.md`; "0.4.0 installata e funzionante" riferito dall'utente, senza dettagli sui due apparecchi |
 | 4 | Wi-Fi Scan, BLE Scan | compilato e visto nel simulatore | `docs/phases-4-6.md`, `docs/ui/phase4/`; da provare: 20 aperture alternate, heap dal log |
 | 5 | Motore giochi, Snake, Marble Maze, Reflex | compilato e visto nel simulatore | `docs/ui/phase5/`; da provare: 30 fps dal log, verso dell'inclinazione |
 | 6 | Weather, QR | compilato e visto nel simulatore | `docs/ui/phase6/`; da provare con la rete vera |
 | 7 | Funzioni B, senza Home e Tools (richiesta dell'utente) | compilato e visto nel simulatore | `docs/phase-7.md`, `docs/ui/phase7/`; prove da fare nella colonna "Dispositivo" |
 | 8 | Funzioni C: LAN Ports, IR Analyzer, Noise, I2C Scan, Pet | compilato e visto nel simulatore | `docs/phase-8.md`, `docs/ui/phase8/`; prove da fare nella colonna "Dispositivo" |
 | D | Dashboard come prima schermata, Chain IoT nascosta (richieste dell'utente) | compilato e visto nel simulatore | `docs/phase-8.md`, `docs/ui/dashboard/` |
-| M | Dodici giochi col sensore di movimento | moduli condivisi e Motion Test provati sul dispositivo ("funziona benissimo", senza misure); 1 Safe Cracker provato ("funziona bene", senza fps); 2 Gyro Pong compilato e visto nel simulatore | regole, stato di ogni gioco e soste in `docs/motion-games.md`, `docs/ui/motion/` |
+| M | Dodici giochi col sensore di movimento | moduli condivisi e Motion Test provati sul dispositivo ("funziona benissimo", senza misure); 1 Safe Cracker provato ("funziona bene", senza fps); 2 Gyro Pong, 3 Lighthouse, 4 Tea Time compilati e visti nel simulatore | regole, stato di ogni gioco e soste in `docs/motion-games.md`, `docs/ui/motion/` |
 | W | Add network e Saved networks in Settings | compilato e visto nel simulatore | `docs/wifi-networks.md`, `docs/ui/networks/`; collegamento vero da provare |
 | 9 | Evolutive 0.12.0: schermo che si spegne nelle app, dashboard a scelta, meteo dalla dashboard, Alarm & Timer, ripresa di 2048, nuovi in LAN Devices, `tools/release.py` | compilato e visto nel simulatore; 0.12.0 installata dall'utente, prove senza dettagli | `docs/phase-9.md`, `docs/ui/phase9/`; la release la pubblica l'utente |
-| U | Universal (telecomando universale) in Daily | compilato e visto nel simulatore | `docs/universal.md`, `docs/ui/universal/`; il database GPL si scarica, mai nel repository |
+| U | Universal (telecomando universale) in Lab | compilato e visto nel simulatore | `docs/universal.md`, `docs/ui/universal/`; il database GPL si scarica, mai nel repository |
 
 ### Ripresa
 
 Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa blocca, prossimo passo.
 
-- **Prossimo passo:** richiesta in corso: dodici giochi col sensore di movimento, `docs/motion-games.md`. Prossimi:
-  Lighthouse e Tea Time, poi la sosta con la "Prova 3" di quel file. Chiedere gli fps: non sono mai stati riferiti.
-  Ogni gioco è un `motion_game::MotionGame` (`common/motion_game`).
+- **Prossimo passo:** richiesta in corso: dodici giochi col sensore di movimento, `docs/motion-games.md`. Ora la sosta
+  con la "Prova 3" di quel file; poi Sand Art, Tiny Planet, Gone Fishing e Moon Lander. Chiedere gli fps: non sono mai
+  stati riferiti. Ogni gioco è un `motion_game::MotionGame` (`common/motion_game`).
 - Codice riletto e provato con tasti a caso: esito e limiti accettati in `docs/review-0.11.1.md`; `tools/simu_monkey.py`
   ripete la prova.
 - Mancano ancora le prove delle Fasi 4-8: dal log le righe `HAL-OTA: running`, `HAL-WIFI-SCAN`, `HAL-BLE`, `HAL-MEMO` e
@@ -60,7 +60,7 @@ Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa bloc
 - Simulatore: `CHAIN_CAPTAIN_SIMU_WIFI_SCAN`, `_BLE_SCAN`, `_HTTP`, `_FORM`, `_NO_WIFI`, `_WEATHER_CODE`, `_GUARD`,
   `_BLE_REMOTE`, `_UPLOAD`, `_MEMO`, `_JOIN`, `_IRDB`, `_IR`, `_NOISE`, `_I2C`, `_LAN_NEW`, `_SCREEN_OFF` (secondi), `_CLOCK` (ora di avvio, secondi dal 1970); il passo `wifi:high` di
   `tools/simu_shot.py`, dopo l'apertura dell'app, simula la connessione. `SIMU_SHOT_STORAGE` dà una memoria di partenza.
-  L'avvio è sulla dashboard: `ok` apre il menu, dove Settings è la quinta voce e `prev` va a Games, Tools, Lab, Daily.
+  L'avvio è sulla dashboard: `ok` apre il menu, dove `prev` va a Settings, Games, Tools, Lab, Daily.
 - Il ciclo principale è `common/main_loop`: sveglie (`alarms::service()`), poi app, poi schermo. Un'app che non va interrotta
   chiama a ogni ciclo `screen_off::stayOn()` (schermo acceso) e `alarms::service().hold()` (microfono o installazione).
 - Riquadro della dashboard: `app_launcher/shortcut.h`; le macro si inviano con `remotes::MacroPlayer`.
@@ -71,7 +71,8 @@ Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa bloc
 - La migrazione da 0x590000 è in `main/hal/storage_migration.cpp`; FAT è senza nomi lunghi: solo nomi 8.3.
 - OTA: `main/hal/ota_receiver.cpp` (pacchetto e download), `hal_ota.cpp` (task e stato), `tools/ota.py` (chiavi e firma).
   Nel simulatore `CHAIN_CAPTAIN_SIMU_OTA` sceglie l'esito. La chiave vera si genera solo sul computer dell'utente.
-- About e avvio mostrano ancora "V0.2" (schermate originali); la versione di Capitano è `PROJECT_VER`, visibile in Update.
+- About e avvio mostrano ancora "V0.2" (schermate originali); la versione di Capitano è `PROJECT_VER`, visibile in Update e
+  in Settings, dove cinque tocchi sulla riga aprono About.
 - Cartelle: si registrano con `launcher::installInFolder()` in `main/main.cpp` e `simu/main.cpp`. Le cartelle vuote
   mostrano "No apps yet". Icone: SVG in `main/assets/images/` con contorno `#FFFDEA` e fondo `#F4F4F5`.
 - PlatformIO non rileva i file sorgente nuovi in una build già configurata: dopo averne aggiunti, cancellare `.pio`.
@@ -104,8 +105,9 @@ Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa bloc
   `main/apps/app_settings/view/menu/`).
 - PREV/NEXT scorrono, OK conferma, pressione breve del tasto rosso = Home. Nient'altro sul tasto rosso.
 - Prima schermata: la dashboard (`main/apps/app_launcher/view/dashboard.cpp`). Il tasto rosso nel menu torna lì.
-- Nel launcher ci sono 5 delle 6 app originali (Chain IoT è nascosta su richiesta dell'utente, il codice resta) e 4 cartelle,
-  Daily, Lab, Tools, Games, che aprono lo stesso carosello con le proprie app.
+- Menu, nell'ordine chiesto dall'utente: IR Copy, Quick Notes (il Recorder originale), le cartelle Daily, Lab, Tools e
+  Games, che aprono lo stesso carosello con le proprie app, e Settings per ultima. Pomodoro Timer è in Daily, IMU Bubble
+  Level in Tools, Remotes, Universal e Remote in Lab. Chain IoT è nascosta, il codice resta.
 
 ## Funzioni
 
