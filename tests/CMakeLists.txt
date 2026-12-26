@@ -69,3 +69,6 @@ capitano_test(ir_analysis_test
     "${ROOT}/main/apps/app_remotes/ir_protocol.cpp"
 )
 target_include_directories(ir_analysis_test BEFORE PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/stub")
+capitano_test(sand_rules_test
+    "${ROOT}/main/apps/app_sand_art/sand_rules.cpp"
+)

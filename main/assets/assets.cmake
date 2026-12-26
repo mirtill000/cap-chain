@@ -34,6 +34,7 @@ set(CHAIN_CAPTAIN_ASSET_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_reflex.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_remotes.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_safe_cracker.c"
+    "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_sand_art.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_sequence.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_settings.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_snake.c"

@@ -57,6 +57,8 @@ idf_component_register(
 
 # Loops over many pixels, faster than the rest that is built for size.
 set_source_files_properties(
+    "apps/app_sand_art/sand_game.cpp"
+    "apps/app_sand_art/sand_rules.cpp"
     "apps/common/gfx/image.cpp"
     "apps/common/rotated_picture/rotated_picture.cpp"
     PROPERTIES COMPILE_OPTIONS "-O2"

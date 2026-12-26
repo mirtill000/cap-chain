@@ -30,6 +30,7 @@
 #include "app_reflex/app_reflex.h"
 #include "app_remotes/app_remotes.h"
 #include "app_safe_cracker/app_safe_cracker.h"
+#include "app_sand_art/app_sand_art.h"
 #include "app_sequence/app_sequence.h"
 #include "app_settings/app_settings.h"
 #include "app_snake/app_snake.h"
