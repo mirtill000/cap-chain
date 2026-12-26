@@ -24,6 +24,7 @@ extern const gfx_image_dsc_t image_app_imu_bubble_level;
 extern const gfx_image_dsc_t image_app_ir_copy;
 extern const gfx_image_dsc_t image_app_marble_maze;
 extern const gfx_image_dsc_t image_app_pomodoro_timer;
+extern const gfx_image_dsc_t image_app_qr;
 extern const gfx_image_dsc_t image_app_recorder;
 extern const gfx_image_dsc_t image_app_reflex;
 extern const gfx_image_dsc_t image_app_remotes;

@@ -12,6 +12,7 @@
 #include "app_launcher/app_launcher.h"
 #include "app_marble_maze/app_marble_maze.h"
 #include "app_pomodoro_timer/app_pomodoro_timer.h"
+#include "app_qr/app_qr.h"
 #include "app_recorder/app_recorder.h"
 #include "app_reflex/app_reflex.h"
 #include "app_remotes/app_remotes.h"
