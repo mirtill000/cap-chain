@@ -26,8 +26,9 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 | 0 | Flash V0.2 e controllo guidato | provato sul dispositivo | "Funziona tutto" riferito dall'utente |
 | 1 | Cartelle nel launcher + Dice | provato sul dispositivo | `docs/ui/phase1/`; "Funziona tutto" riferito dall'utente |
 | 2 | Partizioni 16 MB + OTA firmato con rollback | provato sul dispositivo | "Funziona tutto" riferito dall'utente, senza dettagli: aggiornamento da release, "Go back" e heap minimo non confermati; prove QEMU in `docs/update.md` |
-| 3 | IR Copy esteso e macro | compilato e visto nel simulatore | app Remotes in Daily, `docs/remotes.md`, `docs/ui/phase3/`; da provare con due apparecchi reali |
-| 4 | Wi-Fi Scan, BLE Scan | da fare | |
+| 3 | IR Copy esteso e macro | provato sul dispositivo | app Remotes in Daily, `docs/remotes.md`; "0.4.0 installata e funzionante" riferito dall'utente, senza dettagli sui due apparecchi |
+| 4 | Wi-Fi Scan | compilato e visto nel simulatore | 0.5.0, `docs/ui/phase4/`; da provare: 20 aperture e heap dal log |
+| 4 | BLE Scan | da fare | attende la misura dell'heap interno sul dispositivo |
 | 5 | Motore giochi, Snake, Marble Maze, Reflex | da fare | |
 | 6 | Weather, QR | da fare | |
 | 7 | Funzioni B | da fare | |
@@ -37,8 +38,10 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 
 Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa blocca, prossimo passo.
 
-- **Prossimo passo:** l'utente installa la 0.4.0 (Fase 3), via USB o come primo aggiornamento da release, e prova
-  Remotes con due apparecchi reali; chiedergli l'heap minimo dal log. Poi Fase 4.
+- **Prossimo passo:** l'utente installa la 0.5.0, apre e chiude Wi-Fi Scan 20 volte e manda le righe `HAL-WIFI-SCAN` e
+  `HAL-OTA: running` del log. Con quei valori decidere la memoria di NimBLE (interna o PSRAM), poi scrivere BLE Scan.
+- Wi-Fi Scan ascolta e basta (scansione passiva), `main/hal/hal_wifi_scan.cpp`. `common/list_view` è l'elenco per le app di
+  Lab: riusarlo in BLE Scan. Nel simulatore `CHAIN_CAPTAIN_SIMU_WIFI_SCAN` sceglie `empty` o `failed`.
 - La chiave pubblica OTA non è su `origin/capitano`: va committata dal computer dell'utente, o ogni build senza di essa
   ha Update disattivato.
 - Remotes riusa il menu di Settings e i file IR di IR Copy, che resta invariata. `common::Worker` esegue file e rete fuori
