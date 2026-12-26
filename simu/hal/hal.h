@@ -6,7 +6,9 @@
 #pragma once
 
 #include <apps/common/debug/display_fps.h>
+#include <apps/common/audio/adpcm_clip.h>
 #include <array>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -319,6 +321,14 @@ struct WebReply {
     bool found           = true;
 };
 
+struct MemoCapture {
+    std::uint32_t seconds        = 0;
+    std::uint32_t maximumSeconds = 0;
+    // False at the end of the time or of the memory, and after an error.
+    bool running = false;
+    RecorderWaveform waveform{};
+};
+
 // Networks of location trackers recognized from their packets.
 enum class BleTracker : std::uint8_t {
     None,
@@ -620,6 +630,9 @@ public:
 
     // Waits for the whole answer: call it away from the main loop. Certificates are verified.
     bool httpGet(const std::string& url, std::size_t maximumSize, std::string& body);
+    // Sends a file with POST. Progress goes from 0 to 100.
+    bool httpUpload(const std::string& url, const std::string& path, const std::string& name,
+                    std::atomic<int>& progress, const std::atomic<bool>& cancelled);
     // Serves pages to the local network below an address that cannot be guessed, and returns that address.
     // The handler runs in another task. One server at a time.
     using WebHandler = std::function<WebReply(const WebRequest& request)>;
@@ -681,6 +694,12 @@ public:
     RecorderPlaybackResult pollRecorderPlayback();
     void stopRecorderPlayback();
     RecorderWaveform getRecorderWaveform() const;
+
+    // Long recordings, compressed in memory while they are captured.
+    bool startMemoCapture();
+    MemoCapture memoCapture() const;
+    // Nothing when it failed or is too short.
+    std::shared_ptr<audio::AdpcmClip> finishMemoCapture();
 
 private:
     bool initFileSystem();

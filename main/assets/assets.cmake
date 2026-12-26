@@ -30,6 +30,7 @@ set(CHAIN_CAPTAIN_ASSET_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_snake.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_tiles.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_update.c"
+    "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_voice_memos.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_weather.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_wifi_channels.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_wifi_guard.c"

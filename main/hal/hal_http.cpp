@@ -22,6 +22,7 @@ constexpr int TimeoutMs               = 10000;
 constexpr std::size_t MaximumFormSize = 4096;
 constexpr std::size_t ServerStackSize = 8192;
 constexpr std::size_t ReadSize        = 1024;
+constexpr std::size_t UploadSize      = 4096;
 constexpr int ReceiveTimeoutS         = 2;
 constexpr int MaximumReceiveTimeouts  = 5;
 
@@ -119,6 +120,57 @@ bool Hal::httpGet(const std::string& url, std::size_t maximumSize, std::string& 
     }
     esp_http_client_close(client);
     esp_http_client_cleanup(client);
+    return success;
+}
+
+bool Hal::httpUpload(const std::string& url, const std::string& path, const std::string& name,
+                     std::atomic<int>& progress, const std::atomic<bool>& cancelled)
+{
+    std::FILE* file = std::fopen(path.c_str(), "rb");
+    if (file == nullptr) {
+        return false;
+    }
+    std::fseek(file, 0, SEEK_END);
+    const long size = std::ftell(file);
+    std::rewind(file);
+
+    esp_http_client_config_t config = {};
+    config.url                      = url.c_str();
+    config.method                   = HTTP_METHOD_POST;
+    config.timeout_ms               = TimeoutMs;
+    config.disable_auto_redirect    = true;
+    esp_http_client_handle_t client = size > 0 ? esp_http_client_init(&config) : nullptr;
+    bool success                    = false;
+    if (client != nullptr) {
+        const std::string disposition = "attachment; filename=\"" + name + "\"";
+        esp_http_client_set_header(client, "Content-Type", "audio/wav");
+        esp_http_client_set_header(client, "Content-Disposition", disposition.c_str());
+        success = esp_http_client_open(client, static_cast<int>(size)) == ESP_OK;
+        std::string part(UploadSize, '\0');
+        long sent = 0;
+        while (success && sent < size && !cancelled) {
+            const std::size_t count = std::fread(part.data(), 1, part.size(), file);
+            std::size_t written     = 0;
+            while (success && written < count) {
+                const int result =
+                    esp_http_client_write(client, part.data() + written, static_cast<int>(count - written));
+                success = result > 0;
+                written += success ? static_cast<std::size_t>(result) : 0;
+            }
+            success = success && count > 0;
+            sent += static_cast<long>(count);
+            progress = static_cast<int>(static_cast<std::int64_t>(sent) * 100 / size);
+        }
+        success          = success && sent == size && esp_http_client_fetch_headers(client) >= 0;
+        const int status = success ? esp_http_client_get_status_code(client) : 0;
+        success          = status >= 200 && status < 300;
+        if (!success) {
+            ESP_LOGW(Tag, "upload failed, HTTP status %d", status);
+        }
+        esp_http_client_close(client);
+        esp_http_client_cleanup(client);
+    }
+    std::fclose(file);
     return success;
 }
 

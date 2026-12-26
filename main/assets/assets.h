@@ -38,6 +38,7 @@ extern const gfx_image_dsc_t image_app_settings;
 extern const gfx_image_dsc_t image_app_snake;
 extern const gfx_image_dsc_t image_app_tiles;
 extern const gfx_image_dsc_t image_app_update;
+extern const gfx_image_dsc_t image_app_voice_memos;
 extern const gfx_image_dsc_t image_app_weather;
 extern const gfx_image_dsc_t image_app_wifi_channels;
 extern const gfx_image_dsc_t image_app_wifi_guard;

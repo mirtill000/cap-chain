@@ -8,6 +8,7 @@
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
+#include <apps/common/toast/toast.h>
 #include <assets/assets.h>
 #include <cmath>
 #include <hal/hal.h>
@@ -129,7 +130,8 @@ void ListView::update(std::uint32_t now)
     if (animating || _dirty) {
         _dirty = animating;
         draw(now);
-        GetHAL().presentGfx();
+        getToastManager().draw(GetHAL().gfxCanvas(), _theme.background);
+    GetHAL().presentGfx();
     }
 }
 

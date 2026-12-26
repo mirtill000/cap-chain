@@ -363,6 +363,20 @@ void play_pcm(const std::vector<std::int16_t>& samples)
     pcm_levels.fill(0);
 }
 
+void append_pcm(const std::vector<std::int16_t>& samples)
+{
+    std::lock_guard<std::mutex> lock(pcm_mutex);
+    pcm_samples.erase(pcm_samples.begin(), pcm_samples.begin() + static_cast<std::ptrdiff_t>(pcm_position));
+    pcm_position = 0;
+    pcm_samples.insert(pcm_samples.end(), samples.begin(), samples.end());
+}
+
+std::size_t pcm_remaining()
+{
+    std::lock_guard<std::mutex> lock(pcm_mutex);
+    return pcm_samples.size() - pcm_position;
+}
+
 void stop_pcm()
 {
     std::vector<std::int16_t> retired;

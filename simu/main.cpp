@@ -32,6 +32,7 @@ void setup()
     GetMooncake().installApp(std::make_unique<AppRecorder>());
     GetMooncake().installApp(std::make_unique<AppSettings>());
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppWeather>());
+    launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppVoiceMemos>());
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppRemotes>());
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppBleRemote>());
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppQr>());

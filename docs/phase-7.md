@@ -16,5 +16,5 @@ la prova fisica può confermare.
 | BLE Trackers | Riconosce i formati documentati, ignora gli altri, regge pacchetti alterati | Un tracker reale lontano dal proprietario |
 | LAN Devices | Conferma al primo uso di ogni rete; solo la sottorete collegata, al massimo 254 indirizzi | Trova router e telefono |
 | Remotes, file `.ir` | Parsed uguali al codificatore di v4l-utils; raw esportato e reimportato identico; file alterati senza errori | Un file importato comanda un apparecchio; un file esportato si apre su Flipper Zero |
-| Voice Memos | WAV IMA ADPCM letto da ffmpeg; invio ricevuto intero da un server locale | 5 minuti senza buchi, dal log |
+| Voice Memos | WAV IMA ADPCM letto da libsndfile; invio ricevuto intero da un server locale | 5 minuti senza buchi, dal log |
 | Remote | Mappa dei report valida; una pressione, un comando | Abbinamento e comandi con un telefono e un computer |

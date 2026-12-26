@@ -26,6 +26,7 @@
 #include "app_snake/app_snake.h"
 #include "app_tiles/app_tiles.h"
 #include "app_update/app_update.h"
+#include "app_voice_memos/app_voice_memos.h"
 #include "app_weather/app_weather.h"
 #include "app_wifi_channels/app_wifi_channels.h"
 #include "app_wifi_guard/app_wifi_guard.h"

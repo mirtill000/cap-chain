@@ -5,12 +5,24 @@
  */
 #include "hal.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
 #include <string_view>
 #include <thread>
+
+#ifndef _WIN32
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
+#include <unistd.h>
+#endif
+
+#ifndef MSG_NOSIGNAL
+#define MSG_NOSIGNAL 0
+#endif
 
 // Invented answers. CHAIN_CAPTAIN_SIMU_HTTP=failed never answers. CHAIN_CAPTAIN_SIMU_FORM is
 // submitted as soon as the form is served.
@@ -50,6 +62,54 @@ bool Hal::httpGet(const std::string& url, std::size_t maximumSize, std::string& 
         body.replace(position + 15, 1, code);
     }
     return body.size() <= maximumSize;
+}
+
+// Really sends the file, to try a receiver on this computer.
+bool Hal::httpUpload(const std::string& url, const std::string& path, const std::string& name,
+                     std::atomic<int>& progress, const std::atomic<bool>& cancelled)
+{
+#ifdef _WIN32
+    (void)url;
+    (void)path;
+    (void)name;
+    (void)progress;
+    (void)cancelled;
+    return false;
+#else
+    const std::size_t slash   = url.find('/', 7);
+    const std::string host    = url.substr(7, slash - 7);
+    const std::size_t colon   = host.find(':');
+    const std::string target  = slash == std::string::npos ? "/" : url.substr(slash);
+    sockaddr_in address       = {};
+    address.sin_family        = AF_INET;
+    const std::string port    = colon == std::string::npos ? "80" : host.substr(colon + 1);
+    address.sin_port          = htons(static_cast<std::uint16_t>(std::atoi(port.c_str())));
+    const std::string numbers = host.substr(0, colon);
+    if (variable("CHAIN_CAPTAIN_SIMU_HTTP") == "failed" ||
+        inet_pton(AF_INET, numbers.c_str(), &address.sin_addr) != 1) {
+        return false;
+    }
+    std::ifstream file(path, std::ios::binary);
+    const std::string body((std::istreambuf_iterator<char>(file)), {});
+    const int connection = socket(AF_INET, SOCK_STREAM, 0);
+    std::string request  = "POST " + target + " HTTP/1.1\r\nHost: " + host +
+                          "\r\nContent-Type: audio/wav\r\nContent-Disposition: attachment; filename=\"" + name +
+                          "\"\r\nConnection: close\r\nContent-Length: " + std::to_string(body.size()) + "\r\n\r\n" +
+                          body;
+    bool success =
+        !body.empty() && connect(connection, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) == 0;
+    for (std::size_t sent = 0; success && sent < request.size() && !cancelled;) {
+        const ssize_t count =
+            send(connection, request.data() + sent, std::min<std::size_t>(request.size() - sent, 4096), MSG_NOSIGNAL);
+        success = count > 0;
+        sent += success ? static_cast<std::size_t>(count) : 0;
+        progress = static_cast<int>(sent * 100 / request.size());
+    }
+    char answer[13] = {};
+    success         = success && recv(connection, answer, 12, MSG_WAITALL) == 12 && answer[9] == '2';
+    ::close(connection);
+    return success;
+#endif
 }
 
 std::string Hal::startWebSite(std::size_t maximumUpload, WebHandler handler)

@@ -32,6 +32,9 @@ void play_note(std::uint8_t midiNote, float durationSec = 0.03F, float volumeSca
 void play_tone(int frequency, float durationSec = 0.02F, float volumeScale = 0.5F);
 void stop();
 void play_pcm(const std::vector<std::int16_t>& samples);
+// Adds samples after those still to be played.
+void append_pcm(const std::vector<std::int16_t>& samples);
+std::size_t pcm_remaining();
 void stop_pcm();
 bool pcm_playing();
 PcmWaveform pcm_waveform();
