@@ -61,6 +61,13 @@
             "height": 100
         },
         {
+            "source": "images/apps/tiles.svg",
+            "symbol": "image_app_tiles",
+            "format": "GFX_RGB565_SWAPPED",
+            "width": 100,
+            "height": 100
+        },
+        {
             "source": "images/apps/sequence.svg",
             "symbol": "image_app_sequence",
             "format": "GFX_RGB565_SWAPPED",

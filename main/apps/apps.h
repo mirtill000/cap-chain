@@ -20,6 +20,7 @@
 #include "app_sequence/app_sequence.h"
 #include "app_settings/app_settings.h"
 #include "app_snake/app_snake.h"
+#include "app_tiles/app_tiles.h"
 #include "app_update/app_update.h"
 #include "app_weather/app_weather.h"
 #include "app_wifi_scan/app_wifi_scan.h"

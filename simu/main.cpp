@@ -42,6 +42,7 @@ void setup()
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppReflex>());
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppBricks>());
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppSequence>());
+    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppTiles>());
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppDice>());
 }
 
