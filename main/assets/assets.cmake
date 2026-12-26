@@ -14,6 +14,7 @@ set(CHAIN_CAPTAIN_ASSET_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_dice.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_imu_bubble_level.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_ir_copy.c"
+    "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_marble_maze.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_pomodoro_timer.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_recorder.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_remotes.c"

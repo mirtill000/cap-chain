@@ -10,6 +10,7 @@
 #include "app_imu_bubble_level/app_imu_bubble_level.h"
 #include "app_ir_copy/app_ir_copy.h"
 #include "app_launcher/app_launcher.h"
+#include "app_marble_maze/app_marble_maze.h"
 #include "app_pomodoro_timer/app_pomodoro_timer.h"
 #include "app_recorder/app_recorder.h"
 #include "app_remotes/app_remotes.h"
