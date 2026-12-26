@@ -79,3 +79,6 @@ capitano_test(fishing_rules_test
     "${ROOT}/main/apps/app_gone_fishing/fish.cpp"
     "${ROOT}/main/apps/app_gone_fishing/fishing_rules.cpp"
 )
+capitano_test(lander_rules_test
+    "${ROOT}/main/apps/app_moon_lander/lander_rules.cpp"
+)
