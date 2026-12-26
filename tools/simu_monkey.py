@@ -8,7 +8,7 @@ FOLDER is how many times PREV is pressed in the menu (0 IR Copy, 1 Games, 2 Tool
 APP how many times NEXT is pressed in the folder. The same seed gives the same buttons.
 
 SIMU_BINARY selects a build with -fsanitize=address,undefined or -fsanitize=thread in CMAKE_C_FLAGS,
-CMAKE_CXX_FLAGS and CMAKE_EXE_LINKER_FLAGS. Their reports are printed at the end, without those of M5GFX.
+CMAKE_CXX_FLAGS and CMAKE_EXE_LINKER_FLAGS. Their reports are printed at the end, without those of the simulated display.
 """
 from __future__ import annotations
 
@@ -25,6 +25,8 @@ import zmq
 from simu_shot import Simulator
 
 REPORT = re.compile(r"runtime error|ERROR: AddressSanitizer|SUMMARY: ThreadSanitizer")
+# The display of the simulator, and its window.
+IGNORED = re.compile(r"M5GFX|libgallium|misaligned")
 
 
 def change_status(simulator: Simulator, wifi: str) -> None:
@@ -96,7 +98,7 @@ def main() -> None:
         simulator.process.kill()
         simulator.close()
         lines = (Path(storage) / "simulator.log").read_text(errors="replace").splitlines()
-    reports = [line for line in lines if REPORT.search(line) and "M5GFX" not in line and "misaligned" not in line]
+    reports = [line for line in lines if REPORT.search(line) and not IGNORED.search(line)]
     print("\n".join(sorted(set(reports))))
     opened = [line.rsplit("[", 1)[-1].split("]")[0] for line in lines if line.endswith("on open")]
     print("opened:", ", ".join(name for name in opened if name != "Launcher"))

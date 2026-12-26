@@ -42,7 +42,9 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa blocca, prossimo passo.
 
 - **Prossimo passo:** richiesta in corso: dodici giochi col sensore di movimento, `docs/motion-games.md`. L'utente installa
-  la 0.11.0 e fa la "Prova 1" di quel file; poi correggere segni e sensibilità e scrivere Safe Cracker col nuovo flusso.
+  la 0.11.1 e fa la "Prova 1" di quel file; poi correggere segni e sensibilità e scrivere Safe Cracker col nuovo flusso.
+- Codice riletto e provato con tasti a caso: esito e limiti accettati in `docs/review-0.11.1.md`; `tools/simu_monkey.py`
+  ripete la prova.
 - Mancano ancora le prove delle Fasi 4-8: dal log le righe `HAL-OTA: running`, `HAL-WIFI-SCAN`, `HAL-BLE`, `HAL-MEMO` e
   gli fps dei giochi. Home, Wake-on-LAN, Ping e Password solo su richiesta.
 - Chi aggiorna dalla 0.6.0 o precedente con PlatformIO deve cancellare `sdkconfig.capitano` (`sdkconfig` con idf.py):
