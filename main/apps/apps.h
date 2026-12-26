@@ -17,6 +17,7 @@
 #include "app_launcher/app_launcher.h"
 #include "app_marble_maze/app_marble_maze.h"
 #include "app_motion_test/app_motion_test.h"
+#include "app_pet/app_pet.h"
 #include "app_pomodoro_timer/app_pomodoro_timer.h"
 #include "app_qr/app_qr.h"
 #include "app_recorder/app_recorder.h"

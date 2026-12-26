@@ -7,12 +7,14 @@ Usage (from the repository root, with pyzmq, mss and pillow installed):
 Steps: shot:NAME  log:NAME  wait:SECONDS  home  ok  prev  next  hold:BUTTON:SECONDS  imu:X:Y:Z (g)
        key:NAME:SECONDS  keydown:NAME  keyup:NAME (movements of simu/README.md)
        wifi:SIGNAL (off, low, medium, high, failed)
+SIMU_SHOT_STORAGE names a folder with files to start from, such as nvs_KEY.txt. It is not changed.
 Buttons are pressed through the simulator's ZeroMQ debugger endpoint.
 The simulator does not exercise radio, IR, heap or power consumption.
 """
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -31,6 +33,8 @@ SIZE = 240
 class Simulator:
     def __init__(self, storage: str) -> None:
         self.dir = tempfile.TemporaryDirectory()
+        if "SIMU_SHOT_STORAGE" in os.environ:
+            shutil.copytree(os.environ["SIMU_SHOT_STORAGE"], storage, dirs_exist_ok=True)
         endpoint = f"ipc://{self.dir.name}/debugger"
         env = dict(
             os.environ,
