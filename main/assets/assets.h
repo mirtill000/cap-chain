@@ -29,6 +29,7 @@ extern const gfx_image_dsc_t image_app_qr;
 extern const gfx_image_dsc_t image_app_recorder;
 extern const gfx_image_dsc_t image_app_reflex;
 extern const gfx_image_dsc_t image_app_remotes;
+extern const gfx_image_dsc_t image_app_sequence;
 extern const gfx_image_dsc_t image_app_settings;
 extern const gfx_image_dsc_t image_app_snake;
 extern const gfx_image_dsc_t image_app_update;

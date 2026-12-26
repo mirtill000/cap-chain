@@ -41,6 +41,7 @@ void setup()
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppMarbleMaze>());
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppReflex>());
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppBricks>());
+    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppSequence>());
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppDice>());
 }
 

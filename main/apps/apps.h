@@ -17,6 +17,7 @@
 #include "app_recorder/app_recorder.h"
 #include "app_reflex/app_reflex.h"
 #include "app_remotes/app_remotes.h"
+#include "app_sequence/app_sequence.h"
 #include "app_settings/app_settings.h"
 #include "app_snake/app_snake.h"
 #include "app_update/app_update.h"
