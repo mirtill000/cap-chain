@@ -10,6 +10,7 @@ set(CHAIN_CAPTAIN_ASSET_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/res_c/font_noto_sans_semibold_32.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/font_noto_sans_semibold_64.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_ble_finder.c"
+    "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_ble_remote.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_ble_scan.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_ble_trackers.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_bricks.c"
