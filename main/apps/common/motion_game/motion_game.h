@@ -1,0 +1,68 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Capitano contributors
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#pragma once
+
+#include <apps/common/motion/motion_input.h>
+#include <cstdint>
+#include <string>
+
+namespace lgfx {
+inline namespace v1 {
+class LGFX_Sprite;
+}
+}  // namespace lgfx
+
+namespace motion_game {
+
+inline constexpr float StepSeconds = 1.0F / 60.0F;
+
+struct Theme {
+    std::uint32_t background = 0xFFFFFF;
+    std::uint32_t surface    = 0xFFFFFF;
+    std::uint32_t text       = 0x000000;
+    std::uint32_t secondary  = 0x808080;
+    std::uint32_t accent     = 0x808080;
+};
+
+struct Controls {
+    motion::MotionInput& motion;
+    // Pressed since the last step.
+    bool ok       = false;
+    bool previous = false;
+    bool next     = false;
+    // OK was released before it became a pause: for the actions that a pause must not cause.
+    bool okTapped = false;
+    // OK is down now.
+    bool okHeld = false;
+};
+
+// Rules and drawing of one game. MotionGameApp provides title, instruction, calibration, pause, result and record.
+// Memory is taken in the constructor: start(), step() and draw() must not allocate.
+class MotionGame {
+public:
+    virtual ~MotionGame() = default;
+
+    virtual void start() = 0;
+    // Called 60 times for each second of play.
+    virtual void step(const Controls& controls) = 0;
+    // The whole screen.
+    virtual void draw(lgfx::LGFX_Sprite& canvas) = 0;
+    // The movement to do, above y 176, on the background color.
+    virtual void drawHint(lgfx::LGFX_Sprite& canvas, float seconds) = 0;
+    virtual bool over() const                                       = 0;
+    virtual int score() const                                       = 0;
+    virtual std::string scoreText(int score) const
+    {
+        return std::to_string(score);
+    }
+    // A few words above the score at the end.
+    virtual std::string summary() const
+    {
+        return "Game over";
+    }
+};
+
+}  // namespace motion_game

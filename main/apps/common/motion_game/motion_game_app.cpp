@@ -1,0 +1,346 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Capitano contributors
+ *
+ * SPDX-License-Identifier: MIT
+ */
+#include "motion_game_app.h"
+
+#include <M5GFX.h>
+#include <algorithm>
+#include <apps/common/audio/audio.h>
+#include <apps/common/screen_off/screen_off.h>
+#include <assets/assets.h>
+#include <cmath>
+#include <cstdlib>
+#include <hal/hal.h>
+#include <mooncake_log.h>
+
+namespace {
+
+constexpr int ScreenSize = 240;
+constexpr int Center     = ScreenSize / 2;
+constexpr int CardWidth  = 184;
+constexpr int CardHeight = 132;
+constexpr int CardY      = 54;
+constexpr int IconTile   = 112;
+
+constexpr std::uint32_t IconBackground = 0xF4F4F5;
+// Time lost by a slow frame is not played back all at once.
+constexpr float LongestFrame = 0.1F;
+// Longer than this something else was on the screen, such as an alarm.
+constexpr std::uint32_t InterruptedMs = 600;
+constexpr std::uint32_t PauseHoldMs   = 1000;
+// Keeps the last presses of a game from starting the next one.
+constexpr std::uint32_t RestartAfterMs = 600;
+constexpr std::uint32_t CalibrationMs  = 500;
+
+const lgfx::LVGLFont SmallFont{&font_noto_sans_semibold_16};
+const lgfx::LVGLFont HeaderFont{&font_noto_sans_semibold_20};
+const lgfx::LVGLFont TitleFont{&font_noto_sans_semibold_24};
+const lgfx::LVGLFont ScoreFont{&font_noto_sans_semibold_32};
+
+void write(lgfx::LGFX_Sprite& canvas, const char* text, int y, const lgfx::LVGLFont& font, std::uint32_t color,
+           std::uint32_t background)
+{
+    canvas.setFont(&font);
+    canvas.setTextDatum(lgfx::textdatum_t::middle_center);
+    canvas.setTextColor(color);
+    canvas.setBaseColor(background);
+    canvas.drawString(text, Center, y);
+}
+
+}  // namespace
+
+namespace motion_game {
+
+MotionGameApp::MotionGameApp(const GameInfo& info) : _info(info)
+{
+    auto& app_info    = setAppInfo();
+    app_info.name     = _info.name;
+    app_info.icon     = const_cast<gfx_image_dsc_t*>(_info.icon);
+    app_info.userData = &_info.theme.background;
+    auto& options     = _card.springOptions();
+
+    options.visualDuration = 0.35F;
+    options.bounce         = 0.3F;
+    options.restDelta      = 0.002F;
+    options.restSpeed      = 0.02F;
+}
+
+void MotionGameApp::onCreate()
+{
+    mclog::tagInfo(_info.name, "on create");
+}
+
+void MotionGameApp::onOpen()
+{
+    mclog::tagInfo(_info.name, "on open");
+
+    if (!GetHAL().setDisplayRenderer(DisplayRenderer::Gfx)) {
+        mclog::tagError(_info.name, "failed to activate GFX renderer");
+        close();
+        return;
+    }
+    _record.reset();
+    if (const std::string saved = GetHAL().loadAppText(_info.recordKey); !saved.empty()) {
+        _record = std::atoi(saved.c_str());
+    }
+    _key_manager = {};
+    _new_record  = false;
+    _frames      = 0;
+    _frame_time  = 0;
+    _worst_frame = 0;
+    _game        = createGame();
+    show(State::Title, GetHAL().millis());
+}
+
+void MotionGameApp::onRunning()
+{
+    if (_game == nullptr) {
+        return;
+    }
+    const std::uint32_t now = GetHAL().millis();
+    const auto event        = _key_manager.update();
+    if (event == input::KeyEvent::Home) {
+        audio::play_ui_sfx(audio::UiSfx::Back);
+        close();
+        return;
+    }
+    // Also in pause: the angle follows the device.
+    if (_state == State::Calibrating || _state == State::Playing || _state == State::Paused) {
+        if (!_sensor.update()) {
+            show(State::NoSensor, now);
+        }
+    }
+    if (_state == State::Playing) {
+        play(now, event);
+    } else if (event == input::KeyEvent::OkPressed) {
+        press(now);
+    } else if (_state == State::Calibrating && !_sensor.input().calibrating() && now - _since >= CalibrationMs) {
+        audio::play_effect({audio::EffectShape::Triangle, 660.0F, 990.0F, 0.12F, 0.25F, 0.0F});
+        _sensor.input().resetAngle();
+        _game->start();
+        show(State::Playing, now);
+    }
+
+    _card.update(static_cast<float>(now) / 1000.0F);
+    const bool playing = _state == State::Playing;
+    const bool moving  = playing || _state == State::Hint || _state == State::Calibrating;
+    if (_dirty || moving || !_card.done()) {
+        _dirty = !_card.done();
+        draw(now);
+        GetHAL().presentGfx();
+    }
+    if (playing) {
+        screen_off::stayOn();
+        countFrame(now);
+    } else {
+        _last_frame = 0;
+    }
+}
+
+void MotionGameApp::onClose()
+{
+    mclog::tagInfo(_info.name, "on close");
+    if (_frame_time > 0) {
+        mclog::tagInfo(_info.name, "{} frames, {} fps, slowest {} ms", _frames, framesPerSecond(), _worst_frame);
+        GetHAL().logMemory(_info.name);
+    }
+    _game.reset();
+}
+
+void MotionGameApp::show(State state, std::uint32_t now)
+{
+    _state      = state;
+    _since      = now;
+    _dirty      = true;
+    _last_tick  = now;
+    _pending    = 0.0F;
+    _ok         = false;
+    _tapped     = false;
+    _previous   = false;
+    _next       = false;
+    _last_frame = 0;
+    // A press that started before does not pause.
+    _held_since.reset();
+    if (state == State::Paused || state == State::Over || state == State::NoSensor) {
+        _card.teleport(0.0F);
+        _card.move(1.0F);
+    } else {
+        _card.teleport(1.0F);
+    }
+}
+
+void MotionGameApp::press(std::uint32_t now)
+{
+    if (_state == State::Calibrating || (_state == State::Over && now - _since < RestartAfterMs)) {
+        return;
+    }
+    audio::play_ui_sfx(audio::UiSfx::Confirm);
+    if (_state == State::Title) {
+        show(State::Hint, now);
+    } else if (_state == State::Paused) {
+        show(State::Playing, now);
+    } else {
+        _sensor.start();
+        show(State::Calibrating, now);
+    }
+}
+
+void MotionGameApp::play(std::uint32_t now, input::KeyEvent event)
+{
+    const std::uint32_t elapsed = now - _last_tick;
+    _last_tick                  = now;
+
+    const bool held = GetHAL().btnA.isPressed();
+    if (event == input::KeyEvent::OkPressed) {
+        _ok         = true;
+        _held_since = now;
+    } else if (!held && _held_since) {
+        _tapped = true;
+        _held_since.reset();
+    }
+    _previous = _previous || event == input::KeyEvent::Previous;
+    _next     = _next || event == input::KeyEvent::Next;
+    if (elapsed >= InterruptedMs || (_held_since && now - *_held_since >= PauseHoldMs)) {
+        audio::play_ui_sfx(audio::UiSfx::Confirm);
+        show(State::Paused, now);
+        return;
+    }
+
+    _pending += std::min(static_cast<float>(elapsed) / 1000.0F, LongestFrame);
+    while (_pending >= StepSeconds && !_game->over()) {
+        _pending -= StepSeconds;
+        _game->step({_sensor.input(), _ok, _previous, _next, _tapped, held});
+        _ok       = false;
+        _tapped   = false;
+        _previous = false;
+        _next     = false;
+    }
+    if (_game->over()) {
+        finish(now);
+    }
+}
+
+void MotionGameApp::finish(std::uint32_t now)
+{
+    const int score = _game->score();
+    _new_record     = score > _record.value_or(0);
+    if (_new_record) {
+        _record = score;
+        if (!GetHAL().saveAppText(_info.recordKey, std::to_string(score))) {
+            mclog::tagWarn(_info.name, "failed to save the record");
+        }
+    }
+    audio::play_ui_sfx(_new_record ? audio::UiSfx::Confirm : audio::UiSfx::Boundary);
+    show(State::Over, now);
+}
+
+void MotionGameApp::countFrame(std::uint32_t now)
+{
+    if (_last_frame != 0) {
+        const std::uint32_t elapsed = now - _last_frame;
+        ++_frames;
+        _frame_time += elapsed;
+        _worst_frame = std::max(_worst_frame, elapsed);
+    }
+    _last_frame = now;
+}
+
+int MotionGameApp::framesPerSecond() const
+{
+    return _frame_time == 0 ? 0 : static_cast<int>(_frames * 1000U / _frame_time);
+}
+
+/* --------------------------------- Drawing -------------------------------- */
+
+void MotionGameApp::draw(std::uint32_t now)
+{
+    auto& canvas = GetHAL().gfxCanvas();
+    canvas.setTextSize(1);
+    switch (_state) {
+        case State::Title:
+            drawTitle(canvas);
+            break;
+        case State::Hint:
+            drawHint(canvas, now);
+            break;
+        case State::Calibrating:
+            drawCalibration(canvas);
+            break;
+        case State::Playing:
+            _game->draw(canvas);
+            break;
+        case State::Paused:
+        case State::Over:
+            _game->draw(canvas);
+            drawCard(canvas);
+            break;
+        case State::NoSensor:
+            canvas.fillScreen(_info.theme.background);
+            drawCard(canvas);
+            break;
+    }
+}
+
+void MotionGameApp::drawTitle(lgfx::LGFX_Sprite& canvas) const
+{
+    const auto& theme = _info.theme;
+    canvas.fillScreen(theme.background);
+    canvas.fillSmoothRoundRect(Center - IconTile / 2, 22, IconTile, IconTile, 26, IconBackground);
+    const auto& icon = *_info.icon;
+    canvas.pushImage(Center - icon.width / 2, 22 + (IconTile - icon.height) / 2, icon.width, icon.height,
+                     static_cast<const lgfx::swap565_t*>(icon.data));
+    write(canvas, _info.name, 156, TitleFont, theme.text, theme.background);
+    write(canvas, _record ? ("Best " + _game->scoreText(*_record)).c_str() : "No record yet", 184, SmallFont,
+          theme.secondary, theme.background);
+    write(canvas, "OK to play", 214, SmallFont, theme.text, theme.background);
+}
+
+void MotionGameApp::drawHint(lgfx::LGFX_Sprite& canvas, std::uint32_t now)
+{
+    const auto& theme = _info.theme;
+    canvas.fillScreen(theme.background);
+    _game->drawHint(canvas, static_cast<float>(now - _since) / 1000.0F);
+    write(canvas, _info.hint, 190, SmallFont, theme.text, theme.background);
+    write(canvas, "OK to start", 216, SmallFont, theme.secondary, theme.background);
+}
+
+void MotionGameApp::drawCalibration(lgfx::LGFX_Sprite& canvas) const
+{
+    const auto& theme    = _info.theme;
+    const float progress = _sensor.input().calibrationProgress();
+    canvas.fillScreen(theme.background);
+    canvas.fillSmoothCircle(Center, 96, 54, theme.surface);
+    canvas.fillSmoothCircle(Center, 96, 10 + static_cast<int>(std::lround(progress * 36.0F)), theme.accent);
+    write(canvas, "Hold it still", 182, HeaderFont, theme.text, theme.background);
+}
+
+void MotionGameApp::drawCard(lgfx::LGFX_Sprite& canvas)
+{
+    const auto& theme   = _info.theme;
+    std::string caption = "Paused";
+    std::string title   = _info.name;
+    const char* button  = "Go on";
+    if (_state == State::Over) {
+        caption = _new_record ? "New record!" : _game->summary();
+        title   = _game->scoreText(_game->score());
+        button  = "Again";
+    } else if (_state == State::NoSensor) {
+        caption = "No motion sensor";
+        button  = "Again";
+    } else if (framesPerSecond() > 0) {
+        caption += ", " + std::to_string(framesPerSecond()) + " fps";
+    }
+
+    const int x = Center - CardWidth / 2;
+    const int y = CardY + static_cast<int>(std::lround((1.0F - _card.directValue()) * 60.0F));
+    canvas.fillSmoothRoundRect(x - 5, y - 5, CardWidth + 10, CardHeight + 10, 27, theme.accent);
+    canvas.fillSmoothRoundRect(x, y, CardWidth, CardHeight, 22, theme.surface);
+    write(canvas, caption.c_str(), y + 24, SmallFont, theme.secondary, theme.surface);
+    write(canvas, title.c_str(), y + 58, _state == State::Over ? ScoreFont : TitleFont, theme.text, theme.surface);
+    canvas.fillSmoothRoundRect(Center - 50, y + 86, 100, 34, 17, theme.accent);
+    write(canvas, button, y + 103, SmallFont, 0xFFFFFF, theme.accent);
+}
+
+}  // namespace motion_game

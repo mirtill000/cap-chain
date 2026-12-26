@@ -33,6 +33,10 @@ public:
     // To be called once for each frame. False when the sensor does not answer.
     bool update();
 
+    const MotionInput& input() const
+    {
+        return _input;
+    }
     MotionInput& input()
     {
         return _input;
