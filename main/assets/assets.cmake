@@ -22,6 +22,7 @@ set(CHAIN_CAPTAIN_ASSET_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_settings.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_snake.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_update.c"
+    "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_weather.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_wifi_scan.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_boot_chain_captain_logo.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_chain_iot_change_history_fill.c"

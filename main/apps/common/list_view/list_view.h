@@ -34,7 +34,7 @@ struct ListTheme {
 struct ListRow {
     std::string title;
     std::string subtitle;
-    // Signal bars lit, 0-4.
+    // Signal bars lit, 0-4. Hidden when negative.
     int bars = 0;
 
     bool operator==(const ListRow& other) const
@@ -82,7 +82,9 @@ private:
     uitk::AnimateValue _camera_y;
 };
 
-// ASCII text no wider than the given width; the fonts have no other characters.
+// Text with the characters of the fonts only: accents are removed, other characters become '?'.
+std::string asciiText(std::string_view text);
+// ASCII text no wider than the given width.
 std::string fitText(lgfx::LGFX_Sprite& canvas, const void* font, std::string_view text, int width);
 void drawSignalBars(lgfx::LGFX_Sprite& canvas, int x, int bottom, int bars, std::uint32_t on, std::uint32_t off);
 void drawBusyDot(lgfx::LGFX_Sprite& canvas, int x, int y, std::uint32_t now, std::uint32_t color,

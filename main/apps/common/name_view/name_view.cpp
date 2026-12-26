@@ -5,9 +5,6 @@
  */
 #include "name_view.h"
 
-#include "../remote_book.h"
-#include "theme.h"
-
 #include <M5GFX.h>
 #include <apps/common/audio/audio.h>
 #include <assets/assets.h>
@@ -45,9 +42,10 @@ int wrap(int position)
 
 }  // namespace
 
-namespace remotes {
+namespace view {
 
-NameView::NameView(std::string name) : _name(std::move(name))
+NameView::NameView(const ListTheme& theme, std::string title, std::size_t maximumSize, std::string name)
+    : _theme(theme), _title(std::move(title)), _maximum_size(maximumSize), _name(std::move(name))
 {
     auto& options          = _wheel.springOptions();
     options.visualDuration = 0.22F;
@@ -79,7 +77,7 @@ NameView::Result NameView::handleInput(input::KeyEvent event)
             }
         } else {
             const std::string character = Characters[index - FirstCharacter] == ' ' ? " " : label(index);
-            const bool accepted         = _name.size() < MaximumNameSize && !(character == " " && startsWord());
+            const bool accepted         = _name.size() < _maximum_size && !(character == " " && startsWord());
             audio::play_ui_sfx(accepted ? audio::UiSfx::Confirm : audio::UiSfx::Boundary);
             if (accepted) {
                 _name += character;
@@ -130,27 +128,27 @@ void NameView::update(std::uint32_t now)
 void NameView::draw()
 {
     auto& canvas = GetHAL().gfxCanvas();
-    canvas.fillScreen(BackgroundColor);
+    canvas.fillScreen(_theme.background);
     canvas.setTextSize(1);
     canvas.setTextDatum(lgfx::textdatum_t::middle_left);
     canvas.setFont(&TitleFont);
-    canvas.setTextColor(SecondaryColor);
-    canvas.setBaseColor(BackgroundColor);
-    canvas.drawString("Name", 20, 24);
+    canvas.setTextColor(_theme.secondary);
+    canvas.setBaseColor(_theme.background);
+    canvas.drawString(_title.c_str(), 20, 24);
 
-    canvas.fillSmoothRoundRect(11, FieldY, 218, FieldHeight, 16, SurfaceColor);
+    canvas.fillSmoothRoundRect(11, FieldY, 218, FieldHeight, 16, _theme.surface);
     canvas.setTextDatum(lgfx::textdatum_t::middle_center);
-    canvas.setTextColor(TextColor);
-    canvas.setBaseColor(SurfaceColor);
+    canvas.setTextColor(_theme.text);
+    canvas.setBaseColor(_theme.surface);
     const auto* font = canvas.textWidth(_name.c_str(), &NameFont) <= 190 ? &NameFont : &SmallFont;
     canvas.setFont(font);
     canvas.drawString(_name.c_str(), CenterX, FieldY + FieldHeight / 2 - 1);
     const int cursor_x = CenterX + canvas.textWidth(_name.c_str(), font) / 2 + 3;
-    canvas.fillSmoothRoundRect(cursor_x, FieldY + 16, 3, FieldHeight - 32, 1, AccentColor);
+    canvas.fillSmoothRoundRect(cursor_x, FieldY + 16, 3, FieldHeight - 32, 1, _theme.accent);
 
     canvas.fillSmoothRoundRect(CenterX - BoxWidth / 2 - 4, WheelY - BoxHeight / 2 - 4, BoxWidth + 8, BoxHeight + 8, 22,
-                               AccentColor);
-    canvas.fillSmoothRoundRect(CenterX - BoxWidth / 2, WheelY - BoxHeight / 2, BoxWidth, BoxHeight, 18, SurfaceColor);
+                               _theme.accent);
+    canvas.fillSmoothRoundRect(CenterX - BoxWidth / 2, WheelY - BoxHeight / 2, BoxWidth, BoxHeight, 18, _theme.surface);
 
     const float wheel = _wheel.directValue();
     const int nearest = static_cast<int>(std::lround(wheel));
@@ -164,8 +162,8 @@ void NameView::draw()
                    : offset * WheelPitch + std::copysign(static_cast<float>(BoxWidth - WheelPitch) / 2.0F, offset);
         const int x = CenterX + static_cast<int>(std::lround(spread));
         canvas.setFont(inside && text.size() == 1 ? &LargeFont : (inside ? &SmallFont : &TitleFont));
-        canvas.setTextColor(inside ? TextColor : SecondaryColor);
-        canvas.setBaseColor(inside ? SurfaceColor : BackgroundColor);
+        canvas.setTextColor(inside ? _theme.text : _theme.secondary);
+        canvas.setBaseColor(inside ? _theme.surface : _theme.background);
         if (inside) {
             canvas.setClipRect(CenterX - BoxWidth / 2, WheelY - BoxHeight / 2, BoxWidth, BoxHeight);
         }
@@ -174,4 +172,4 @@ void NameView::draw()
     }
 }
 
-}  // namespace remotes
+}  // namespace view

@@ -30,6 +30,7 @@ extern const gfx_image_dsc_t image_app_remotes;
 extern const gfx_image_dsc_t image_app_settings;
 extern const gfx_image_dsc_t image_app_snake;
 extern const gfx_image_dsc_t image_app_update;
+extern const gfx_image_dsc_t image_app_weather;
 extern const gfx_image_dsc_t image_app_wifi_scan;
 extern const gfx_image_dsc_t image_boot_chain_captain_logo;
 extern const gfx_image_dsc_t image_folder_daily;

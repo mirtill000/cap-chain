@@ -174,7 +174,7 @@ void ListView::draw(std::uint32_t now)
 void ListView::drawRow(lgfx::LGFX_Sprite& canvas, const ListRow& row, int y) const
 {
     canvas.fillSmoothRoundRect(RowX, y, RowWidth, RowHeight, RowRadius, _theme.surface);
-    const int text_width = RowWidth - TextInset * 3 - BarsWidth;
+    const int text_width = RowWidth - TextInset * 2 - (row.bars >= 0 ? TextInset + BarsWidth : 0);
     canvas.setTextDatum(lgfx::textdatum_t::middle_left);
     canvas.setBaseColor(_theme.surface);
     canvas.setFont(&TitleFont);
@@ -183,22 +183,35 @@ void ListView::drawRow(lgfx::LGFX_Sprite& canvas, const ListRow& row, int y) con
     canvas.setFont(&SubtitleFont);
     canvas.setTextColor(_theme.secondary);
     canvas.drawString(fitText(canvas, &SubtitleFont, row.subtitle, text_width).c_str(), RowX + TextInset, y + 40);
-    drawSignalBars(canvas, RowX + RowWidth - TextInset - BarsWidth, y + 39, row.bars, _theme.accent, _theme.track);
+    if (row.bars >= 0) {
+        drawSignalBars(canvas, RowX + RowWidth - TextInset - BarsWidth, y + 39, row.bars, _theme.accent, _theme.track);
+    }
 }
 
-std::string fitText(lgfx::LGFX_Sprite& canvas, const void* font, std::string_view text, int width)
+std::string asciiText(std::string_view text)
 {
-    const auto* gfx_font = static_cast<const lgfx::LVGLFont*>(font);
+    // U+00C0 to U+00FF.
+    constexpr std::string_view Latin = "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty";
     std::string ascii;
-    for (const char character : text) {
-        const auto byte = static_cast<unsigned char>(character);
+    for (std::size_t index = 0; index < text.size(); ++index) {
+        const auto byte = static_cast<unsigned char>(text[index]);
+        const auto next = index + 1 < text.size() ? static_cast<unsigned char>(text[index + 1]) : 0U;
         if (byte >= 0x20 && byte <= 0x7E) {
-            ascii += character;
+            ascii += text[index];
+        } else if (byte == 0xC3 && next >= 0x80 && next <= 0xBF) {
+            ascii += Latin[next - 0x80];
         } else if ((byte & 0xC0U) != 0x80U) {
             // One mark for each UTF-8 character.
             ascii += '?';
         }
     }
+    return ascii;
+}
+
+std::string fitText(lgfx::LGFX_Sprite& canvas, const void* font, std::string_view text, int width)
+{
+    const auto* gfx_font = static_cast<const lgfx::LVGLFont*>(font);
+    std::string ascii    = asciiText(text);
     if (canvas.textWidth(ascii.c_str(), gfx_font) <= width) {
         return ascii;
     }

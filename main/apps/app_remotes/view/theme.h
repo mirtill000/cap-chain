@@ -6,6 +6,7 @@
 #pragma once
 
 #include <apps/app_settings/view/menu/menu_item.h>
+#include <apps/common/list_view/list_view.h>
 #include <cstdint>
 
 namespace remotes {
@@ -32,6 +33,15 @@ inline constexpr settings::view::Theme MenuTheme = {
     .controlHighlight = 0xFFFFFF,
     .disabledSurface  = 0xF8E4CF,
     .disabledText     = 0xCDAE90,
+};
+
+inline constexpr ::view::ListTheme TypingTheme = {
+    .background = BackgroundColor,
+    .surface    = SurfaceColor,
+    .text       = TextColor,
+    .secondary  = SecondaryColor,
+    .accent     = AccentColor,
+    .track      = TrackColor,
 };
 
 }  // namespace remotes

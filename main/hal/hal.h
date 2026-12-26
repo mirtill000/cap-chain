@@ -486,6 +486,15 @@ public:
     bool takeWifiScan(std::vector<WifiNetwork>& networks);
     WifiStatus getWifiStatus() const;
 
+    // Waits for the whole answer: call it away from the main loop. Certificates are verified.
+    bool httpGet(const std::string& url, std::size_t maximumSize, std::string& body);
+    // Serves one page to the local network at an address that cannot be guessed, and returns that address.
+    // The handler gets the submitted form in another task and returns the page to show next.
+    using WebFormHandler = std::function<std::string(const std::string& body)>;
+    std::string startWebForm(std::string page, WebFormHandler onSubmit);
+    // The handler is not called any more once this returns.
+    void stopWebForm();
+
     /* -------------------------------- Bluetooth ------------------------------- */
     // Listens to advertising packets without transmitting. Never together with Wi-Fi.
     BleScanStart startBleScan();

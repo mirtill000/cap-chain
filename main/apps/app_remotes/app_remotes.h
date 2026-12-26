@@ -6,12 +6,12 @@
 #pragma once
 
 #include "remote_book.h"
-#include "view/name_view.h"
 #include "view/status_view.h"
 #include "view/theme.h"
 
 #include <apps/app_settings/view/menu/menu_view.h>
 #include <apps/common/key_manager/key_manager.h>
+#include <apps/common/name_view/name_view.h>
 #include <apps/common/worker/worker.h>
 #include <cstddef>
 #include <cstdint>
@@ -127,7 +127,7 @@ private:
     std::vector<PageState> _pages;
 
     std::unique_ptr<settings::view::MenuView> _menu;
-    std::unique_ptr<remotes::NameView> _name_view;
+    std::unique_ptr<::view::NameView> _name_view;
     std::unique_ptr<remotes::StatusView> _status_view;
     std::vector<settings::view::MenuSection> _sections;
     // Menu items only refer to their text.

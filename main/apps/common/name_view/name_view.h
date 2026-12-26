@@ -6,17 +6,19 @@
 #pragma once
 
 #include <apps/common/key_manager/key_manager.h>
+#include <apps/common/list_view/list_view.h>
+#include <cstddef>
 #include <cstdint>
 #include <smooth_ui_toolkit.hpp>
 #include <string>
 #include <uitk/short_namespace.hpp>
 
-namespace remotes {
+namespace view {
 
 // Types a name with three buttons: PREV and NEXT turn the wheel, OK takes the character.
 class NameView {
 public:
-    explicit NameView(std::string name = {});
+    NameView(const ListTheme& theme, std::string title, std::size_t maximumSize, std::string name = {});
 
     enum class Result : std::uint8_t {
         Editing,
@@ -32,6 +34,9 @@ private:
     std::string label(int index) const;
     bool startsWord() const;
 
+    ListTheme _theme;
+    std::string _title;
+    std::size_t _maximum_size;
     std::string _name;
     // Not wrapped, so that the wheel always turns in the direction of the button.
     int _position = 0;
@@ -39,4 +44,4 @@ private:
     bool _dirty = true;
 };
 
-}  // namespace remotes
+}  // namespace view

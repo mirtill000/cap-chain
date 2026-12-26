@@ -157,7 +157,7 @@ void AppRemotes::onRunning()
             if (event == input::KeyEvent::Home) {
                 audio::play_ui_sfx(audio::UiSfx::Back);
                 back();
-            } else if (_name_view->handleInput(event) == NameView::Result::Done) {
+            } else if (_name_view->handleInput(event) == ::view::NameView::Result::Done) {
                 const auto on_name     = page().onName;
                 const std::string name = _name_view->name();
                 on_name(name);
@@ -227,7 +227,7 @@ void AppRemotes::showPage()
     _status_view.reset();
     switch (page().page) {
         case Page::TypeName:
-            _name_view = std::make_unique<NameView>(page().title);
+            _name_view = std::make_unique<::view::NameView>(TypingTheme, "Name", MaximumNameSize, page().title);
             break;
         case Page::Copy:
         case Page::Run:
