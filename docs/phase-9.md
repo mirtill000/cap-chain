@@ -36,3 +36,12 @@ Tutte le funzioni sono compilate e viste nel simulatore (`docs/ui/phase9/`); nes
 - Se il ritardo supera 10 minuti, o se l'ora
   viene spostata, quella volta la sveglia non suona.
 - Il volume è quello di Settings: a zero la sveglia si vede soltanto. Con il solo muto suona lo stesso, come Pomodoro.
+
+## Controlli
+
+- Firmware compilato con ESP-IDF e con PlatformIO, `dependencies.lock` invariato, 11 test su 11.
+- Tasti a caso per circa 70 secondi in 18 prove, con controlli su memoria e valori (`address,undefined`), sveglie che
+  scattano e schermo che si spegne: nessun errore, tolti gli accessi non allineati di M5GFX. Il controllo sulla concorrenza
+  (`thread`) non è stato ripetuto.
+- `tools/release.py` provato con compilazione, `gh` e repository finti: rifiuti, conferme e pubblicazione. Il percorso
+  senza `gh`, dalla pagina di GitHub, e una pubblicazione vera non sono provati.
