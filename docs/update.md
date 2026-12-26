@@ -3,7 +3,8 @@
 L'app Update (cartella Tools) scarica `capitano.ota` dall'ultima release GitHub di `mirtill000/cap-chain`. La cerca solo
 quando si preme Check, usando la rete Wi-Fi già salvata.
 
-Stato: provato in emulazione QEMU ESP32-S3 (vedi sotto), **non ancora sul dispositivo**.
+Stato: installato sul dispositivo e provato in emulazione QEMU ESP32-S3 (vedi sotto). Un aggiornamento scaricato da una
+release vera e "Go back" non sono ancora confermati sul dispositivo.
 
 ## Chiave, una sola volta
 

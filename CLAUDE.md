@@ -25,8 +25,8 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 | 0 | Backup 16 MB e `docs/restore.md` | provato sul dispositivo | `Backup OK` riferito dall'utente; SHA-256 non comunicato; ripristino non provato |
 | 0 | Flash V0.2 e controllo guidato | provato sul dispositivo | "Funziona tutto" riferito dall'utente |
 | 1 | Cartelle nel launcher + Dice | provato sul dispositivo | `docs/ui/phase1/`; "Funziona tutto" riferito dall'utente |
-| 2 | Partizioni 16 MB + OTA firmato con rollback | compilato e visto nel simulatore | migrazione, firma e rollback provati in QEMU (`docs/update.md`); da provare sul dispositivo |
-| 3 | IR Copy esteso e macro | da fare | |
+| 2 | Partizioni 16 MB + OTA firmato con rollback | provato sul dispositivo | "Funziona tutto" riferito dall'utente, senza dettagli: aggiornamento da release, "Go back" e heap minimo non confermati; prove QEMU in `docs/update.md` |
+| 3 | IR Copy esteso e macro | compilato e visto nel simulatore | app Remotes in Daily, `docs/remotes.md`, `docs/ui/phase3/`; da provare con due apparecchi reali |
 | 4 | Wi-Fi Scan, BLE Scan | da fare | |
 | 5 | Motore giochi, Snake, Marble Maze, Reflex | da fare | |
 | 6 | Weather, QR | da fare | |
@@ -37,8 +37,12 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 
 Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa blocca, prossimo passo.
 
-- **Prossimo passo:** con l'ok dell'utente, `tools/ota.py keygen`, flash della Fase 2 e prove: dati ancora presenti,
-  Update, un aggiornamento 0.3.1 da release, "Go back". Annotare l'heap minimo in `docs/size.md`. Poi Fase 3.
+- **Prossimo passo:** l'utente installa la 0.4.0 (Fase 3), via USB o come primo aggiornamento da release, e prova
+  Remotes con due apparecchi reali; chiedergli l'heap minimo dal log. Poi Fase 4.
+- La chiave pubblica OTA non è su `origin/capitano`: va committata dal computer dell'utente, o ogni build senza di essa
+  ha Update disattivato.
+- Remotes riusa il menu di Settings e i file IR di IR Copy, che resta invariata. `common::Worker` esegue file e rete fuori
+  dal ciclo principale: usarlo anche nelle prossime app. Il simulatore si compila in C++17.
 - La migrazione da 0x590000 è in `main/hal/storage_migration.cpp`; FAT è senza nomi lunghi: solo nomi 8.3.
 - OTA: `main/hal/ota_receiver.cpp` (pacchetto e download), `hal_ota.cpp` (task e stato), `tools/ota.py` (chiavi e firma).
   Nel simulatore `CHAIN_CAPTAIN_SIMU_OTA` sceglie l'esito. La chiave vera si genera solo sul computer dell'utente.
