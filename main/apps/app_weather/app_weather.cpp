@@ -11,10 +11,11 @@
 #include <mooncake_log.h>
 #include <utility>
 
+using weather::ForecastKey;
+using weather::PlaceKey;
+
 namespace {
 
-constexpr char PlaceKey[]                 = "weather_place";
-constexpr char ForecastKey[]              = "weather_last";
 constexpr std::size_t MaximumCitySize     = 20;
 constexpr std::size_t MaximumSavedSize    = 2000;
 constexpr std::uint32_t RefreshIntervalMs = 15 * 60 * 1000;

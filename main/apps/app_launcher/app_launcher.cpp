@@ -14,6 +14,14 @@
 #include <mooncake_log.h>
 #include <algorithm>
 
+namespace {
+
+// Of the selector: it covers the screen between the dashboard and the carousel.
+constexpr std::uint32_t MenuColor       = 0x899BB9;
+constexpr std::uint32_t InputIntervalMs = 20;
+
+}  // namespace
+
 void AppLauncher::onLauncherCreate()
 {
     mclog::tagInfo(getAppInfo().name, "on create");
@@ -38,10 +46,10 @@ void AppLauncher::onLauncherOpen()
         _boot_fade_start     = GetHAL().millis();
         _boot_fading         = true;
     } else {
-        _create_view();
+        _create_screen();
     }
 #else
-    _create_view();
+    _create_screen();
 #endif
 }
 
@@ -65,8 +73,75 @@ void AppLauncher::_create_view(std::optional<std::uint32_t> transitionColor)
     _view = std::make_unique<view::LauncherView>();
     _view->init(_items(), _folder ? _folder_index : _root_index, transitionColor);
     _view->onAppClicked = [this](int appId) { _handle_click(appId); };
-    if (_folder) {
-        _view->onHome = [this]() { _folder_to_leave = true; };
+    _view->onHome       = [this]() { (_folder ? _folder_to_leave : _dashboard_to_open) = true; };
+}
+
+void AppLauncher::_create_screen()
+{
+    if (!_on_dashboard) {
+        _create_view();
+        return;
+    }
+    std::optional<std::uint32_t> color;
+    if (_dashboard_item && *_dashboard_item != view::DashboardView::Item::Menu) {
+        color = _app_color(_dashboard_app(*_dashboard_item));
+    }
+    _create_dashboard(_dashboard_item.value_or(view::DashboardView::Item::Menu), color);
+}
+
+void AppLauncher::_create_dashboard(view::DashboardView::Item selected, std::optional<std::uint32_t> transitionColor)
+{
+    _view.reset();
+    view::getToastManager().clear();
+    _on_dashboard = true;
+    _dashboard    = std::make_unique<view::DashboardView>();
+    _dashboard->init(selected, transitionColor);
+    _dashboard->onOpen = [this](view::DashboardView::Item item) { _dashboard_item = item; };
+}
+
+// -1 when it is not installed.
+int AppLauncher::_dashboard_app(view::DashboardView::Item item)
+{
+    const char* name = item == view::DashboardView::Item::Weather ? "Weather" : "Pet";
+    for (const auto& app : getAppProps()) {
+        if (app.info.name == name) {
+            return app.appID;
+        }
+    }
+    return -1;
+}
+
+std::uint32_t AppLauncher::_app_color(int appId)
+{
+    for (const auto& app : getAppProps()) {
+        if (app.appID == appId && app.info.userData != nullptr) {
+            return *static_cast<const std::uint32_t*>(app.info.userData);
+        }
+    }
+    return MenuColor;
+}
+
+void AppLauncher::_update_dashboard(std::uint32_t now, input::KeyEvent event)
+{
+    _dashboard_item.reset();
+    _dashboard->handleInput(event);
+    _dashboard->update(now);
+    if (!_dashboard_item) {
+        return;
+    }
+    if (*_dashboard_item == view::DashboardView::Item::Menu) {
+        _dashboard.reset();
+        _on_dashboard = false;
+        _root_index   = std::max(_root_index, 0);
+        _create_view(MenuColor);
+        return;
+    }
+    const int app = _dashboard_app(*_dashboard_item);
+    if (app >= 0) {
+        mclog::tagInfo(getAppInfo().name, "open app id: {}", app);
+        openApp(app);
+    } else {
+        _create_dashboard(view::DashboardView::Item::Menu);
     }
 }
 
@@ -126,31 +201,36 @@ void AppLauncher::onLauncherRunning()
         constexpr std::uint32_t BootSplashHoldMs = 800;
         if (GetHAL().millis() - _boot_hold_start >= BootSplashHoldMs) {
             _boot_holding = false;
-            _create_view();
+            _create_screen();
             audio::play_ui_sfx(audio::UiSfx::Confirm);
         }
     }
 #endif
 
-    if (!_view) {
+    if (!_view && !_dashboard) {
         return;
     }
     auto& hal             = GetHAL();
     const auto now        = hal.millis();
-    const bool poll_input = now - _last_input_poll > _view->getConfig().readInputInterval;
+    const bool poll_input = now - _last_input_poll > (_view ? _view->getConfig().readInputInterval : InputIntervalMs);
     input::KeyEvent event = input::KeyEvent::None;
     if (poll_input) {
         event            = _key_manager.update();
         _last_input_poll = now;
     }
     const bool activity = event != input::KeyEvent::None || hal.btnPwr.isPressed() || hal.btnA.isPressed() ||
-                          hal.btnB.isPressed() || hal.btnC.isPressed() || _view->isOpening() || _view->isPressing();
+                          hal.btnB.isPressed() || hal.btnC.isPressed() ||
+                          (_view ? _view->isOpening() || _view->isPressing() : _dashboard->isOpening());
     const bool was_active = _screensaver.active();
     const bool consumed   = _screensaver.update(now, activity);
     if (was_active && !_screensaver.active()) {
-        _view->redraw();
+        _view ? _view->redraw() : _dashboard->redraw();
     }
     if (consumed) {
+        return;
+    }
+    if (_dashboard) {
+        _update_dashboard(now, event);
         return;
     }
     if (poll_input) {
@@ -158,6 +238,10 @@ void AppLauncher::onLauncherRunning()
     }
     _view->update(now);
     _update_folder();
+    if (_dashboard_to_open) {
+        _dashboard_to_open = false;
+        _create_dashboard(view::DashboardView::Item::Menu, MenuColor);
+    }
 }
 
 void AppLauncher::onLauncherClose()
@@ -166,6 +250,7 @@ void AppLauncher::onLauncherClose()
 
     _screensaver.reset(GetHAL().millis());
     _view.reset();
+    _dashboard.reset();
     view::getToastManager().clear();
 }
 

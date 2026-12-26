@@ -153,6 +153,11 @@ private:
 
 namespace weather {
 
+void drawSky(lgfx::LGFX_Sprite& canvas, int x, int y, int size, std::uint32_t background, Sky sky, bool night)
+{
+    SkyPainter(canvas, x, y, size, background).draw(sky, night);
+}
+
 void draw(const Content& content)
 {
     auto& canvas = GetHAL().gfxCanvas();

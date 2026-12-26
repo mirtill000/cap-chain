@@ -6,6 +6,7 @@
 #pragma once
 
 #include "folders.h"
+#include "view/dashboard.h"
 #include "view/view.h"
 #include <apps/common/screensaver/controller.h>
 #include <memory>
@@ -23,11 +24,23 @@ public:
 
 private:
     void _create_view(std::optional<std::uint32_t> transitionColor = std::nullopt);
+    void _create_dashboard(view::DashboardView::Item selected,
+                           std::optional<std::uint32_t> transitionColor = std::nullopt);
+    // The screen from which the last app was opened.
+    void _create_screen();
     void _handle_click(int appId);
+    void _update_dashboard(std::uint32_t now, input::KeyEvent event);
+    int _dashboard_app(view::DashboardView::Item item);
+    std::uint32_t _app_color(int appId);
     void _update_folder();
     std::vector<mooncake::AppProps_t> _items();
 
     std::unique_ptr<view::LauncherView> _view;
+    // The first screen, in place of the carousel. Home goes back to it.
+    std::unique_ptr<view::DashboardView> _dashboard;
+    bool _on_dashboard      = true;
+    bool _dashboard_to_open = false;
+    std::optional<view::DashboardView::Item> _dashboard_item;
     input::KeyManager _key_manager;
     screensaver::Controller _screensaver;
     std::uint32_t _last_input_poll = 0;

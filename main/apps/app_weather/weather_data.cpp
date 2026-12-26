@@ -7,12 +7,15 @@
 
 #include <ArduinoJson.h>
 #include <algorithm>
+#include <apps/common/calendar/calendar.h>
 #include <cmath>
 #include <cstdio>
 
 namespace weather {
 
 namespace {
+
+constexpr std::int64_t MinutesPerDay = 24 * 60;
 
 // WMO weather interpretation codes, as documented by Open-Meteo.
 Sky skyOf(int code)
@@ -65,6 +68,21 @@ bool validPlace(const Place& place)
 int rounded(double value)
 {
     return static_cast<int>(std::lround(std::clamp(value, -999.0, 999.0)));
+}
+
+// Of a text such as 2026-12-26T14:15. 0 when it is not one.
+std::int64_t minutesOf(const std::string& time)
+{
+    int year   = 0;
+    int month  = 0;
+    int day    = 0;
+    int hour   = 0;
+    int minute = 0;
+    if (std::sscanf(time.c_str(), "%4d-%2d-%2dT%2d:%2d", &year, &month, &day, &hour, &minute) != 5 || month < 1 ||
+        month > 12 || day < 1 || day > 31) {
+        return 0;
+    }
+    return static_cast<std::int64_t>(common::daysSinceEpoch(year, month, day)) * MinutesPerDay + hour * 60 + minute;
 }
 
 }  // namespace
@@ -140,6 +158,7 @@ bool parseForecast(const std::string& json, Forecast& forecast)
     result.sky             = skyOf(current["weather_code"]);
     const std::string time = current["time"] | "";
     result.time            = time.size() >= 16 ? time.substr(11, 5) : "";
+    result.minutes         = minutesOf(time);
     for (std::size_t index = 0; index < result.days.size(); ++index) {
         auto& day = result.days[index];
         if (!weekdayOf(daily["time"][index], day.weekday) || !daily["temperature_2m_max"][index].is<double>() ||
@@ -152,6 +171,28 @@ bool parseForecast(const std::string& json, Forecast& forecast)
     }
     forecast = std::move(result);
     return true;
+}
+
+Outlook outlookAt(const Forecast& forecast, std::int64_t minutes)
+{
+    // The clock of the device may be a little behind.
+    constexpr std::int64_t Early = 15;
+    constexpr std::int64_t Fresh = 2 * 60;
+
+    Outlook outlook;
+    const std::int64_t age = minutes - forecast.minutes;
+    const std::int64_t day = minutes / MinutesPerDay - forecast.minutes / MinutesPerDay;
+    if (forecast.minutes <= 0 || age < -Early || day >= static_cast<std::int64_t>(forecast.days.size())) {
+        return outlook;
+    }
+    const auto& today   = forecast.days[static_cast<std::size_t>(std::max<std::int64_t>(day, 0))];
+    outlook.kind        = age <= Fresh ? Outlook::Kind::Now : Outlook::Kind::Today;
+    outlook.temperature = forecast.temperature;
+    outlook.maximum     = today.maximum;
+    outlook.minimum     = today.minimum;
+    outlook.night       = age <= Fresh && forecast.night;
+    outlook.sky         = age <= Fresh ? forecast.sky : today.sky;
+    return outlook;
 }
 
 std::string savePlace(const Place& place)

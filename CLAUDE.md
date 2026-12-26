@@ -31,7 +31,8 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 | 5 | Motore giochi, Snake, Marble Maze, Reflex | compilato e visto nel simulatore | `docs/ui/phase5/`; da provare: 30 fps dal log, verso dell'inclinazione |
 | 6 | Weather, QR | compilato e visto nel simulatore | `docs/ui/phase6/`; da provare con la rete vera |
 | 7 | Funzioni B, senza Home e Tools (richiesta dell'utente) | compilato e visto nel simulatore | `docs/phase-7.md`, `docs/ui/phase7/`; prove da fare nella colonna "Dispositivo" |
-| 8 | Funzioni C | da fare | |
+| 8 | Funzioni C: LAN Ports, IR Analyzer, Noise, I2C Scan, Pet | compilato e visto nel simulatore | `docs/phase-8.md`, `docs/ui/phase8/`; prove da fare nella colonna "Dispositivo" |
+| D | Dashboard come prima schermata, Chain IoT nascosta (richieste dell'utente) | compilato e visto nel simulatore | `docs/phase-8.md`, `docs/ui/dashboard/` |
 | M | Dodici giochi col sensore di movimento | moduli condivisi e Motion Test compilati e visti nel simulatore | regole, stato di ogni gioco e soste in `docs/motion-games.md`, `docs/ui/motion/` |
 | W | Add network e Saved networks in Settings | compilato e visto nel simulatore | `docs/wifi-networks.md`, `docs/ui/networks/`; collegamento vero da provare |
 | U | Universal (telecomando universale) in Daily | compilato e visto nel simulatore | `docs/universal.md`, `docs/ui/universal/`; il database GPL si scarica, mai nel repository |
@@ -41,9 +42,9 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa blocca, prossimo passo.
 
 - **Prossimo passo:** richiesta in corso: dodici giochi col sensore di movimento, `docs/motion-games.md`. L'utente installa
-  la 0.10.0 e fa la "Prova 1" di quel file; poi correggere segni e sensibilità e scrivere Safe Cracker col nuovo flusso.
-- Mancano ancora le prove delle Fasi 4-7: dal log le righe `HAL-OTA: running`, `HAL-WIFI-SCAN`, `HAL-BLE`, `HAL-MEMO` e
-  gli fps dei giochi. Home, Wake-on-LAN, Ping, Password e la Fase 8 solo su richiesta.
+  la 0.11.0 e fa la "Prova 1" di quel file; poi correggere segni e sensibilità e scrivere Safe Cracker col nuovo flusso.
+- Mancano ancora le prove delle Fasi 4-8: dal log le righe `HAL-OTA: running`, `HAL-WIFI-SCAN`, `HAL-BLE`, `HAL-MEMO` e
+  gli fps dei giochi. Home, Wake-on-LAN, Ping e Password solo su richiesta.
 - Chi aggiorna dalla 0.6.0 o precedente con PlatformIO deve cancellare `sdkconfig.capitano` (`sdkconfig` con idf.py):
   `sdkconfig.defaults` ora attiva i ruoli BLE di Remote. Un `#error` in `main/hal/hal_ble.cpp` lo ricorda.
 - BLE è stato attivato prima di conoscere l'heap del dispositivo: `hal::internal::bleStart()` lo misura e rinuncia se non
@@ -53,8 +54,9 @@ Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa bloc
   `common/web`, `common/ble`, `Hal::httpGet`/`httpUpload`, `Hal::startWebForm`/`startWebSite`,
   `Hal::loadAppText`/`saveAppText` (NVS).
 - Simulatore: `CHAIN_CAPTAIN_SIMU_WIFI_SCAN`, `_BLE_SCAN`, `_HTTP`, `_FORM`, `_NO_WIFI`, `_WEATHER_CODE`, `_GUARD`,
-  `_BLE_REMOTE`, `_UPLOAD`, `_MEMO`, `_JOIN`, `_IRDB`; il passo
-  `wifi:high` di `tools/simu_shot.py` simula la connessione.
+  `_BLE_REMOTE`, `_UPLOAD`, `_MEMO`, `_JOIN`, `_IRDB`, `_IR`, `_NOISE`, `_I2C`; il passo `wifi:high` di
+  `tools/simu_shot.py`, dopo l'apertura dell'app, simula la connessione. `SIMU_SHOT_STORAGE` dà una memoria di partenza.
+  L'avvio è sulla dashboard: `ok` apre il menu, dove Settings è la quinta voce e `prev` va a Games, Tools, Lab, Daily.
 - La chiave pubblica OTA non è su `origin/capitano`: va committata dal computer dell'utente, o ogni build senza di essa
   ha Update disattivato.
 - Remotes riusa il menu di Settings e i file IR di IR Copy, che resta invariata. `common::Worker` esegue file e rete fuori
@@ -94,8 +96,9 @@ Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa bloc
 - Riusare `status_bar`, `toast`, `key_manager`, `screensaver`, suoni e menu di Settings (`main/apps/common/`,
   `main/apps/app_settings/view/menu/`).
 - PREV/NEXT scorrono, OK conferma, pressione breve del tasto rosso = Home. Nient'altro sul tasto rosso.
-- Le 6 app originali restano nel launcher; si aggiungono 4 cartelle, Daily, Lab, Tools, Games, che aprono lo stesso
-  carosello con le proprie app.
+- Prima schermata: la dashboard (`main/apps/app_launcher/view/dashboard.cpp`). Il tasto rosso nel menu torna lì.
+- Nel launcher ci sono 5 delle 6 app originali (Chain IoT è nascosta su richiesta dell'utente, il codice resta) e 4 cartelle,
+  Daily, Lab, Tools, Games, che aprono lo stesso carosello con le proprie app.
 
 ## Funzioni
 

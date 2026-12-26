@@ -25,7 +25,6 @@ void setup()
     uitk::ui_hal::on_get_tick([]() { return GetHAL().millis(); });
 
     GetMooncake().installApp(std::make_unique<AppLauncher>());
-    GetMooncake().installApp(std::make_unique<AppChainIot>());
     GetMooncake().installApp(std::make_unique<AppPomodoroTimer>());
     GetMooncake().installApp(std::make_unique<AppImuBubbleLevel>());
     GetMooncake().installApp(std::make_unique<AppIrCopy>());
