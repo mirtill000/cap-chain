@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 #pragma once
+#include "app_ble_scan/app_ble_scan.h"
 #include "app_chain_iot/app_chain_iot.h"
 #include "app_dice/app_dice.h"
 #include "app_imu_bubble_level/app_imu_bubble_level.h"

@@ -284,6 +284,29 @@ struct WifiStatus {
     std::string apWebUrl;
 };
 
+struct BleDevice {
+    // Empty when the device does not announce one.
+    std::string name;
+    // Most significant byte first.
+    std::array<std::uint8_t, 6> address = {};
+    // Changed by the device to avoid being recognized, usually every few minutes.
+    bool privateAddress = false;
+    bool connectable    = false;
+    int rssi            = 0;
+    // Bluetooth SIG company identifier, -1 when missing.
+    int company = -1;
+    // Time since the last packet.
+    std::uint32_t ageMs = 0;
+};
+
+enum class BleScanStart : std::uint8_t {
+    Started,
+    RadioBusy,
+    // Bluetooth is not turned on when the internal heap is too small.
+    NoMemory,
+    Failed,
+};
+
 enum class OtaState : std::uint8_t {
     Idle,
     Checking,
@@ -510,6 +533,14 @@ public:
     bool loadIrRawSignal(std::size_t slot, IrRawSignal& signal);
     bool saveIrRawSignal(std::size_t slot, const IrRawSignal& signal);
     bool removeIrRawSignal(std::size_t slot);
+
+    /* -------------------------------- Bluetooth ------------------------------- */
+    // Listens to advertising packets without transmitting. Never together with Wi-Fi.
+    BleScanStart startBleScan();
+    // Turns Bluetooth off and gives its memory back.
+    void stopBleScan();
+    // Devices heard since the start, forgetting those silent for a while.
+    std::vector<BleDevice> bleDevices();
 
     /* ---------------------------------- Audio --------------------------------- */
     bool setAudioSampleRate(std::uint32_t sampleRate);

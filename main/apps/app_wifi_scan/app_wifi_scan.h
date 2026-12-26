@@ -5,18 +5,29 @@
  */
 #pragma once
 
-#include "detail_view.h"
-
 #include <apps/common/key_manager/key_manager.h>
+#include <apps/common/list_view/detail_view.h>
 #include <apps/common/list_view/list_view.h>
 #include <cstddef>
 #include <cstdint>
 #include <hal/hal.h>
 #include <memory>
 #include <mooncake.h>
-#include <optional>
 #include <string>
 #include <vector>
+
+namespace wifi_scan {
+
+inline constexpr ::view::ListTheme Theme = {
+    .background = 0xD9F3F7,
+    .surface    = 0xF8FEFF,
+    .text       = 0x1E5F6E,
+    .secondary  = 0x5593A0,
+    .accent     = 0x5CC6D8,
+    .track      = 0xCDE6EB,
+};
+
+}  // namespace wifi_scan
 
 class AppWifiScan : public mooncake::AppAbility {
 public:
@@ -41,7 +52,7 @@ private:
 
     std::uint32_t _theme_color = wifi_scan::Theme.background;
     std::unique_ptr<::view::ListView> _list;
-    std::unique_ptr<wifi_scan::DetailView> _detail;
+    std::unique_ptr<::view::DetailView> _detail;
     input::KeyManager _key_manager;
     std::vector<Network> _networks;
     bool _scanning = false;

@@ -17,6 +17,7 @@ extern "C" {
 #endif
 
 /* GFX images */
+extern const gfx_image_dsc_t image_app_ble_scan;
 extern const gfx_image_dsc_t image_app_chain_iot;
 extern const gfx_image_dsc_t image_app_dice;
 extern const gfx_image_dsc_t image_app_imu_bubble_level;

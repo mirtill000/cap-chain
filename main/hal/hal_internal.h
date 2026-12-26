@@ -29,6 +29,8 @@ esp_err_t audioInit();
 esp_err_t fsInit();
 void wifiUpdate(std::uint32_t now);
 bool wifiInit();
+// Gives the memory of the Wi-Fi driver back until the next wifiInit(). False while Wi-Fi is in use.
+bool wifiRelease();
 void otaUpdate(std::uint32_t now);
 bool ezdataStart();
 void ezdataStop();

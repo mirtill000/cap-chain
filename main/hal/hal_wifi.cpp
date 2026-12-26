@@ -9,6 +9,7 @@
 
 #include <esp_mac.h>
 #include <esp_timer.h>
+#include <esp_wifi.h>
 #include <mooncake_log.h>
 #include <ssid_manager.h>
 #include <wifi_manager.h>
@@ -92,7 +93,7 @@ public:
         {
             std::lock_guard<std::mutex> state_lock(_state_mutex);
             if (_initialized) {
-                return true;
+                return !_driver_released || restoreDriverLocked();
             }
         }
 
@@ -122,6 +123,27 @@ public:
         }
 
         mclog::tagInfo(Tag, "initialized with hostname {}", config.station_hostname);
+        return true;
+    }
+
+    bool release()
+    {
+        std::lock_guard<std::mutex> control_lock(_control_mutex);
+        {
+            std::lock_guard<std::mutex> state_lock(_state_mutex);
+            if (!_initialized || _driver_released) {
+                return true;
+            }
+            if (_desired_mode != DesiredMode::Off || _station_active || _config_active || _restart_pending) {
+                return false;
+            }
+        }
+        const esp_err_t result = esp_wifi_deinit();
+        if (result != ESP_OK) {
+            mclog::tagWarn(Tag, "cannot release the driver: {}", esp_err_to_name(result));
+            return false;
+        }
+        _driver_released = true;
         return true;
     }
 
@@ -354,6 +376,20 @@ public:
     }
 
 private:
+    // Same configuration as WifiManager::Initialize().
+    bool restoreDriverLocked()
+    {
+        wifi_init_config_t config = WIFI_INIT_CONFIG_DEFAULT();
+        config.nvs_enable         = false;
+        const esp_err_t result    = esp_wifi_init(&config);
+        if (result != ESP_OK) {
+            mclog::tagError(Tag, "cannot restore the driver: {}", esp_err_to_name(result));
+            return false;
+        }
+        _driver_released = false;
+        return true;
+    }
+
     bool startStationLocked(std::uint32_t now)
     {
         bool stop_config              = false;
@@ -602,8 +638,10 @@ private:
     mutable std::mutex _state_mutex;
     std::mutex _control_mutex;
     WifiStatus _status;
-    DesiredMode _desired_mode                = DesiredMode::Off;
-    bool _initialized                        = false;
+    DesiredMode _desired_mode = DesiredMode::Off;
+    bool _initialized         = false;
+    // Protected by the control mutex.
+    bool _driver_released                    = false;
     bool _station_active                     = false;
     bool _config_active                      = false;
     bool _restart_pending                    = false;
@@ -632,6 +670,11 @@ namespace hal::internal {
 void wifiUpdate(std::uint32_t now)
 {
     wifiRuntime().update(now);
+}
+
+bool wifiRelease()
+{
+    return wifiRuntime().release();
 }
 
 bool wifiInit()

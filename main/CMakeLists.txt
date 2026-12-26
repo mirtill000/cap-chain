@@ -38,6 +38,8 @@ idf_component_register(
         esp_driver_spi
         esp_driver_uart
         app_update
+        bt
+        esp_http_server
         esp_http_client
         esp_partition
         spi_flash

@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <assets/assets.h>
+#include <cstdio>
 #include <mooncake_log.h>
 #include <utility>
 
@@ -104,7 +105,7 @@ void AppWifiScan::onRunning()
         return;
     } else if (event == input::KeyEvent::OkPressed && !_networks.empty()) {
         audio::play_ui_sfx(audio::UiSfx::Confirm);
-        _detail = std::make_unique<wifi_scan::DetailView>();
+        _detail = std::make_unique<::view::DetailView>(wifi_scan::Theme);
         refresh();
         _detail->update(now);
         return;
@@ -187,7 +188,15 @@ void AppWifiScan::refresh()
 
     if (_detail != nullptr && _list->selected() < _networks.size()) {
         const auto& network = _networks[_list->selected()];
-        _detail->setNetwork(displayName(network.strongest), securityName(network.strongest.security), network.strongest,
-                            network.accessPoints, network.missed == 0);
+        const auto& id      = network.strongest.bssid;
+        char bssid[18]      = {};
+        std::snprintf(bssid, sizeof(bssid), "%02X:%02X:%02X:%02X:%02X:%02X", id[0], id[1], id[2], id[3], id[4], id[5]);
+        _detail->setContent({displayName(network.strongest),
+                             network.missed == 0,
+                             network.strongest.rssi,
+                             {{"Security", securityName(network.strongest.security)},
+                              {"Channel", std::to_string(network.strongest.channel)},
+                              {"Access points", std::to_string(network.accessPoints)},
+                              {"BSSID", bssid}}});
     }
 }
