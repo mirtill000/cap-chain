@@ -9,12 +9,14 @@
 #include <algorithm>
 #include <apps/app_pet/pet_clock.h>
 #include <apps/app_pet/pet_draw.h>
+#include <apps/app_remotes/view/theme.h>
 #include <apps/app_weather/weather_view.h>
 #include <apps/common/audio/audio.h>
 #include <apps/common/list_view/list_view.h>
 #include <assets/assets.h>
 #include <cmath>
 #include <cstdio>
+#include <utility>
 
 namespace {
 
@@ -28,9 +30,12 @@ constexpr int TileY       = 118;
 constexpr int TileWidth   = 98;
 constexpr int TileHeight  = 72;
 constexpr int TileRadius  = 22;
-constexpr int PetX        = ScreenSize - Margin - TileWidth;
+constexpr int ShortcutX   = ScreenSize - Margin - TileWidth;
 
 constexpr int SelectorPadding = 6;
+
+// Half of those of the launcher.
+constexpr int IconSize = 50;
 
 // The same bar of the launcher.
 constexpr int PanelX      = -7;
@@ -48,9 +53,10 @@ constexpr std::uint32_t SecondaryColor  = 0x7C8FAE;
 constexpr std::uint32_t StatusColor     = 0x63717D;
 
 constexpr std::uint32_t WeatherColor = weather::Theme.background;
-constexpr std::uint32_t PetColor     = 0xEEE4D2;
 
 constexpr std::uint32_t RefreshMs = 1000;
+// Only passing over the tile does not turn on Wi-Fi.
+constexpr std::uint32_t UpdateAfterMs = 1000;
 
 const lgfx::LVGLFont SmallFont{&font_noto_sans_semibold_14};
 const lgfx::LVGLFont TextFont{&font_noto_sans_semibold_16};
@@ -97,13 +103,24 @@ DashboardView::Rectangle DashboardView::placeOf(Item item)
         return {static_cast<float>(PanelX), static_cast<float>(PanelY), static_cast<float>(PanelWidth),
                 static_cast<float>(PanelHeight), static_cast<float>(PanelRadius)};
     }
-    return {static_cast<float>((item == Item::Weather ? Margin : PetX) - SelectorPadding),
+    return {static_cast<float>((item == Item::Weather ? Margin : ShortcutX) - SelectorPadding),
             static_cast<float>(TileY - SelectorPadding), static_cast<float>(TileWidth + SelectorPadding * 2),
             static_cast<float>(TileHeight + SelectorPadding * 2), static_cast<float>(TileRadius + SelectorPadding)};
 }
 
-void DashboardView::init(Item selected, std::optional<std::uint32_t> transitionColor)
+DashboardView::~DashboardView()
 {
+    if (_update != nullptr) {
+        _update->stop();
+    }
+}
+
+void DashboardView::init(Item selected, std::optional<std::uint32_t> transitionColor, ShortcutTile tile,
+                         weather::ForecastUpdate& forecastUpdate)
+{
+    _tile   = std::move(tile);
+    _update = &forecastUpdate;
+    shrinkIcon();
     for (auto& value : _selector) {
         configure(value, 0.4F, 0.25F);
     }
@@ -131,20 +148,25 @@ void DashboardView::init(Item selected, std::optional<std::uint32_t> transitionC
 
     auto& hal = GetHAL();
     weather::Place place;
-    _has_place = weather::loadPlace(hal.loadAppText(weather::PlaceKey), place);
+    if (weather::loadPlace(hal.loadAppText(weather::PlaceKey), place)) {
+        _place = std::move(place);
+    }
     weather::Forecast forecast;
-    if (_has_place && weather::parseForecast(hal.loadAppText(weather::ForecastKey), forecast)) {
+    if (_place && weather::parseForecast(hal.loadAppText(weather::ForecastKey), forecast)) {
         _forecast = std::move(forecast);
     }
     _pet.load(hal.loadAppText(pet::SavedKey));
     _status_bar.create();
     refresh();
     _refreshed_at = hal.millis();
+    _selected_at  = _refreshed_at;
     _dirty        = true;
 }
 
 void DashboardView::select(Item item)
 {
+    _selected_at          = GetHAL().millis();
+    _tried                = false;
     _selected             = item;
     const auto rectangle  = placeOf(item);
     const float values[4] = {rectangle.x, rectangle.y, rectangle.width, rectangle.height};
@@ -174,16 +196,77 @@ void DashboardView::handleInput(input::KeyEvent event)
             }
             break;
         case input::KeyEvent::OkPressed:
+            if (_macro.running()) {
+                // Only its own tile stops a macro.
+                if (_selected != Item::Shortcut) {
+                    audio::play_ui_sfx(audio::UiSfx::Boundary);
+                    break;
+                }
+                audio::play_ui_sfx(audio::UiSfx::Back);
+                _macro.stop();
+                _dirty = true;
+                break;
+            }
             audio::play_ui_sfx(audio::UiSfx::Confirm);
-            _phase    = Phase::Opening;
-            _covering = true;
-            _cover_color =
-                _selected == Item::Menu ? SelectorColor : (_selected == Item::Weather ? WeatherColor : PetColor);
+            if (_selected == Item::Shortcut && _tile.shortcut.kind == launcher::Shortcut::Kind::Macro) {
+                _macro.start(_tile.shortcut.name);
+                break;
+            }
+            _phase       = Phase::Opening;
+            _covering    = true;
+            _cover_color = colorOf(_selected);
             _cover.teleport(0.0F);
             _cover.move(1.0F);
             break;
         default:
             break;
+    }
+}
+
+bool DashboardView::isWorking() const
+{
+    return _macro.running() || (_update != nullptr && _update->state() == weather::ForecastUpdate::State::Running);
+}
+
+std::string DashboardView::nameOf(Item item) const
+{
+    if (item == Item::Shortcut) {
+        return _tile.shortcut.kind == launcher::Shortcut::Kind::Pet ? "Pet" : _tile.shortcut.name;
+    }
+    return item == Item::Menu ? "Menu" : "Weather";
+}
+
+std::uint32_t DashboardView::colorOf(Item item) const
+{
+    return item == Item::Menu ? SelectorColor : (item == Item::Weather ? WeatherColor : _tile.color);
+}
+
+void DashboardView::updateWeather(std::uint32_t now)
+{
+    using State = weather::ForecastUpdate::State;
+    if (_update->state() == State::Running) {
+        const auto state = _update->update();
+        if (state == State::Done) {
+            _forecast = _update->forecast();
+            _weather_note.clear();
+            refresh();
+            _dirty = true;
+        } else if (state == State::Failed) {
+            _weather_note = _update->message();
+            _dirty        = true;
+        }
+        return;
+    }
+    DateTime date;
+    if (_selected != Item::Weather || _phase != Phase::Ready || _tried || !_place ||
+        now - _selected_at < UpdateAfterMs || !GetHAL().getDateTime(date)) {
+        return;
+    }
+    _tried = true;
+    if (_update->wanted(_forecast, pet::secondsNow(0) / 60)) {
+        _update->start(*_place);
+        _weather_note = "Updating...";
+        _dirty        = true;
     }
 }
 
@@ -228,6 +311,8 @@ void DashboardView::update(std::uint32_t now)
         // The mood of the pet changes with the minutes.
         _dirty = refresh() || _dirty;
     }
+    updateWeather(now);
+    _dirty = _macro.update(now) || _dirty;
     _dirty = _status_bar.update() || _dirty;
 
     const float seconds = static_cast<float>(now) / 1000.0F;
@@ -271,14 +356,12 @@ void DashboardView::draw()
                                _selected == Item::Menu ? PanelRadius : TileRadius + SelectorPadding,
                                _selected == Item::Menu && _selector[1].done() ? PanelColor : SelectorColor);
     drawWeather(canvas, roundToInt(hidden * 180.0F));
-    drawPet(canvas, roundToInt(hidden * 220.0F));
+    drawShortcut(canvas, roundToInt(hidden * 220.0F));
 
     const int panel = PanelY + roundToInt(std::max(0.0F, hidden) * 40.0F);
     canvas.fillSmoothRoundRect(PanelX, panel, PanelWidth, PanelHeight, PanelRadius, PanelColor);
     canvas.setTextDatum(lgfx::textdatum_t::top_center);
-    drawText(canvas, TitleFont, 0xFFFFFF, PanelColor,
-             _selected == Item::Menu ? "Menu" : (_selected == Item::Weather ? "Weather" : "Pet"), ScreenSize / 2,
-             panel + 11);
+    drawText(canvas, TitleFont, 0xFFFFFF, PanelColor, nameOf(_selected), ScreenSize / 2, panel + 11);
 
     // The date takes the place of the small time.
     _status_bar.draw(canvas);
@@ -318,32 +401,111 @@ void DashboardView::drawWeather(lgfx::LGFX_Sprite& canvas, int shift) const
     canvas.fillSmoothRoundRect(x, y, TileWidth, TileHeight, TileRadius, TileColor);
     canvas.setTextDatum(lgfx::textdatum_t::middle_center);
     const int center = x + TileWidth / 2;
+    // What happened to the update takes the place of the lower line.
+    const auto caption = [this](std::string text) { return _weather_note.empty() ? std::move(text) : _weather_note; };
     if (_outlook.kind == Kind::None) {
         weather::drawSky(canvas, center, y + 28, 44, TileColor, weather::Sky::PartlyCloudy, false);
-        drawText(canvas, SmallFont, SecondaryColor, TileColor, _has_place ? "Update" : "Set city", center, y + 58);
+        drawText(canvas, SmallFont, SecondaryColor, TileColor, caption(_place ? "Update" : "Set city"), center, y + 58);
         return;
     }
     weather::drawSky(canvas, x + 27, y + 28, 40, TileColor, _outlook.sky, _outlook.night);
     if (_outlook.kind == Kind::Now) {
         drawText(canvas, TitleFont, TextColor, TileColor, degrees(_outlook.temperature), x + 71, y + 28);
         drawText(canvas, SmallFont, SecondaryColor, TileColor,
-                 std::to_string(_outlook.maximum) + " / " + std::to_string(_outlook.minimum), center, y + 58);
+                 caption(std::to_string(_outlook.maximum) + " / " + std::to_string(_outlook.minimum)), center, y + 58);
         return;
     }
     // An old forecast only tells the day.
     drawText(canvas, TitleFont, TextColor, TileColor, degrees(_outlook.maximum), x + 71, y + 28);
-    drawText(canvas, SmallFont, SecondaryColor, TileColor, "Low " + degrees(_outlook.minimum), center, y + 58);
+    drawText(canvas, SmallFont, SecondaryColor, TileColor, caption("Low " + degrees(_outlook.minimum)), center, y + 58);
 }
 
-void DashboardView::drawPet(lgfx::LGFX_Sprite& canvas, int shift) const
+void DashboardView::drawShortcut(lgfx::LGFX_Sprite& canvas, int shift) const
 {
+    using Kind       = launcher::Shortcut::Kind;
     const int y      = TileY + shift;
-    const int center = PetX + TileWidth / 2;
-    canvas.fillSmoothRoundRect(PetX, y, TileWidth, TileHeight, TileRadius, TileColor);
-    pet::draw(canvas, _pet, center, y + 49, 38, {});
+    const int center = ShortcutX + TileWidth / 2;
+    canvas.fillSmoothRoundRect(ShortcutX, y, TileWidth, TileHeight, TileRadius, TileColor);
+    std::string text;
+    if (_tile.shortcut.kind == Kind::Pet) {
+        pet::draw(canvas, _pet, center, y + 49, 38, {});
+        text = _pet.stage() == pet::Stage::Egg ? "An egg" : pet::moodName(_pet.mood());
+    } else if (_tile.shortcut.kind == Kind::Macro) {
+        drawMacro(canvas, y);
+        text = _macro.text().empty() ? _tile.shortcut.name : _macro.text();
+    } else {
+        if (!_icon.empty()) {
+            canvas.pushImage(center - IconSize / 2, y + 3, IconSize, IconSize, _icon.data());
+        }
+        text = _tile.shortcut.name;
+    }
     canvas.setTextDatum(lgfx::textdatum_t::middle_center);
-    drawText(canvas, SmallFont, SecondaryColor, TileColor,
-             _pet.stage() == pet::Stage::Egg ? "An egg" : pet::moodName(_pet.mood()), center, y + 60);
+    canvas.setFont(&SmallFont);
+    drawText(canvas, SmallFont, SecondaryColor, TileColor, fitText(canvas, &SmallFont, text, TileWidth - 14), center,
+             y + 60);
+}
+
+// Each point is the average of four.
+void DashboardView::shrinkIcon()
+{
+    const auto* icon = _tile.icon;
+    _icon.clear();
+    if (_tile.shortcut.kind != launcher::Shortcut::Kind::App || icon == nullptr ||
+        icon->format != GFX_IMAGE_FORMAT_RGB565_SWAPPED || icon->width != IconSize * 2 ||
+        icon->height != IconSize * 2) {
+        return;
+    }
+    const auto* pixels = reinterpret_cast<const lgfx::swap565_t*>(icon->data);
+    _icon.reserve(static_cast<std::size_t>(IconSize) * IconSize);
+    for (int y = 0; y < IconSize; ++y) {
+        for (int x = 0; x < IconSize; ++x) {
+            const auto* corner = pixels + (y * 2 * IconSize + x) * 2;
+            int red            = 0;
+            int green          = 0;
+            int blue           = 0;
+            for (const auto* pixel : {corner, corner + 1, corner + IconSize * 2, corner + IconSize * 2 + 1}) {
+                red += pixel->R8();
+                green += pixel->G8();
+                blue += pixel->B8();
+            }
+            _icon.emplace_back(static_cast<std::uint8_t>(red / 4), static_cast<std::uint8_t>(green / 4),
+                               static_cast<std::uint8_t>(blue / 4));
+        }
+    }
+}
+
+// A button to press, which fills up while the signals leave.
+void DashboardView::drawMacro(lgfx::LGFX_Sprite& canvas, int y) const
+{
+    constexpr int Width  = 54;
+    constexpr int Height = 36;
+    const int x          = ShortcutX + (TileWidth - Width) / 2;
+    const int top        = y + 10;
+    const int middle     = top + Height / 2;
+    const bool running   = _macro.running();
+    canvas.fillSmoothRoundRect(x, top, Width, Height, Height / 2, running ? remotes::TrackColor : remotes::AccentColor);
+    if (running) {
+        const int filled = roundToInt(_macro.progress() * static_cast<float>(Width));
+        if (filled > 0) {
+            canvas.fillSmoothRoundRect(x, top, std::max(filled, Height), Height, Height / 2, remotes::AccentColor);
+        }
+    }
+    const float left = static_cast<float>(x + Width / 2);
+    const auto line  = [&canvas, middle](float x0, float y0, float x1, float y1) {
+        const auto base = static_cast<float>(middle);
+        canvas.drawWideLine(x0, base + y0, x1, base + y1, 2.5F, 0xFFFFFFU);
+    };
+    if (_macro.sent()) {
+        line(left - 9.0F, 0.0F, left - 2.0F, 7.0F);
+        line(left - 2.0F, 7.0F, left + 10.0F, -6.0F);
+        return;
+    }
+    // Waves leaving a remote.
+    canvas.fillSmoothCircle(x + Width / 2 - 9, middle, 4, 0xFFFFFFU);
+    for (int wave = 0; wave < 2; ++wave) {
+        const int radius = 11 + wave * 8;
+        canvas.fillArc(x + Width / 2 - 9, middle, radius, radius + 3, -40, 40, 0xFFFFFFU);
+    }
 }
 
 }  // namespace view

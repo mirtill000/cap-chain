@@ -13,6 +13,7 @@
 #include "view/menu/switch_item.h"
 
 #include <algorithm>
+#include <apps/app_remotes/remote_book.h>
 #include <array>
 #include <apps/common/audio/audio.h>
 #include <apps/common/common.h>
@@ -113,10 +114,24 @@ void AppSettings::onOpen()
     }
 
     openRootMenu();
+
+    // For the tile of the dashboard.
+    auto names = std::make_shared<std::vector<std::string>>();
+    _worker.post(
+        [names]() {
+            remotes::Book book;
+            remotes::loadBook(book);
+            for (const auto& macro : book.macros) {
+                names->push_back(macro.name);
+            }
+            return true;
+        },
+        [this, names](bool) { _macro_names = std::move(*names); });
 }
 
 void AppSettings::onRunning()
 {
+    _worker.poll();
     const input::KeyEvent event      = _key_manager.update();
     const std::uint32_t current_time = GetHAL().millis();
 
@@ -196,7 +211,9 @@ void AppSettings::onRunning()
         return;
     }
 
-    if (_open_device_page_requested != DevicePage::None) {
+    if (_open_device_page_requested == DevicePage::Dashboard && _worker.busy()) {
+        // The names of the macros are about to arrive.
+    } else if (_open_device_page_requested != DevicePage::None) {
         openDevicePage(_open_device_page_requested);
     } else if (_open_network_page_requested != NetworkPage::None) {
         openNetworkPage(_open_network_page_requested);
@@ -215,6 +232,7 @@ void AppSettings::onClose()
 {
     mclog::tagInfo(getAppInfo().name, "on close");
 
+    _worker.detach();
     _page_stack.clear();
     _menu_view.reset();
     _page_transition.reset();
@@ -246,6 +264,7 @@ void AppSettings::openRootMenu()
     auto& device = sections.emplace_back("Device");
     device.addItem<ActionItem>("Display", [this]() { requestDevicePage(DevicePage::Display); });
     device.addItem<ActionItem>("Sound", [this]() { requestDevicePage(DevicePage::Sound); });
+    device.addItem<ActionItem>("Dashboard", [this]() { requestDevicePage(DevicePage::Dashboard); });
     device.addItem<ActionItem>("Date & Time", [this]() { requestDevicePage(DevicePage::DateTime); });
 
     auto& wifi = sections.emplace_back("Wi-Fi");
@@ -542,6 +561,28 @@ void AppSettings::openDevicePage(DevicePage page)
             });
             break;
         }
+        case DevicePage::Dashboard: {
+            auto& dashboard = sections.emplace_back("Dashboard");
+            findShortcuts();
+            std::vector<std::string_view> labels;
+            int selected       = 0;
+            const auto current = launcher::loadShortcut();
+            for (std::size_t index = 0; index < _shortcuts.size(); ++index) {
+                labels.push_back(_shortcut_labels[index]);
+                if (_shortcuts[index] == current) {
+                    selected = static_cast<int>(index);
+                }
+            }
+            dashboard.addItem<RollerItem>(
+                "Right Tile", std::move(labels), selected, true, RollerItem::ChangedCallback{}, [this](int index) {
+                    if (!launcher::saveShortcut(_shortcuts[static_cast<std::size_t>(index)])) {
+                        mclog::tagError(getAppInfo().name, "failed to save the tile");
+                        return false;
+                    }
+                    return true;
+                });
+            break;
+        }
         case DevicePage::DateTime: {
             auto& date_time = sections.emplace_back("Date & Time");
             date_time.addItem<ActionItem>("Set Date & Time", [this]() { _open_date_time_editor_requested = true; });
@@ -590,6 +631,29 @@ void AppSettings::openDevicePage(DevicePage page)
     }
 
     pushPage(std::make_unique<settings::MenuPage>(std::move(sections)));
+}
+
+// The pet, the macros of Remotes and the apps.
+void AppSettings::findShortcuts()
+{
+    using launcher::Shortcut;
+    _shortcuts = {{Shortcut::Kind::Pet, {}}};
+    for (const auto& name : _macro_names) {
+        _shortcuts.push_back({Shortcut::Kind::Macro, name});
+    }
+    for (const auto& app : mooncake::GetMooncake().getAllAppProps()) {
+        // The launcher has no icon. The dashboard always has Weather and Settings is in the menu.
+        const auto& name = app.info.name;
+        if (app.info.icon != nullptr && name != "Pet" && name != "Weather" && name != getAppInfo().name) {
+            _shortcuts.push_back({Shortcut::Kind::App, name});
+        }
+    }
+    _shortcut_labels.clear();
+    for (const auto& shortcut : _shortcuts) {
+        _shortcut_labels.push_back(shortcut.kind == Shortcut::Kind::Pet
+                                       ? "Pet"
+                                       : (shortcut.kind == Shortcut::Kind::Macro ? "Macro: " : "") + shortcut.name);
+    }
 }
 
 void AppSettings::openDateTimeEditorPage()

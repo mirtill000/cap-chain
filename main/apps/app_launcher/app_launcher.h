@@ -6,12 +6,14 @@
 #pragma once
 
 #include "folders.h"
+#include "shortcut.h"
 #include "view/dashboard.h"
 #include "view/view.h"
 #include <apps/common/screensaver/controller.h>
 #include <memory>
 #include <mooncake_templates.h>
 #include <optional>
+#include <string>
 #include <vector>
 
 class AppLauncher : public mooncake::templates::AppLauncherBase {
@@ -31,13 +33,18 @@ private:
     void _handle_click(int appId);
     void _update_dashboard(std::uint32_t now, input::KeyEvent event);
     int _dashboard_app(view::DashboardView::Item item);
+    int _find_app(const std::string& name);
+    view::ShortcutTile _shortcut_tile();
     std::uint32_t _app_color(int appId);
     void _update_folder();
     std::vector<mooncake::AppProps_t> _items();
 
     std::unique_ptr<view::LauncherView> _view;
+    // Used by the dashboard, which stops it.
+    weather::ForecastUpdate _forecast_update;
     // The first screen, in place of the carousel. Home goes back to it.
     std::unique_ptr<view::DashboardView> _dashboard;
+    launcher::Shortcut _shortcut;
     bool _on_dashboard      = true;
     bool _dashboard_to_open = false;
     std::optional<view::DashboardView::Item> _dashboard_item;

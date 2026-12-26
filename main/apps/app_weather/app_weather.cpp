@@ -5,6 +5,8 @@
  */
 #include "app_weather.h"
 
+#include "forecast_update.h"
+
 #include <apps/common/audio/audio.h>
 #include <assets/assets.h>
 #include <hal/hal.h>
@@ -17,7 +19,6 @@ using weather::PlaceKey;
 namespace {
 
 constexpr std::size_t MaximumCitySize     = 20;
-constexpr std::size_t MaximumSavedSize    = 2000;
 constexpr std::uint32_t RefreshIntervalMs = 15 * 60 * 1000;
 
 }  // namespace
@@ -285,7 +286,7 @@ void AppWeather::updateRequest()
                      }
                      finishRequest();
                      _forecast = std::move(forecast);
-                     if (body->size() <= MaximumSavedSize) {
+                     if (body->size() <= weather::MaximumSavedSize) {
                          GetHAL().saveAppText(ForecastKey, *body);
                      }
                      if (_page == Page::Forecast) {

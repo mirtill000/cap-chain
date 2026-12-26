@@ -6,6 +6,7 @@
 #include "app_remotes.h"
 
 #include <algorithm>
+#include <apps/app_launcher/shortcut.h>
 #include <apps/app_settings/view/menu/action_item.h>
 #include <apps/app_settings/view/menu/roller_item.h>
 #include <apps/common/audio/audio.h>
@@ -151,7 +152,7 @@ void AppRemotes::onRunning()
         case Page::Run:
             if (event == input::KeyEvent::Home) {
                 audio::play_ui_sfx(audio::UiSfx::Back);
-                _playback.reset();
+                _player.stop();
                 back();
             } else {
                 _status_view->update(now);
@@ -187,7 +188,7 @@ void AppRemotes::onClose()
         GetHAL().cancelIrRawCapture();
         _listening = false;
     }
-    _playback.reset();
+    _player.stop();
     _held_slot.reset();
     _pending_action = nullptr;
     _menu.reset();
@@ -449,6 +450,7 @@ void AppRemotes::buildMacro()
     addSection("Macro");
     addAction("Rename", [this, index]() {
         typeName(_book.macros[index].name, [this, index](std::string name) {
+            launcher::renameMacroShortcut(_book.macros[index].name, name);
             _book.macros[index].name = std::move(name);
             saveBook();
             back();
@@ -456,6 +458,7 @@ void AppRemotes::buildMacro()
     });
     addAction("Delete", [this, index]() {
         confirm("Delete " + _book.macros[index].name + "?", [this, index]() {
+            launcher::removeMacroShortcut(_book.macros[index].name);
             _book.macros.erase(_book.macros.begin() + static_cast<std::ptrdiff_t>(index));
             saveBook();
             back(_pages.size() - 1);
@@ -550,7 +553,7 @@ void AppRemotes::updateMenu(std::uint32_t now, input::KeyEvent event)
 {
     const int selected = _menu->getSelectedOptionIndex();
     const auto slot    = _item_slots[static_cast<std::size_t>(selected)];
-    if (event == input::KeyEvent::OkPressed && slot.has_value() && !_playback.has_value()) {
+    if (event == input::KeyEvent::OkPressed && slot.has_value() && !_player.playing()) {
         // Signals leave when the button goes down, like on a real remote.
         play({{*slot, 0}}, {}, false);
         _held_slot  = slot;
@@ -579,7 +582,7 @@ void AppRemotes::updateRepeat(std::uint32_t now)
     }
     if (!GetHAL().btnA.isPressed()) {
         _held_slot.reset();
-    } else if (!_playback.has_value() && !_worker.busy() && now - _held_since >= RepeatAfterMs) {
+    } else if (!_player.playing() && !_worker.busy() && now - _held_since >= RepeatAfterMs) {
         play({{*_held_slot, RepeatGapMs}}, {}, false);
     }
 }
@@ -616,7 +619,7 @@ void AppRemotes::confirm(std::string title, Action onConfirm)
 
 void AppRemotes::copySignal(std::size_t remote, std::optional<std::size_t> button, std::string name)
 {
-    _playback.reset();
+    _player.stop();
     _copy_name   = std::move(name);
     _copy_button = button;
     startListening();
@@ -746,7 +749,7 @@ void AppRemotes::notify(std::string_view message, bool error)
 
 void AppRemotes::openFiles()
 {
-    _playback.reset();
+    _player.stop();
     _site_address.clear();
     _site_news.clear();
     _connection.start();
@@ -820,67 +823,33 @@ void AppRemotes::drawFiles() const
 
 void AppRemotes::play(std::vector<Step> steps, std::string title, bool visible)
 {
-    _playback          = Playback{};
-    _playback->steps   = std::move(steps);
-    _playback->title   = std::move(title);
-    _playback->visible = visible;
-    _playback->next    = GetHAL().millis();
     if (visible) {
-        _status = {StatusContent::Kind::Running, _playback->title, {}, 0, static_cast<int>(_playback->steps.size())};
+        _status = {StatusContent::Kind::Running, std::move(title), {}, 0, static_cast<int>(steps.size())};
+    }
+    _playing_visible = visible;
+    _player.start(std::move(steps), GetHAL().millis());
+    if (visible) {
         open({.page = Page::Run});
     }
 }
 
 void AppRemotes::updatePlayback(std::uint32_t now)
 {
-    if (!_playback.has_value() || _playback->loading || static_cast<std::int32_t>(now - _playback->next) < 0) {
-        return;
-    }
-    if (_playback->index >= _playback->steps.size()) {
-        const bool visible = _playback->visible;
-        _playback.reset();
-        if (visible) {
+    const auto event = _player.update(now);
+    if (event == MacroPlayer::Event::Step && _playing_visible) {
+        _status.step    = static_cast<int>(_player.index()) + 1;
+        _status.caption = signalName(_player.steps()[_player.index()].slot);
+        _status_view->setContent(_status);
+    } else if (event == MacroPlayer::Event::Finished && _playing_visible) {
+        back();
+    } else if (event == MacroPlayer::Event::Failed) {
+        _held_slot.reset();
+        audio::play_ui_sfx(audio::UiSfx::Boundary);
+        notify("Not sent", true);
+        if (_playing_visible) {
             back();
         }
-        return;
     }
-
-    const Step step = _playback->steps[_playback->index];
-    if (_playback->visible) {
-        _status.step    = static_cast<int>(_playback->index) + 1;
-        _status.caption = signalName(step.slot);
-        _status_view->setContent(_status);
-    }
-    _playback->loading = true;
-    // One signal at a time: a long macro would not fit in the internal memory.
-    auto signal = std::make_shared<IrRawSignal>();
-    _worker.post(
-        [signal, slot = step.slot]() {
-            if (!GetHAL().loadIrRawSignal(slot, *signal)) {
-                return false;
-            }
-            *signal = withRequiredRepeats(std::move(*signal));
-            return true;
-        },
-        [this, signal, wait = step.waitMs](bool loaded) {
-            if (!_playback.has_value()) {
-                return;
-            }
-            if (!loaded || !GetHAL().sendIrRaw(*signal)) {
-                const bool visible = _playback->visible;
-                _playback.reset();
-                _held_slot.reset();
-                audio::play_ui_sfx(audio::UiSfx::Boundary);
-                notify("Not sent", true);
-                if (visible) {
-                    back();
-                }
-                return;
-            }
-            _playback->loading = false;
-            _playback->next    = GetHAL().millis() + wait;
-            ++_playback->index;
-        });
 }
 
 /* ---------------------------------- Data ---------------------------------- */

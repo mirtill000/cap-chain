@@ -96,14 +96,39 @@ void AppLauncher::_create_dashboard(view::DashboardView::Item selected, std::opt
     view::getToastManager().clear();
     _on_dashboard = true;
     _dashboard    = std::make_unique<view::DashboardView>();
-    _dashboard->init(selected, transitionColor);
+    _dashboard->init(selected, transitionColor, _shortcut_tile(), _forecast_update);
     _dashboard->onOpen = [this](view::DashboardView::Item item) { _dashboard_item = item; };
 }
 
 // -1 when it is not installed.
 int AppLauncher::_dashboard_app(view::DashboardView::Item item)
 {
-    const char* name = item == view::DashboardView::Item::Weather ? "Weather" : "Pet";
+    if (item == view::DashboardView::Item::Weather) {
+        return _find_app("Weather");
+    }
+    return _find_app(_shortcut.kind == launcher::Shortcut::Kind::App ? _shortcut.name : "Pet");
+}
+
+view::ShortcutTile AppLauncher::_shortcut_tile()
+{
+    _shortcut = launcher::loadShortcut();
+    if (_shortcut.kind == launcher::Shortcut::Kind::App && _find_app(_shortcut.name) < 0) {
+        _shortcut = {};
+    }
+    view::ShortcutTile tile;
+    tile.shortcut = _shortcut;
+    const int app = _dashboard_app(view::DashboardView::Item::Shortcut);
+    tile.color    = _app_color(app);
+    for (const auto& item : getAppProps()) {
+        if (item.appID == app) {
+            tile.icon = static_cast<const gfx_image_dsc_t*>(item.info.icon);
+        }
+    }
+    return tile;
+}
+
+int AppLauncher::_find_app(const std::string& name)
+{
     for (const auto& app : getAppProps()) {
         if (app.info.name == name) {
             return app.appID;
@@ -221,9 +246,10 @@ void AppLauncher::onLauncherRunning()
         event            = _key_manager.update();
         _last_input_poll = now;
     }
-    const bool activity = event != input::KeyEvent::None || hal.btnPwr.isPressed() || hal.btnA.isPressed() ||
-                          hal.btnB.isPressed() || hal.btnC.isPressed() ||
-                          (_view ? _view->isOpening() || _view->isPressing() : _dashboard->isOpening());
+    const bool activity =
+        event != input::KeyEvent::None || hal.btnPwr.isPressed() || hal.btnA.isPressed() || hal.btnB.isPressed() ||
+        hal.btnC.isPressed() ||
+        (_view ? _view->isOpening() || _view->isPressing() : _dashboard->isOpening() || _dashboard->isWorking());
     const bool was_active = _screensaver.active();
     const bool consumed   = _screensaver.update(now, activity);
     if (was_active && !_screensaver.active()) {

@@ -6,6 +6,7 @@
 #pragma once
 
 #include "file_site.h"
+#include "macro_player.h"
 #include "remote_book.h"
 #include "view/status_view.h"
 #include "view/theme.h"
@@ -68,15 +69,6 @@ private:
         std::vector<std::string> used       = {};
         NameAction onName                   = {};
         Action onConfirm                    = {};
-    };
-
-    struct Playback {
-        std::vector<remotes::Step> steps;
-        std::size_t index  = 0;
-        bool loading       = false;
-        bool visible       = false;
-        std::uint32_t next = 0;
-        std::string title;
     };
 
     PageState& page()
@@ -153,7 +145,8 @@ private:
     bool _listening            = false;
     std::uint32_t _copy_closes = 0;
 
-    std::optional<Playback> _playback;
+    remotes::MacroPlayer _player{_worker};
+    bool _playing_visible = false;
     std::optional<std::size_t> _held_slot;
     std::uint32_t _held_since = 0;
 };

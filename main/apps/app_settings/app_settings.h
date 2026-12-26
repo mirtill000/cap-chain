@@ -15,8 +15,10 @@
 #include "view/menu/menu_view.h"
 #include "view/page_transition.h"
 
+#include <apps/app_launcher/shortcut.h>
 #include <apps/common/key_manager/key_manager.h>
 #include <apps/common/screensaver/controller.h>
+#include <apps/common/worker/worker.h>
 #include <cstdint>
 #include <memory>
 #include <mooncake.h>
@@ -36,6 +38,7 @@ private:
         None,
         Display,
         Sound,
+        Dashboard,
         DateTime,
     };
 
@@ -56,6 +59,7 @@ private:
     void openDevicePage(DevicePage page);
     void requestNetworkPage(NetworkPage page);
     void openNetworkPage(NetworkPage page);
+    void findShortcuts();
     void openDateTimeEditorPage();
     void openAboutPage();
     void openControlsTestPage();
@@ -75,6 +79,11 @@ private:
     std::uint32_t _version_clicked_at        = 0;
     std::uint8_t _version_clicks             = 0;
     std::string _capitano_version;
+    common::Worker _worker;
+    std::vector<std::string> _macro_names;
+    // Menu items only refer to their text.
+    std::vector<launcher::Shortcut> _shortcuts;
+    std::vector<std::string> _shortcut_labels;
     bool _open_controls_test_requested           = false;
     bool _open_rgb_test_requested                = false;
     bool _power_button_double_click_was_enabled  = true;

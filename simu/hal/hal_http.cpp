@@ -7,7 +7,10 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdio>
 #include <cstdlib>
+#include <cstring>
+#include <ctime>
 #include <fstream>
 #include <iterator>
 #include <string_view>
@@ -47,6 +50,29 @@ std::string variable(const char* name)
     return value == nullptr ? "" : value;
 }
 
+// The dates of the answer above become those of today.
+std::string forecastNow()
+{
+    std::string text(Forecast);
+    const std::time_t now = std::time(nullptr);
+    for (int day = 0; day < 3; ++day) {
+        const std::time_t time = now + day * 24 * 60 * 60;
+        std::tm value{};
+        localtime_r(&time, &value);
+        char date[32] = {};
+        char old[16]  = {};
+        std::snprintf(old, sizeof(old), "2026-05-%d", 14 + day);
+        if (day == 0) {
+            std::strftime(date, sizeof(date), "%Y-%m-%dT%H:%M", &value);
+            const std::string moment = std::string(old) + "T10:15";
+            text.replace(text.find(moment), moment.size(), date);
+        }
+        std::strftime(date, sizeof(date), "%Y-%m-%d", &value);
+        text.replace(text.find(old), std::strlen(old), date);
+    }
+    return text;
+}
+
 }  // namespace
 
 bool Hal::httpGet(const std::string& url, std::size_t maximumSize, std::string& body)
@@ -61,7 +87,7 @@ bool Hal::httpGet(const std::string& url, std::size_t maximumSize, std::string& 
         body.assign(std::istreambuf_iterator<char>(file), {});
         return !body.empty() && body.size() <= maximumSize;
     }
-    body = std::string(url.find("geocoding") != std::string::npos ? Places : Forecast);
+    body = url.find("geocoding") != std::string::npos ? std::string(Places) : forecastNow();
     // Weather code to draw instead of the first one.
     const std::string code = variable("CHAIN_CAPTAIN_SIMU_WEATHER_CODE");
     if (const auto position = body.find("\"weather_code\":2"); !code.empty() && position != std::string::npos) {
