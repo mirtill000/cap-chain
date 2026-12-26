@@ -42,6 +42,9 @@ capitano_test(idle_timer_test)
 capitano_test(alarm_rules_test
     "${ROOT}/main/apps/app_alarms/alarm_rules.cpp"
 )
+capitano_test(lighthouse_rules_test
+    "${ROOT}/main/apps/app_lighthouse/lighthouse_rules.cpp"
+)
 capitano_test(pong_rules_test
     "${ROOT}/main/apps/app_gyro_pong/pong_rules.cpp"
 )

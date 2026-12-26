@@ -32,6 +32,7 @@ extern const gfx_image_dsc_t image_app_ir_analyzer;
 extern const gfx_image_dsc_t image_app_ir_copy;
 extern const gfx_image_dsc_t image_app_lan_devices;
 extern const gfx_image_dsc_t image_app_lan_ports;
+extern const gfx_image_dsc_t image_app_lighthouse;
 extern const gfx_image_dsc_t image_app_marble_maze;
 extern const gfx_image_dsc_t image_app_motion_test;
 extern const gfx_image_dsc_t image_app_noise;

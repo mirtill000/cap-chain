@@ -229,6 +229,13 @@
             "height": 100
         },
         {
+            "source": "images/apps/lighthouse.svg",
+            "symbol": "image_app_lighthouse",
+            "format": "GFX_RGB565_SWAPPED",
+            "width": 100,
+            "height": 100
+        },
+        {
             "source": "images/apps/marble_maze.svg",
             "symbol": "image_app_marble_maze",
             "format": "GFX_RGB565_SWAPPED",
