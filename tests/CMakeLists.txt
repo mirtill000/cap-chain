@@ -111,3 +111,6 @@ capitano_test(sound_test
 capitano_test(beat_rules_test
     "${ROOT}/main/apps/app_beat_tap/beat_rules.cpp"
 )
+capitano_test(polygon_test
+    "${ROOT}/main/apps/common/gfx/polygon.cpp"
+)

@@ -5,6 +5,7 @@
  */
 #pragma once
 
+#include <cmath>
 #include <cstdint>
 
 namespace screen_off {
@@ -14,6 +15,16 @@ enum class Level : std::uint8_t {
     Dim,
     Off,
 };
+
+// From the usual brightness to a low one, as time goes from 0 to 1. The eye sees equal steps in equal times.
+inline int fadedBrightness(int usual, int lowest, float time)
+{
+    if (usual <= lowest || lowest <= 0 || time <= 0.0F) {
+        return usual;
+    }
+    const float ratio = static_cast<float>(lowest) / static_cast<float>(usual);
+    return time >= 1.0F ? lowest : static_cast<int>(std::lround(static_cast<float>(usual) * std::pow(ratio, time)));
+}
 
 // Dims after half of the chosen time and turns off at the end.
 class IdleTimer {

@@ -27,6 +27,7 @@ Heap minimo misurato sul dispositivo; il simulatore non lo prova.
 | 0.20.0, dodici evolutive (`docs/phase-10.md`) | 2510192 | 5242880 (ota_0 / ota_1) | 47,9% | da misurare | da misurare |
 | 0.21.0, voci dei menu | 2510448 | 5242880 (ota_0 / ota_1) | 47,9% | da misurare | da misurare |
 | 0.22.0, sveglia affidabile | 2514416 | 5242880 (ota_0 / ota_1) | 48,0% | da misurare | da misurare |
+| 0.23.0, pesci e luce del salvaschermo | 2526320 | 5242880 (ota_0 / ota_1) | 48,2% | da misurare | da misurare |
 
 Dalla Fase 2 il firmware scrive l'heap minimo nel log seriale 15 s dopo l'avvio (`HAL-OTA: running ...`).
 Alla chiusura di Wi-Fi Scan scrive heap interno libero, blocco più grande e minimo (`HAL-WIFI-SCAN: stopped ...`): sono i

@@ -6,7 +6,7 @@
 #include "controller.h"
 
 #include <M5GFX.h>
-#include <algorithm>
+#include <apps/common/screen_off/screen_off.h>
 #include <hal/hal.h>
 #include <mooncake_log.h>
 
@@ -14,8 +14,8 @@ namespace screensaver {
 
 namespace {
 constexpr std::uint32_t IdleTimeout = 30 * 1000;
-constexpr std::uint32_t DimTimeout  = 10 * 60 * 1000;
-constexpr int DimBrightness         = 10;
+// The light goes down slowly until then.
+constexpr std::uint32_t FadeEnd = 5 * 60 * 1000;
 }  // namespace
 
 Controller::~Controller()
@@ -25,9 +25,9 @@ Controller::~Controller()
 
 void Controller::stop()
 {
-    if (_dimmed) {
-        GetHAL().setBackLightBrightness(_restore_brightness);
-        _dimmed = false;
+    if (_fading) {
+        screen_off::endFade();
+        _fading = false;
     }
     _screensaver.reset();
     _preview_mode = false;
@@ -51,8 +51,7 @@ bool Controller::preview(std::uint32_t now)
     _screensaver = registration.create();
     auto& canvas = GetHAL().gfxCanvas();
     _screensaver->init(canvas.width(), canvas.height(), now);
-    _restore_brightness = GetHAL().getBackLightBrightness();
-    _preview_mode       = true;
+    _preview_mode = true;
     mclog::tagInfo("Screensaver", "preview {}", registration.id);
     _screensaver->draw(canvas);
     GetHAL().presentGfx();
@@ -86,18 +85,15 @@ bool Controller::update(std::uint32_t now, bool inputActive)
         _screensaver = registration.create();
         auto& canvas = GetHAL().gfxCanvas();
         _screensaver->init(canvas.width(), canvas.height(), now);
-        _restore_brightness = GetHAL().getBackLightBrightness();
-        redraw              = true;
+        redraw = true;
         mclog::tagInfo("Screensaver", "start {}", registration.id);
     }
     if (!active()) {
         return false;
     }
-    // Otherwise the display dims and turns off by itself.
-    const bool always_on = GetHAL().deviceSettings().screenOffSeconds == 0;
-    if (!_preview_mode && !_dimmed && always_on && idle >= DimTimeout) {
-        _dimmed = GetHAL().setBackLightBrightness(std::min(_restore_brightness, DimBrightness));
-        mclog::tagInfo("Screensaver", "dim after 10 minutes idle");
+    if (!_preview_mode) {
+        _fading = true;
+        screen_off::fade(static_cast<float>(idle - IdleTimeout) / static_cast<float>(FadeEnd - IdleTimeout));
     }
     if (_screensaver->update(now) || redraw) {
         _screensaver->draw(GetHAL().gfxCanvas());

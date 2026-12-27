@@ -1,8 +1,8 @@
 # Sveglia affidabile, versione 0.22.0
 
 L'utente ha riferito che la sveglia non aveva suonato. La causa non è accertata: nel simulatore suonava, a dispositivo acceso.
-Queste correzioni coprono i casi possibili trovati nel codice. Stato: compilato e visto nel simulatore, da provare sul
-dispositivo. Schermate in `docs/ui/alarm/`.
+Queste correzioni coprono i casi possibili trovati nel codice. Stato: "Ok la sveglia funziona" riferito dall'utente
+dopo la 0.22.0, senza dettagli: accensione da spento, volume a zero e "Missed alarm" non confermati uno per uno. Schermate in `docs/ui/alarm/`.
 
 - **Accensione da spento:** `Hal::setWakeTimer()` programma il timer del chip di alimentazione (M5PM1, azione "power on") 20
   secondi dopo la prossima sveglia, riprogrammato ogni minuto. Da acceso non scade mai: a quell'ora punta già alla seguente.

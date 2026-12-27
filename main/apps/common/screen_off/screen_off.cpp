@@ -20,24 +20,38 @@ constexpr int DimBrightness = 10;
 screen_off::IdleTimer timer;
 screen_off::Level shown  = screen_off::Level::Full;
 int full_brightness      = 0;
+float fade_time          = 0.0F;
 bool waiting_for_release = false;
 bool uses_waking_press   = false;
 
-void show(screen_off::Level level)
+// The usual brightness is read when the light starts to change, because the apps and Settings choose it.
+void apply(screen_off::Level level, float time)
 {
     using screen_off::Level;
-    if (level == shown) {
+    if (level == shown && time == fade_time) {
         return;
     }
     auto& hal = GetHAL();
-    if (shown == Level::Full) {
+    if (shown == Level::Full && fade_time <= 0.0F) {
         full_brightness = hal.getBackLightBrightness();
     }
-    shown = level;
-    hal.setBackLightBrightness(level == Level::Full  ? full_brightness
-                               : level == Level::Dim ? std::min(full_brightness, DimBrightness)
-                                                     : 0);
-    mclog::tagInfo(Tag, "{}", level == Level::Full ? "on" : (level == Level::Dim ? "dim" : "off"));
+    if (level != shown) {
+        mclog::tagInfo(Tag, "{}", level == Level::Full ? "on" : (level == Level::Dim ? "dim" : "off"));
+    }
+    shown          = level;
+    fade_time      = time;
+    int brightness = screen_off::fadedBrightness(full_brightness, DimBrightness, time);
+    if (level != Level::Full) {
+        brightness = level == Level::Dim ? std::min(brightness, DimBrightness) : 0;
+    }
+    if (brightness != hal.getBackLightBrightness()) {
+        hal.setBackLightBrightness(brightness);
+    }
+}
+
+void show(screen_off::Level level)
+{
+    apply(level, fade_time);
 }
 
 }  // namespace
@@ -53,6 +67,16 @@ void stayOn()
 bool isOff()
 {
     return shown == Level::Off;
+}
+
+void fade(float time)
+{
+    apply(shown, std::clamp(time, 0.0F, 1.0F));
+}
+
+void endFade()
+{
+    apply(shown, 0.0F);
 }
 
 void useWakingPress()

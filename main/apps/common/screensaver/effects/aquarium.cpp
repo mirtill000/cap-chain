@@ -40,12 +40,22 @@ constexpr float FearSpeed   = 105.0F;
 constexpr float Room      = 1.9F;
 constexpr float RoomForce = 34.0F;
 
+// The fins are longer than the body, in half lengths.
+constexpr float TopFin = 1.45F;
+constexpr float LowFin = 1.25F;
+
 constexpr float CrabReach = 62.0F;
 constexpr float CrabSpeed = 16.0F;
 
 float turned(float degrees)
 {
     return degrees - 360.0F * std::floor((degrees + 180.0F) / 360.0F);
+}
+
+// Between the sand and the surface.
+float depth(const Fish& fish, float y)
+{
+    return std::clamp(y, Floor + 8.0F + LowFin * fish.size, Surface - 4.0F - TopFin * fish.size);
 }
 
 float follow(float value, float target, float rate, float seconds)
@@ -57,7 +67,7 @@ float follow(float value, float target, float rate, float seconds)
 
 Aquarium::Aquarium(std::uint32_t seed, const std::vector<Guest>& guests) : _random(seed)
 {
-    constexpr std::array<float, 5> Sizes = {17.0F, 13.0F, 15.0F, 11.0F, 11.0F};
+    constexpr std::array<float, 5> Sizes = {19.0F, 16.0F, 16.0F, 14.0F, 13.0F};
     _fish.resize(std::clamp(guests.size(), Sizes.size(), MaximumFish));
     for (std::size_t index = 0; index < _fish.size(); ++index) {
         auto& fish = _fish[index];
@@ -134,8 +144,8 @@ void Aquarium::turn(float seconds, const Motion& motion)
 
 void Aquarium::chooseGoal(Fish& fish)
 {
-    const float top    = Surface - 14.0F - fish.size;
-    const float bottom = Floor + 22.0F + fish.size;
+    const float top    = Surface - 10.0F - TopFin * fish.size;
+    const float bottom = Floor + 18.0F + LowFin * fish.size;
     // A visible stretch of water, not only a turn on the spot.
     for (int attempt = 0; attempt < 8; ++attempt) {
         fish.goal          = {_random.between(-86.0F, 86.0F), _random.between(bottom, top)};
@@ -166,7 +176,7 @@ void Aquarium::swim(Fish& fish, float seconds)
     fish.place.x += (fish.speed.x + _slope_speed * 6.0F) * seconds;
     fish.place.y += fish.speed.y * seconds;
     fish.place.x = std::clamp(fish.place.x, -92.0F, 92.0F);
-    fish.place.y = std::clamp(fish.place.y, Floor + 12.0F + fish.size, Surface - 6.0F - fish.size);
+    fish.place.y = depth(fish, fish.place.y);
     if (std::abs(fish.speed.x) > 3.0F) {
         fish.facing = follow(fish.facing, fish.speed.x > 0.0F ? 1.0F : -1.0F, 6.0F, seconds);
     }
@@ -186,7 +196,7 @@ void Aquarium::makeRoom(Fish& first, Fish& second, float seconds)
     const Vector move = {way.x / distance * push * 0.7F, (way.y >= 0.0F ? 1.0F : -1.0F) * push};
     for (auto& [fish, sign] : {std::pair<Fish&, float>{first, -1.0F}, {second, 1.0F}}) {
         fish.place.x = std::clamp(fish.place.x + sign * move.x, -92.0F, 92.0F);
-        fish.place.y = std::clamp(fish.place.y + sign * move.y, Floor + 12.0F + fish.size, Surface - 6.0F - fish.size);
+        fish.place.y = depth(fish, fish.place.y + sign * move.y);
     }
 }
 

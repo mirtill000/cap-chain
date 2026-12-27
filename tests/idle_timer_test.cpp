@@ -27,5 +27,17 @@ int main()
     timer.active(0xFFFFFF00U);
     CHECK(timer.level(0x00000100U, 60000) == Level::Full);
     CHECK(timer.level(60000, 60000) == Level::Off);
+    // The light of the screensaver.
+    using screen_off::fadedBrightness;
+    CHECK(fadedBrightness(80, 10, 0.0F) == 80 && fadedBrightness(80, 10, 1.0F) == 10 &&
+          fadedBrightness(80, 10, 9.0F) == 10);
+    CHECK(fadedBrightness(80, 10, 0.5F) == 28);
+    // Never brighter than usual.
+    CHECK(fadedBrightness(5, 10, 0.5F) == 5 && fadedBrightness(0, 10, 1.0F) == 0);
+    for (int step = 0; step < 100; ++step) {
+        const float time = static_cast<float>(step) / 100.0F;
+        CHECK(fadedBrightness(100, 10, time) >= fadedBrightness(100, 10, time + 0.01F));
+        CHECK(fadedBrightness(100, 10, time) - fadedBrightness(100, 10, time + 0.01F) <= 3);
+    }
     return finish();
 }

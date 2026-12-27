@@ -20,6 +20,18 @@ Versione 0.19.0, richiesti dall'utente. Stato: compilato e visto nel simulatore;
 - È il salvaschermo iniziale. La scelta ora è nella chiave NVS `saver`: chi aggiorna passa una volta all'acquario, tranne chi
   aveva scelto "Off". Gli altri salvaschermo restano in Settings, Display.
 
+### Pesci e luce, versione 0.23.0
+
+Richiesti dall'utente. Compilato e visto nel simulatore, da provare sul dispositivo. Schermate in `docs/ui/aquarium/`.
+
+- `effects/fish_picture.*`: cinque sagome (pagliaccio, velo, angelo, tetra, palla) con pinne, ventre chiaro, disegni e occhi. I
+  pesci di Gone Fishing le riusano con i propri colori, baffi, luna e corona.
+- `common/gfx/polygon.*` riempie poligoni con i bordi sfumati e posizioni non intere: M5GFX le arrotonda al pixel e i pesci
+  piccoli tremavano. Provato da `tests/polygon_test.cpp`. Al massimo 32 punti, perché sta nello stack.
+- Con qualunque salvaschermo del launcher la luce scende poco per volta, dai 30 secondi ai 5 minuti senza tasti, fino al 10%;
+  poi lo schermo si spegne come scelto in "Screen Off". Con "Never" resta al 10%. Un tasto o una sveglia ridanno subito la luce
+  normale. Tutta la luce passa da `common/screen_off`: `fade()` ed `endFade()`.
+
 ## Menu
 
 Versione 0.21.0, richiesto dall'utente. Schermate in `docs/ui/menu/`. Il menu principale e il contenuto delle cartelle restano
@@ -39,7 +51,8 @@ quelli scelti dall'utente.
 | Cosa fare | Esito atteso |
 |---|---|
 | Accendere | capitano, onde fluide, versione 0.19.0, poi la dashboard |
-| Aspettare 30 secondi sulla dashboard | parte l'acquario |
+| Aspettare 30 secondi sulla dashboard | parte l'acquario; pesci nitidi, movimento fluido |
+| Aspettare 5 minuti | la luce scende senza scatti visibili; un tasto la ridà subito |
 | Inclinare e capovolgere | l'acqua resta in piano, dalla parte giusta |
 | Girarlo sul tavolo, poi scuoterlo | l'acqua resta indietro; onde e pesci che scappano |
 | Ripetere con lo schermo ruotato in Settings | come sopra |

@@ -62,7 +62,9 @@ set_source_files_properties(
     "apps/app_spectrum/spectrum.cpp"
     "apps/app_tuner/pitch.cpp"
     "apps/common/gfx/image.cpp"
+    "apps/common/gfx/polygon.cpp"
     "apps/common/rotated_picture/rotated_picture.cpp"
+    "apps/common/screensaver/effects/fish_picture.cpp"
     PROPERTIES COMPILE_OPTIONS "-O2"
 )
 

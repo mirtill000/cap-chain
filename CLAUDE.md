@@ -41,14 +41,16 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 | S | Avvio "Capitano", salvaschermo Aquarium, IR Copy in Tools (0.19.0) | compilato e visto nel simulatore | `docs/system.md`, `docs/ui/system/` |
 | 10 | Dodici evolutive 0.20.0: Stopwatch, Light, Tuner, Spectrum, goniometro, Night Clock, Trophies, Daily Challenge, Flight School, Beat Tap, aspetti di Tiny Planet, pesci pescati in Aquarium | compilato e visto nel simulatore | `docs/phase-10.md`, `docs/ui/phase10/` |
 | V | Voci dei menu (0.21.0): ordine nelle cartelle, nomi più chiari, posizione ricordata, pallini che scorrono | compilato e visto nel simulatore | `docs/system.md`, `docs/ui/menu/` |
-| R | Sveglia affidabile (0.22.0): accensione da spento, "Missed alarm", salvataggio all'uscita, volume minimo, schermo spento anche nel launcher | compilato e visto nel simulatore | `docs/alarm.md`, `docs/ui/alarm/` |
+| R | Sveglia affidabile (0.22.0): accensione da spento, "Missed alarm", salvataggio all'uscita, volume minimo, schermo spento anche nel launcher | provato sul dispositivo: "Ok la sveglia funziona" riferito dall'utente, senza dettagli | `docs/alarm.md`, `docs/ui/alarm/` |
+| L | Pesci dell'acquario ridisegnati e luce che scende durante il salvaschermo (0.23.0) | compilato e visto nel simulatore | `docs/system.md`, `docs/ui/aquarium/` |
 
 ### Ripresa
 
 Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa blocca, prossimo passo.
 
-- **Prossimo passo:** prova dell'accensione da spento in `docs/alarm.md`: è incerta. Se fallisce, provare a spegnere dal firmware
-  (doppio clic letto dal software, timer, poi `shutdown()`). Poi prove di `docs/phase-10.md` e `docs/system.md` con la 0.22.0 (nessun esito riferito per 0.19.0 e 0.20.0);
+- **Prossimo passo:** prove di `docs/system.md` e `docs/phase-10.md` con la 0.23.0 (nessun esito riferito per 0.19.0 e 0.20.0).
+  Se l'utente dice che la sveglia non accende il dispositivo da spento, vedi i limiti in `docs/alarm.md`: provare a spegnere
+  dal firmware (doppio clic letto dal software, timer, poi `shutdown()`);
   l'utente sceglie fra le proposte per il LED e le altre di `docs/ideas.md`. Dopo il flash della 0.18.0 ha detto "Tiny planet è
   un piccolo capolavoro": non cambiare `planet_rules`. Mancano giudizi sui singoli giochi e fps: restano da chiedere. Ogni
   gioco di movimento è un `motion_game::MotionGame` (`common/motion_game`); quelli di volo usano `common/flight`.
@@ -57,7 +59,7 @@ Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa bloc
 - Codice riletto e provato con tasti a caso: esito e limiti accettati in `docs/review-0.11.1.md`; `tools/simu_monkey.py`
   ripete la prova.
 - LVGL serve solo per i font: niente display, task o widget. Le icone 100x100 sono `GFX_INDEXED_RUNS` (al massimo 256
-  colori) e si disegnano con `gfx::drawImage()`. Il codice nuovo che lavora pixel per pixel va aggiunto ai file con `-O2`
+  colori) e si disegnano con `gfx::drawImage()`; forme piccole e in movimento con `gfx::Polygon`. Il codice nuovo che lavora pixel per pixel va aggiunto ai file con `-O2`
   in `main/CMakeLists.txt`: il resto è compilato per dimensione.
 - `fetch_repos.py` applica a esp-wifi-connect due patch separate e comprime la sua pagina: la prima non va cambiata, chi
   l'ha già applicata riceverebbe un errore.

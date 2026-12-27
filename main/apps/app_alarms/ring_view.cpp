@@ -93,6 +93,7 @@ RingView::~RingView()
 RingView::Answer RingView::update(std::uint32_t now)
 {
     screen_off::stayOn();
+    screen_off::endFade();
     _sound.update(now);
     switch (_key_manager.update()) {
         case input::KeyEvent::OkPressed:

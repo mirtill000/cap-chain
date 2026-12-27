@@ -18,6 +18,10 @@ void useWakingPress();
 void waitForRelease();
 
 bool isOff();
+// Lowers the light under a screensaver, as time goes from 0 to 1. The display can still dim more and turn off.
+void fade(float time);
+// Gives back the usual light.
+void endFade();
 
 // Called by the main loop after the app.
 void update(std::uint32_t now);
