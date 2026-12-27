@@ -23,6 +23,7 @@ Heap minimo misurato sul dispositivo; il simulatore non lo prova.
 | 0.16.0, ottimizzazione (`docs/optimization.md`) | 2340784 | 5242880 (ota_0 / ota_1) | 44,6% | da misurare | da misurare |
 | 0.17.0, Sand Art, Tiny Planet, Gone Fishing, Moon Lander | 2395808 | 5242880 (ota_0 / ota_1) | 45,7% | da misurare | da misurare |
 | 0.18.0, Final Approach, Paper Pilot, Sky Glider, Mail Plane | 2437344 | 5242880 (ota_0 / ota_1) | 46,5% | da misurare | da misurare |
+| 0.19.0, avvio Capitano, Aquarium | 2447168 | 5242880 (ota_0 / ota_1) | 46,7% | da misurare | da misurare |
 
 Dalla Fase 2 il firmware scrive l'heap minimo nel log seriale 15 s dopo l'avvio (`HAL-OTA: running ...`).
 Alla chiusura di Wi-Fi Scan scrive heap interno libero, blocco più grande e minimo (`HAL-WIFI-SCAN: stopped ...`): sono i

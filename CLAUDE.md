@@ -38,14 +38,16 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 | 9 | Evolutive 0.12.0: schermo che si spegne nelle app, dashboard a scelta, meteo dalla dashboard, Alarm & Timer, ripresa di 2048, nuovi in LAN Devices, `tools/release.py` | compilato e visto nel simulatore; 0.12.0 installata dall'utente, prove senza dettagli | `docs/phase-9.md`, `docs/ui/phase9/`; la release la pubblica l'utente |
 | U | Universal (telecomando universale) in Lab | compilato e visto nel simulatore | `docs/universal.md`, `docs/ui/universal/`; il database GPL si scarica, mai nel repository |
 | O | Ottimizzazione 0.16.0: firmware dal 73,0% al 44,6% della partizione | compilato e visto nel simulatore | `docs/optimization.md`; da provare sul dispositivo |
+| S | Avvio "Capitano", salvaschermo Aquarium, IR Copy in Tools (0.19.0) | compilato e visto nel simulatore | `docs/system.md`, `docs/ui/system/` |
 
 ### Ripresa
 
 Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa blocca, prossimo passo.
 
-- **Prossimo passo:** prove 4 e 5 di `docs/motion-games.md` con la 0.18.0. I dodici giochi sono scritti; dopo il giudizio
-  dell'utente correggere. La 0.17.0 è in installazione, senza esito riferito. Chiedere gli fps: non sono mai stati
-  riferiti. Ogni gioco è un `motion_game::MotionGame` (`common/motion_game`); quelli di volo usano `common/flight`.
+- **Prossimo passo:** prove di `docs/system.md` con la 0.19.0; l'utente sceglie fra le proposte di `docs/ideas.md`. Dopo il
+  flash della 0.18.0 ha detto "Fantastico. Tiny planet è un piccolo capolavoro" (non cambiarlo), senza altri dettagli sui
+  giochi né fps: restano da chiedere. Ogni gioco è un `motion_game::MotionGame` (`common/motion_game`); quelli di volo
+  usano `common/flight`.
 - Codice riletto e provato con tasti a caso: esito e limiti accettati in `docs/review-0.11.1.md`; `tools/simu_monkey.py`
   ripete la prova.
 - LVGL serve solo per i font: niente display, task o widget. Le icone 100x100 sono `GFX_INDEXED_RUNS` (al massimo 256
@@ -64,7 +66,7 @@ Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa bloc
   `common/web`, `common/ble`, `Hal::httpGet`/`httpUpload`, `Hal::startWebForm`/`startWebSite`,
   `Hal::loadAppText`/`saveAppText` (NVS).
 - Simulatore: `CHAIN_CAPTAIN_SIMU_WIFI_SCAN`, `_BLE_SCAN`, `_HTTP`, `_FORM`, `_NO_WIFI`, `_WEATHER_CODE`, `_GUARD`,
-  `_BLE_REMOTE`, `_UPLOAD`, `_MEMO`, `_JOIN`, `_IRDB`, `_IR`, `_NOISE`, `_I2C`, `_LAN_NEW`, `_SCREEN_OFF` (secondi), `_CLOCK` (ora di avvio, secondi dal 1970); il passo `wifi:high` di
+  `_BLE_REMOTE`, `_UPLOAD`, `_MEMO`, `_JOIN`, `_IRDB`, `_IR`, `_NOISE`, `_I2C`, `_LAN_NEW`, `_SCREEN_OFF` e `_SPLASH` (secondi), `_CLOCK` (ora di avvio, secondi dal 1970); il passo `wifi:high` di
   `tools/simu_shot.py`, dopo l'apertura dell'app, simula la connessione. `SIMU_SHOT_STORAGE` dà una memoria di partenza.
   L'avvio è sulla dashboard: `ok` apre il menu, dove `prev` va a Settings, Games, Tools, Lab, Daily.
 - Il ciclo principale è `common/main_loop`: sveglie (`alarms::service()`), poi app, poi schermo. Un'app che non va interrotta
@@ -77,7 +79,7 @@ Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa bloc
 - La migrazione da 0x590000 è in `main/hal/storage_migration.cpp`; FAT è senza nomi lunghi: solo nomi 8.3.
 - OTA: `main/hal/ota_receiver.cpp` (pacchetto e download), `hal_ota.cpp` (task e stato), `tools/ota.py` (chiavi e firma).
   Nel simulatore `CHAIN_CAPTAIN_SIMU_OTA` sceglie l'esito. La chiave vera si genera solo sul computer dell'utente.
-- About e avvio mostrano ancora "V0.2" (schermate originali); la versione di Capitano è `PROJECT_VER`, visibile in Update e
+- About mostra ancora "V0.2" (schermata originale); la versione di Capitano è `PROJECT_VER`, visibile all'avvio, in Update e
   in Settings, dove cinque tocchi sulla riga aprono About.
 - Cartelle: si registrano con `launcher::installInFolder()` in `main/main.cpp` e `simu/main.cpp`. Le cartelle vuote
   mostrano "No apps yet". Icone: SVG in `main/assets/images/` con contorno `#FFFDEA` e fondo `#F4F4F5`.
@@ -103,7 +105,7 @@ Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa bloc
 
 ## Grafica
 
-- Le schermate esistenti restano identiche. Le nuove devono sembrare dello stesso autore: sfondo pastello per ogni
+- Le schermate esistenti restano identiche, tranne avvio e salvaschermo, cambiati su richiesta. Le nuove devono sembrare dello stesso autore: sfondo pastello per ogni
   app, testo scuro della stessa tinta, forme grandi e arrotondate, Noto Sans, poche parole, animazioni a molla.
 - Launcher: sfondo `#CBDEEE`, selettore `#899BB9`, barra nome `#6C7FA2`, tessere `#F4F4F5`, icone 100x100 piatte a
   contorno spesso e 2-4 colori pastello.
@@ -111,9 +113,9 @@ Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa bloc
   `main/apps/app_settings/view/menu/`).
 - PREV/NEXT scorrono, OK conferma, pressione breve del tasto rosso = Home. Nient'altro sul tasto rosso.
 - Prima schermata: la dashboard (`main/apps/app_launcher/view/dashboard.cpp`). Il tasto rosso nel menu torna lì.
-- Menu, nell'ordine chiesto dall'utente: IR Copy, Quick Notes (il Recorder originale), le cartelle Daily, Lab, Tools e
-  Games, che aprono lo stesso carosello con le proprie app, e Settings per ultima. Pomodoro Timer è in Daily, IMU Bubble
-  Level in Tools, Remotes, Universal e Remote in Lab. Chain IoT è stata tolta (ultimo commit: `e322145`).
+- Menu, nell'ordine chiesto dall'utente: Quick Notes (il Recorder originale), le cartelle Daily, Lab, Tools e
+  Games, che aprono lo stesso carosello con le proprie app, e Settings per ultima. Pomodoro Timer è in Daily, IR Copy e IMU
+  Bubble Level in Tools, Remotes, Universal e Remote in Lab. Chain IoT è stata tolta (ultimo commit: `e322145`).
 
 ## Funzioni
 
