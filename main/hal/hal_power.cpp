@@ -5,6 +5,7 @@
  */
 #include "hal.h"
 
+#include "battery_gauge.h"
 #include "hal_internal.h"
 
 #include <M5IOE1.h>
@@ -27,8 +28,6 @@ constexpr std::uint8_t BoostControlPin = M5IOE1_PIN_4;
 constexpr std::uint8_t IrPowerPin      = M5IOE1_PIN_2;
 constexpr std::uint8_t GrovePowerPin   = M5PM1_GPIO_NUM_0;
 constexpr std::uint8_t ChainPowerPin   = M5PM1_GPIO_NUM_3;
-constexpr std::uint16_t BatteryEmptyMv = 3300;
-constexpr std::uint16_t BatteryFullMv  = 4200;
 // M5IOE1 exposes one PWM frequency for the LCD backlight and RGB channels.
 constexpr std::uint16_t SharedPwmRateHz = 20000;
 constexpr const char* IoeLogTags[]      = {
@@ -152,14 +151,8 @@ std::uint16_t Hal::getBatteryVoltage()
 
 int Hal::getBatteryLevel()
 {
-    const std::uint16_t millivolts = getBatteryVoltage();
-    if (millivolts <= BatteryEmptyMv) {
-        return 0;
-    }
-    if (millivolts >= BatteryFullMv) {
-        return 100;
-    }
-    return static_cast<int>((millivolts - BatteryEmptyMv) * 100U / (BatteryFullMv - BatteryEmptyMv));
+    static hal::BatteryGauge gauge;
+    return gauge.update(getBatteryVoltage(), millis());
 }
 
 PowerSource Hal::getPowerSource()

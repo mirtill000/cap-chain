@@ -6,13 +6,14 @@
 #pragma once
 
 #include "alarm_rules.h"
-#include "ring_view.h"
 
+#include <apps/app_alarms/ring_view.h>
 #include <cstdint>
 #include <deque>
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace alarms {
 
@@ -42,7 +43,7 @@ public:
     // An alarm will ring again in a few minutes.
     bool snoozing() const
     {
-        return _snooze.has_value();
+        return !_snoozes.empty();
     }
 
     // Time of an alarm that nobody answered, or that found the device off, in minutes of local time. Kept until
@@ -80,6 +81,8 @@ private:
     // Remembers the next ring, and asks the power chip to turn on the device for it.
     void plan(std::int64_t seconds);
     void miss(std::int64_t at);
+    // Those of the alarms that were changed, turned off or deleted do not ring again.
+    void forgetSnoozes(const std::vector<Alarm>& before, const std::vector<Alarm>& after);
     // As soon as possible.
     void ring(const Due& due);
     void ring(std::uint32_t now);
@@ -97,8 +100,9 @@ private:
     std::uint32_t _checked_at = 0;
     std::optional<Due> _due;
     std::optional<Due> _ringing;
+    // Reminders, and what an alarm has overtaken.
     std::deque<Due> _notes;
-    std::optional<Snooze> _snooze;
+    std::vector<Snooze> _snoozes;
     std::unique_ptr<RingView> _view;
     bool _held = false;
 };

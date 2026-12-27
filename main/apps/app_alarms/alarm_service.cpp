@@ -80,6 +80,7 @@ const Saved& Service::saved()
 
 bool Service::save(const Saved& saved)
 {
+    forgetSnoozes(this->saved().alarms, saved.alarms);
     _saved   = saved;
     _planned = false;
     if (!GetHAL().saveAppText(SavedKey, serialize(saved))) {
@@ -87,6 +88,24 @@ bool Service::save(const Saved& saved)
         return false;
     }
     return true;
+}
+
+void Service::forgetSnoozes(const std::vector<Alarm>& before, const std::vector<Alarm>& after)
+{
+    // An alarm that rings once is already off when it waits.
+    const auto has = [](const std::vector<Alarm>& alarms, Alarm alarm, bool on) {
+        alarm.on = on;
+        return std::find(alarms.begin(), alarms.end(), alarm) != alarms.end();
+    };
+    _snoozes.erase(std::remove_if(_snoozes.begin(), _snoozes.end(),
+                                  [&](const Snooze& snooze) {
+                                      const Alarm& alarm = *snooze.due.alarm;
+                                      const bool was_on  = has(before, alarm, true);
+                                      const bool is_on   = has(after, alarm, true);
+                                      return !is_on &&
+                                             (was_on || (has(before, alarm, false) && !has(after, alarm, false)));
+                                  }),
+                   _snoozes.end());
 }
 
 void Service::checkClock()
@@ -186,6 +205,10 @@ void Service::ring(const Due& due)
     if (due.alarm && due.alarm->isReminder()) {
         _notes.push_back(due);
     } else if (!_due || _due->at <= due.at) {
+        // Two alarms ring once. All the rest that waits for the end of a recording rings later.
+        if (_due && (!_due->alarm || _due->alarm->isReminder() || _due->again)) {
+            _notes.push_front(*_due);
+        }
         _due = due;
     }
 }
@@ -238,10 +261,11 @@ bool Service::update(std::uint32_t now)
         _notes.pop_front();
     }
     if (!_due) {
-        // An alarm has the precedence: the other one waits for the answer.
-        if (_snooze && now - _snooze->from >= SnoozeMs) {
-            _due = _snooze->due;
-            _snooze.reset();
+        const auto snooze = std::find_if(_snoozes.begin(), _snoozes.end(),
+                                         [now](const Snooze& other) { return now - other.from >= SnoozeMs; });
+        if (snooze != _snoozes.end()) {
+            _due = snooze->due;
+            _snoozes.erase(snooze);
         } else if (_timer.finish(now)) {
             _due = Due{};
         }
@@ -318,7 +342,7 @@ void Service::answer(RingView::Answer answer, std::uint32_t now)
     }
     if (due.alarm) {
         due.again = true;
-        _snooze   = Snooze{due, now};
+        _snoozes.push_back({due, now});
     } else {
         _timer.start(SnoozeMs, now);
     }

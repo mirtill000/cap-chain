@@ -45,6 +45,13 @@ capitano_test(alarm_rules_test
     "${ROOT}/main/apps/app_alarms/alarm_rules.cpp"
     "${ROOT}/main/apps/app_alarms/stop_task.cpp"
 )
+capitano_test(alarm_service_test
+    "${ROOT}/main/apps/app_alarms/alarm_rules.cpp"
+    "${ROOT}/main/apps/app_alarms/alarm_service.cpp"
+)
+# The clock and the page that rings are those of the test.
+target_include_directories(alarm_service_test BEFORE PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/alarm_stub")
+capitano_test(battery_gauge_test)
 capitano_test(lighthouse_rules_test
     "${ROOT}/main/apps/app_lighthouse/lighthouse_rules.cpp"
 )
