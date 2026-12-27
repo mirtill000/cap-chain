@@ -40,6 +40,7 @@
 #include "app_settings/app_settings.h"
 #include "app_sky_glider/app_sky_glider.h"
 #include "app_snake/app_snake.h"
+#include "app_stopwatch/app_stopwatch.h"
 #include "app_tea_time/app_tea_time.h"
 #include "app_tiles/app_tiles.h"
 #include "app_tiny_planet/app_tiny_planet.h"
