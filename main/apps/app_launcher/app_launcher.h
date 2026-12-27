@@ -70,7 +70,8 @@ private:
     screensaver::Controller _screensaver;
     std::uint32_t _last_input_poll = 0;
     std::uint32_t _used_at         = 0;
-    std::uint32_t _wifi_checked_at = 0;
+    // An app was closed with the display off, that stays off.
+    bool _left_in_the_dark = false;
     // The colors that are shown.
     bool _night = false;
 

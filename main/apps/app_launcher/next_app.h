@@ -22,4 +22,12 @@ void setOpenedByHold(std::string app);
 // For the app that opens. True once.
 bool takeOpenedByHold(const std::string& app);
 
+// For the launcher: whether an app is open in its place.
+void setAppOpen(bool open);
+bool isAppOpen();
+// Closes the app without waking the display.
+void leaveInTheDark();
+// For the launcher. True once.
+bool takeLeaveInTheDark();
+
 }  // namespace launcher

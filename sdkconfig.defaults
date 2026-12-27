@@ -13,6 +13,8 @@ CONFIG_SPIRAM_SPEED_80M=y
 # Keep TLS handshakes off the internal heap used by the framebuffer and Wi-Fi.
 CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
 CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+# The processor slows down while it waits.
+CONFIG_PM_ENABLE=y
 CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
 CONFIG_FREERTOS_HZ=1000
 # 512-byte sectors keep the small storage partition in the FAT16 range.

@@ -8,7 +8,7 @@ simulator; to be tried on the device. Screenshots in `docs/ui/phase11/`.
 - **Power Save (S1)**: with the display off, on battery, the processor sleeps in slices of 90 ms (`Hal::rest()`,
   `main/hal/hal_rest.cpp`). Alarms and apps run between one slice and the next. The three buttons wake it at once, the red one
   within a slice. It does not sleep with USB plugged in, a sound, the microphone, Wi-Fi or Bluetooth on, infrared active or a
-  job in progress. It is turned off in Settings, Display, Power Save. The launcher and Motion Guard give back the Wi-Fi driver,
+  job in progress. Longer slices and more since 0.31.0: `docs/battery.md`. It is turned off in Settings, Battery, Power Save. The launcher and Motion Guard give back the Wi-Fi driver,
   which would otherwise prevent the rest. During sleep ESP-IDF disconnects the pins: those of I2C, display, audio and infrared
   are excluded. On waking the log reports `HAL-REST: rested for ...`.
 - **Night Mode (S6)**: in Settings, Display. Dark colors for dashboard, menu and Settings, and lower light everywhere.

@@ -27,6 +27,11 @@ std::string_view scenario()
 
 }  // namespace
 
+bool Hal::radioIsOn()
+{
+    return scanning || getWifiState() != WifiState::Off;
+}
+
 bool Hal::startWifiScan()
 {
     if (scenario() == "failed") {

@@ -193,6 +193,11 @@ void scanTask(void*)
 
 }  // namespace
 
+bool hal::internal::wifiScanIsRunning()
+{
+    return running;
+}
+
 namespace {
 
 bool startListening(bool guard)

@@ -131,6 +131,11 @@ esp_err_t imuInit()
     return ESP_OK;
 }
 
+bool imuIsAwake()
+{
+    return imu_awake;
+}
+
 void imuUpdate(std::uint32_t now)
 {
     if (!imu_ready || !imu_awake || now - imu_read_at < ImuUnusedMs) {

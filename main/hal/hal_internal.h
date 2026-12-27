@@ -45,6 +45,13 @@ bool audioIsCapturing();
 bool audioSetResting(bool resting);
 bool bleIsRunning();
 bool backgroundIsBusy();
+// A scan or the test of a network may be about to start the driver.
+bool wifiScanIsRunning();
+bool wifiJoinIsRunning();
+// The motion sensor was read a moment ago.
+bool imuIsAwake();
+// Between the first and the last sleep of the processor.
+bool isResting();
 // The driver is not there.
 bool wifiIsReleased();
 // The red button was pressed while the processor was sleeping.

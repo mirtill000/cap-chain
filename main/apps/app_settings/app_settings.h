@@ -39,6 +39,7 @@ private:
         None,
         Display,
         Sound,
+        Battery,
         Dashboard,
         Shortcuts,
         Favorites,
@@ -81,6 +82,7 @@ private:
     bool _open_about_requested               = false;
     std::uint32_t _version_clicked_at        = 0;
     std::uint8_t _version_clicks             = 0;
+    std::string _last_standby;
     std::string _capitano_version;
     common::Worker _worker;
     std::vector<std::string> _macro_names;

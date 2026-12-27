@@ -25,7 +25,7 @@
 #include <algorithm>
 #include <cassert>
 
-#if !CONFIG_COMPILER_OPTIMIZATION_SIZE
+#if !CONFIG_COMPILER_OPTIMIZATION_SIZE || !CONFIG_PM_ENABLE
 #error \
     "sdkconfig.defaults has changed: delete sdkconfig.capitano (PlatformIO) or sdkconfig (idf.py), then build again. Your data on the device is not involved."
 #endif
@@ -45,7 +45,10 @@ constexpr int DisplayWidth              = 240;
 constexpr int DisplayHeight             = 240;
 constexpr int LcdWriteFrequencyHz       = 80 * 1000 * 1000;
 constexpr std::size_t FrameBufferPixels = DisplayWidth * DisplayHeight;
-constexpr std::size_t FrameBufferBytes  = FrameBufferPixels * sizeof(std::uint16_t);
+// As in the first commands: from sleep to a steady picture, and between two changes.
+constexpr std::uint32_t PanelSleepMs   = 120;
+constexpr std::uint32_t PanelCommandMs = 5;
+constexpr std::size_t FrameBufferBytes = FrameBufferPixels * sizeof(std::uint16_t);
 
 class Jd9853Panel final : public lgfx::Panel_LCD {
 protected:
@@ -234,6 +237,11 @@ protected:
 
 class ChainCaptainDisplay final : public lgfx::LGFX_Device {
 public:
+    void setSleep(bool asleep)
+    {
+        _panel.setSleep(asleep);
+    }
+
     ChainCaptainDisplay()
     {
         auto bus_config       = _bus.config();
@@ -417,6 +425,10 @@ void Hal::presentGfx()
         return;
     }
 
+    if (_display_asleep) {
+        _picture_waiting = true;
+        return;
+    }
     _busy_at = millis();
     LcdDisplay.startPixelsTransfer(static_cast<const std::uint8_t*>(LcdCanvas.getBuffer()), FrameBufferBytes);
     LcdDisplay.waitPixelsTransfer();
@@ -432,16 +444,61 @@ void Hal::setGfxPresentSuppressed(bool suppressed)
 
 bool Hal::setBackLightBrightness(int brightness)
 {
+    const int previous    = _backlight_brightness;
+    _backlight_brightness = std::clamp(brightness, 0, 100);
+    if (_light_waiting || applyBackLight()) {
+        return true;
+    }
+    _backlight_brightness = previous;
+    return false;
+}
+
+bool Hal::applyBackLight()
+{
     auto* device = hal::internal::ioe();
-    if (device == nullptr) {
-        return false;
+    return device != nullptr &&
+           device->setPwmDuty(BacklightPwm, static_cast<std::uint8_t>(_backlight_brightness)) == M5IOE1_OK;
+}
+
+void Hal::setDisplayAsleep(bool asleep)
+{
+    if (!_display_initialized || asleep == _display_asleep) {
+        return;
     }
-    brightness = brightness < 0 ? 0 : (brightness > 100 ? 100 : brightness);
-    if (device->setPwmDuty(BacklightPwm, static_cast<std::uint8_t>(brightness)) != M5IOE1_OK) {
-        return false;
+    _display_asleep = asleep;
+    if (asleep) {
+        // Dark before the panel loses its picture.
+        _light_waiting = false;
+        hal::internal::displayBlankBacklight();
+        LcdDisplay.waitPixelsTransfer();
+        LcdDisplay.setSleep(true);
+        _display_slept_at = millis();
+        return;
     }
-    _backlight_brightness = brightness;
-    return true;
+    if (const std::uint32_t slept = millis() - _display_slept_at; slept < PanelSleepMs) {
+        vTaskDelay(pdMS_TO_TICKS(PanelSleepMs - slept));
+    }
+    LcdDisplay.setSleep(false);
+    vTaskDelay(pdMS_TO_TICKS(PanelCommandMs));
+    _display_woke_at = millis();
+    _light_waiting   = true;
+    if (_picture_waiting) {
+        _picture_waiting = false;
+        presentGfx();
+    }
+}
+
+// The buttons are read in the meantime.
+void Hal::updateDisplay(std::uint32_t now)
+{
+    if (!_light_waiting) {
+        return;
+    }
+    _busy_at = now;
+    if (now - _display_woke_at >= PanelSleepMs) {
+        _light_waiting = false;
+        applyBackLight();
+    }
 }
 
 bool Hal::setDisplayRotation(int rotation)

@@ -586,6 +586,12 @@ public:
     void rest(bool allowed);
     // Gives back the Wi-Fi driver, that keeps the processor awake, when no app is using Wi-Fi.
     void releaseWifi();
+    // Wi-Fi or Bluetooth is in use.
+    bool radioIsOn();
+    // Turns the device off, as the red button does. False when it stays on.
+    bool powerOff();
+    // Turns off the panel behind the light, and stops sending pictures to it.
+    void setDisplayAsleep(bool asleep);
     bool setPowerButtonDoubleClickEnabled(bool enabled);
     bool isPowerButtonDoubleClickEnabled() const
     {
@@ -707,6 +713,8 @@ private:
     static constexpr std::uint32_t IdleAfterMs = 500;
     static constexpr std::uint32_t IdleCycleMs = 8;
     std::uint32_t _busy_at                     = 0;
+    bool _display_asleep                       = false;
+    bool _picture_waiting                      = false;
     DeviceSettings _device_settings;
     ImuData _imu_data;
     RgbColor _rgb_color;

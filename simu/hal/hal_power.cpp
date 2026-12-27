@@ -26,7 +26,8 @@ std::uint16_t Hal::getInputVoltage()
 
 PowerSource Hal::getPowerSource()
 {
-    return _power_source;
+    static const bool battery = std::getenv("CHAIN_CAPTAIN_SIMU_REST") != nullptr;
+    return battery ? PowerSource::Battery : _power_source;
 }
 
 bool Hal::isBatteryCharging()
@@ -67,18 +68,24 @@ void Hal::releaseWifi()
 {
 }
 
+bool Hal::powerOff()
+{
+    mclog::tagInfo("HAL", "power off");
+    return false;
+}
+
 // CHAIN_CAPTAIN_SIMU_REST=1 is a battery: the log tells when the processor would begin and stop to rest.
 void Hal::rest(bool allowed)
 {
-    static const bool battery = std::getenv("CHAIN_CAPTAIN_SIMU_REST") != nullptr;
-    static bool resting       = false;
-    allowed                   = allowed && battery && !_any_button_down && audio::quiet() && !_ir_power_enabled;
+    static bool resting = false;
+    allowed             = allowed && getPowerSource() == PowerSource::Battery && !_any_button_down && audio::quiet() &&
+              !_ir_power_enabled;
     if (allowed != resting) {
         resting = allowed;
         mclog::tagInfo("HAL", "{}", resting ? "resting" : "awake");
     }
     if (resting) {
-        delay(90);
+        delay(250);
     }
 }
 

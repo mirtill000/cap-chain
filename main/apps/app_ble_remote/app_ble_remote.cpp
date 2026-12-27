@@ -8,6 +8,7 @@
 #include <M5GFX.h>
 #include <apps/common/audio/audio.h>
 #include <apps/common/ble/ble_text.h>
+#include <apps/common/power_save/power_save.h>
 #include <apps/common/screen_off/screen_off.h>
 #include <array>
 #include <assets/assets.h>
@@ -110,6 +111,7 @@ void AppBleRemote::onRunning()
     const auto event = _key_manager.update();
     if (_set >= 0) {
         screen_off::useWakingPress();
+        power_save::keepRunning();
         updateKeys(now, event);
     } else {
         updateMenu(now, event);

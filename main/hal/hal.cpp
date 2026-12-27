@@ -13,6 +13,7 @@
 #include <esp_err.h>
 #include <esp_heap_caps.h>
 #include <esp_log.h>
+#include <esp_pm.h>
 #include <esp_random.h>
 #include <esp_timer.h>
 #include <freertos/FreeRTOS.h>
@@ -72,6 +73,10 @@ static void startOptional(const char* name, esp_err_t result)
 void Hal::init()
 {
     mclog::tagInfo(Tag, "init");
+
+    // The processor slows down whenever it waits. Below 80 MHz the clock of the buses would change too.
+    const esp_pm_config_t frequency = {.max_freq_mhz = 240, .min_freq_mhz = 80, .light_sleep_enable = false};
+    startOptional("lower frequency", esp_pm_configure(&frequency));
 
     ESP_ERROR_CHECK(hal::internal::powerInit());
     ESP_ERROR_CHECK(hal::internal::displayBlankBacklight());
@@ -155,6 +160,7 @@ void Hal::logMemory(const char* name)
 void Hal::feedTheDog()
 {
     const auto now = millis();
+    updateDisplay(now);
     hal::internal::wifiUpdate(now);
     hal::internal::otaUpdate(now);
 #if CHAIN_CAPTAIN_DISPLAY_FPS_DEBUG
@@ -164,5 +170,6 @@ void Hal::feedTheDog()
     // A picture that does not change needs no hurry. Longer would lose short presses.
     const bool idle =
         now - _busy_at >= IdleAfterMs && audio::quiet() && !hal::internal::audioIsCapturing() && !_ir_power_enabled;
-    vTaskDelay(pdMS_TO_TICKS(idle ? IdleCycleMs : 1));
+    // Between two parts of a rest the pause is the sleep.
+    vTaskDelay(pdMS_TO_TICKS(idle && !hal::internal::isResting() ? IdleCycleMs : 1));
 }

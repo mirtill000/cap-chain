@@ -41,6 +41,7 @@ capitano_test(pet_test
 capitano_test(sound_meter_test)
 capitano_test(image_reader_test)
 capitano_test(idle_timer_test)
+capitano_test(standby_test)
 capitano_test(alarm_rules_test
     "${ROOT}/main/apps/app_alarms/alarm_rules.cpp"
     "${ROOT}/main/apps/app_alarms/stop_task.cpp"

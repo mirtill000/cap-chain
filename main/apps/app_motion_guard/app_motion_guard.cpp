@@ -11,6 +11,7 @@
 #include <apps/common/audio/audio.h>
 #include <apps/common/gfx/image.h>
 #include <apps/common/motion_game/drawing.h>
+#include <apps/common/power_save/power_save.h>
 #include <apps/common/screen_off/screen_off.h>
 #include <assets/assets.h>
 #include <cmath>
@@ -98,6 +99,7 @@ void AppMotionGuard::onRunning()
     // Exactly zero is a sensor without data.
     _still = !answers || (force.x == 0.0F && force.y == 0.0F && force.z == 0.0F);
     if (_guard.state() != State::Off) {
+        power_save::keepRunning();
         if (_still && !answers) {
             // It cannot watch: better to say it than to seem armed.
             _guard.disarm();

@@ -276,6 +276,7 @@ void AppSettings::openRootMenu()
     auto& device = sections.emplace_back("Device");
     device.addItem<ActionItem>("Display", [this]() { requestDevicePage(DevicePage::Display); });
     device.addItem<ActionItem>("Sound", [this]() { requestDevicePage(DevicePage::Sound); });
+    device.addItem<ActionItem>("Battery", [this]() { requestDevicePage(DevicePage::Battery); });
     device.addItem<ActionItem>("Date & Time", [this]() { requestDevicePage(DevicePage::DateTime); });
 
     auto& menu = sections.emplace_back("Menu");
@@ -543,13 +544,6 @@ void AppSettings::openDevicePage(DevicePage page)
                     }
                     return true;
                 });
-            display.addItem<SwitchItem>("Power Save", power_save::enabled(), [this](bool enabled) {
-                if (!power_save::setEnabled(enabled)) {
-                    mclog::tagError(getAppInfo().name, "failed to save the power saving");
-                    return false;
-                }
-                return true;
-            });
             display.addItem<ActionItem>("Preview Screensaver", [this]() { _preview_screensaver_requested = true; });
             break;
         }
@@ -590,6 +584,33 @@ void AppSettings::openDevicePage(DevicePage page)
                 }
                 return true;
             });
+            break;
+        }
+        case DevicePage::Battery: {
+            auto& battery = sections.emplace_back("Battery");
+            battery.addItem<SwitchItem>("Power Save", power_save::enabled(), [this](bool enabled) {
+                if (!power_save::setEnabled(enabled)) {
+                    mclog::tagError(getAppInfo().name, "failed to save the power saving");
+                    return false;
+                }
+                return true;
+            });
+            std::vector<std::string_view> labels;
+            for (const auto& time : power_save::PowerOffTimes) {
+                labels.push_back(time.label);
+            }
+            battery.addItem<RollerItem>("Power Off", std::move(labels), power_save::powerOffTime(), false,
+                                        RollerItem::ChangedCallback{}, [this](int index) {
+                                            if (!power_save::setPowerOffTime(index)) {
+                                                mclog::tagError(getAppInfo().name, "failed to save the power off");
+                                                return false;
+                                            }
+                                            return true;
+                                        });
+            _last_standby = power_save::lastStandby();
+            if (!_last_standby.empty()) {
+                sections.emplace_back("Last standby").addItem<ActionItem>(_last_standby);
+            }
             break;
         }
         case DevicePage::Dashboard: {

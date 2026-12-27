@@ -134,6 +134,24 @@ void testTimerAndAlarm()
     CHECK(alone.rang(1, "Time is up", Seven + 330));
 }
 
+void testAwaited()
+{
+    // What keeps the device from turning itself off.
+    Device alarm({daily(7, 0)});
+    alarm.run(Seven - 60, Seven - 30, Answer::Stop);
+    CHECK(alarm.service.awaited());
+
+    Device none({});
+    none.run(Seven, Seven + 10, Answer::Stop);
+    CHECK(!none.service.awaited());
+    none.service.timer().start(30000, (Seven + 10) * 1000);
+    CHECK(none.service.awaited());
+    none.service.timer().pause((Seven + 20) * 1000);
+    CHECK(none.service.awaited());
+    none.service.timer().stop();
+    CHECK(!none.service.awaited());
+}
+
 }  // namespace
 
 int main()
@@ -141,5 +159,6 @@ int main()
     testTwoSnoozes();
     testChangedAlarms();
     testTimerAndAlarm();
+    testAwaited();
     return finish();
 }

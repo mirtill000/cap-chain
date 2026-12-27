@@ -15,6 +15,7 @@
 #include <apps/app_alarms/alarm_service.h>
 #include <apps/common/audio/audio.h>
 #include <apps/common/night/night.h>
+#include <apps/common/power_save/power_save.h>
 #include <apps/common/screen_off/screen_off.h>
 #include <apps/common/toast/toast.h>
 #include <hal/hal.h>
@@ -31,7 +32,13 @@ std::uint32_t menuColor()
 
 constexpr std::uint32_t InputIntervalMs = 20;
 // Then the display turns off as in the apps.
-constexpr std::uint32_t ScreensaverMs = 5 * 60 * 1000;
+constexpr std::uint32_t ScreensaverMs        = 5 * 60 * 1000;
+constexpr std::uint32_t BatteryScreensaverMs = 60 * 1000;
+
+std::uint32_t screensaverTime()
+{
+    return power_save::active() ? BatteryScreensaverMs : ScreensaverMs;
+}
 
 }  // namespace
 
@@ -45,6 +52,8 @@ void AppLauncher::onLauncherOpen()
 {
     mclog::tagInfo(getAppInfo().name, "on open");
 
+    launcher::setAppOpen(false);
+    const bool in_the_dark = std::exchange(_left_in_the_dark, false);
     GetHAL().setDisplayRenderer(DisplayRenderer::Gfx);
     // An app that has just closed may ask for another one.
     if (const auto next = launcher::takeNextApp(); next && openApp(_find_app(*next))) {
@@ -53,7 +62,7 @@ void AppLauncher::onLauncherOpen()
     _screensaver.reset(GetHAL().millis());
     _key_manager     = {};
     _last_input_poll = GetHAL().millis();
-    _used_at         = _last_input_poll;
+    _used_at         = _last_input_poll - (in_the_dark ? ScreensaverMs : 0U);
     _held_key.reset();
     _held_apps = launcher::loadHeldApps();
     for (auto& app : _held_apps.names) {
@@ -276,6 +285,12 @@ void AppLauncher::onLauncherSleeping()
     if (!isAppRunning()) {
         return;
     }
+    launcher::setAppOpen(true);
+    if (launcher::takeLeaveInTheDark() && screen_off::isOff() && !GetHAL().anyButtonDown()) {
+        _left_in_the_dark = true;
+        mooncake::GetMooncake().closeApp(getRunningAppId());
+        return;
+    }
     const bool arrived = _read_hold(GetHAL().millis(), screen_off::isAsleep() && !screen_off::isWakingPressUsed());
     const auto& app    = launcher::heldApp(_held_apps, _held_key.key());
     if (!arrived || app.empty() || !_hold_from_sleep || !_held_apps.asleep) {
@@ -374,17 +389,13 @@ void AppLauncher::_update_folder()
 void AppLauncher::onLauncherRunning()
 {
     // The screensaver comes first.
-    if (GetHAL().millis() - _used_at < ScreensaverMs) {
+    if (GetHAL().millis() - _used_at < screensaverTime()) {
         screen_off::stayOn();
     } else if (screen_off::isOff()) {
         // Nothing to draw, but the buttons must be read to wake it.
         _key_manager.update();
         if (!GetHAL().anyButtonDown()) {
             _read_hold(GetHAL().millis(), true);
-            if (const auto now = GetHAL().millis(); now - _wifi_checked_at >= 5000U) {
-                _wifi_checked_at = now;
-                GetHAL().releaseWifi();
-            }
             return;
         }
     }

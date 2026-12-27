@@ -26,6 +26,7 @@ private:
     void stop();
     std::unique_ptr<Screensaver> _screensaver;
     std::uint32_t _last_activity = 0;
+    std::uint32_t _updated_at    = 0;
     bool _fading                 = false;
     bool _preview_mode           = false;
     bool _awaiting_release       = false;

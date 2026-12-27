@@ -18,8 +18,10 @@
 namespace {
 
 constexpr char Tag[] = "HAL-REST";
-// Short enough for a sound, the clock and the motion sensor. The buttons end it at once, but not the red one.
-constexpr std::uint64_t SliceUs = 90 * 1000;
+// The buttons end it at once, but not the red one. The clock and the alarms are looked at every second.
+constexpr std::uint64_t SliceUs = 250 * 1000;
+// Short enough for who reads the motion sensor.
+constexpr std::uint64_t MotionSliceUs = 90 * 1000;
 
 bool resting               = false;
 std::int64_t started_at    = 0;
@@ -88,7 +90,34 @@ bool enter()
 
 void Hal::releaseWifi()
 {
-    hal::internal::wifiRelease();
+    if (!hal::internal::wifiScanIsRunning() && !hal::internal::wifiJoinIsRunning()) {
+        hal::internal::wifiRelease();
+    }
+}
+
+bool Hal::radioIsOn()
+{
+    return !hal::internal::wifiIsReleased() || hal::internal::bleIsRunning();
+}
+
+bool Hal::powerOff()
+{
+    auto* device = hal::internal::pmic();
+    if (device == nullptr) {
+        return false;
+    }
+    // Nothing may be on without the processor.
+    setRgbColor(0, 0, 0);
+    if (device->shutdown() != M5PM1_OK) {
+        return false;
+    }
+    vTaskDelay(pdMS_TO_TICKS(2000));
+    return false;
+}
+
+bool hal::internal::isResting()
+{
+    return resting;
 }
 
 void Hal::rest(bool allowed)
@@ -110,7 +139,7 @@ void Hal::rest(bool allowed)
         return;
     }
     const std::int64_t before = esp_timer_get_time();
-    esp_sleep_enable_timer_wakeup(SliceUs);
+    esp_sleep_enable_timer_wakeup(hal::internal::imuIsAwake() ? MotionSliceUs : SliceUs);
     if (esp_light_sleep_start() != ESP_OK) {
         // A button is down, or something else is waiting.
         return;

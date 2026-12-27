@@ -41,6 +41,9 @@ void apply(screen_off::Level level, float time)
     if (level != shown) {
         mclog::tagInfo(Tag, "{}", level == Level::Full ? "on" : (level == Level::Dim ? "dim" : "off"));
     }
+    if ((level == Level::Off) != (shown == Level::Off)) {
+        hal.setDisplayAsleep(level == Level::Off);
+    }
     shown          = level;
     fade_time      = time;
     int brightness = screen_off::fadedBrightness(full_brightness, DimBrightness, time);

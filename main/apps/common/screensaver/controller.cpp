@@ -6,6 +6,7 @@
 #include "controller.h"
 
 #include <M5GFX.h>
+#include <apps/common/power_save/power_save.h>
 #include <apps/common/screen_off/screen_off.h>
 #include <hal/hal.h>
 #include <mooncake_log.h>
@@ -16,6 +17,9 @@ namespace {
 constexpr std::uint32_t IdleTimeout = 30 * 1000;
 // The light goes down slowly until then.
 constexpr std::uint32_t FadeEnd = 5 * 60 * 1000;
+// On battery it is shorter, with 30 pictures per second at most.
+constexpr std::uint32_t BatteryFadeEnd = 2 * 60 * 1000;
+constexpr std::uint32_t BatteryFrameMs = 33;
 }  // namespace
 
 Controller::~Controller()
@@ -92,8 +96,14 @@ bool Controller::update(std::uint32_t now, bool inputActive)
         return false;
     }
     if (!_preview_mode) {
-        _fading = true;
-        screen_off::fade(static_cast<float>(idle - IdleTimeout) / static_cast<float>(FadeEnd - IdleTimeout));
+        const bool saving = power_save::active();
+        if (saving && !redraw && now - _updated_at < BatteryFrameMs) {
+            return true;
+        }
+        _updated_at             = now;
+        _fading                 = true;
+        const std::uint32_t end = saving ? BatteryFadeEnd : FadeEnd;
+        screen_off::fade(static_cast<float>(idle - IdleTimeout) / static_cast<float>(end - IdleTimeout));
     }
     if (_screensaver->update(now) || redraw) {
         _screensaver->draw(GetHAL().gfxCanvas());

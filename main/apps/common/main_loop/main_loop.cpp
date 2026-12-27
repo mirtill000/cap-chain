@@ -19,7 +19,7 @@ void update()
         mooncake::GetMooncake().update();
     }
     screen_off::update(GetHAL().millis());
-    GetHAL().rest(screen_off::isOff() && power_save::enabled());
+    power_save::update(GetHAL().millis());
 }
 
 }  // namespace main_loop

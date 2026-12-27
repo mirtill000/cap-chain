@@ -38,6 +38,12 @@ public:
     {
         return _due.has_value();
     }
+    // Something will ring, or is ringing: turning the device off could lose it.
+    bool awaited() const
+    {
+        return !_started || _next || _due || _view != nullptr || !_notes.empty() || !_snoozes.empty() ||
+               _timer.state() != Countdown::State::Stopped;
+    }
     // Rings now, to hear how an alarm wakes up.
     void tryAlarm();
     // An alarm will ring again in a few minutes.

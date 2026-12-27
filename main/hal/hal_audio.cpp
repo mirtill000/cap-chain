@@ -48,6 +48,17 @@ esp_codec_dev_handle_t codec_device        = nullptr;
 std::mutex codec_output_mutex;
 std::atomic<bool> capture_path{false};
 std::atomic<bool> output_resting{false};
+// After this silence the amplifier turns off, until the next sound.
+constexpr std::uint32_t SilenceMs   = 5000;
+constexpr std::uint32_t AmplifierMs = 10;
+std::mutex amplifier_mutex;
+bool amplifier_silent = false;
+
+bool setAmplifier(bool on, bool silent)
+{
+    amplifier_silent = silent;
+    return gpio_set_level(AudioPaPin, on ? 1 : 0) == ESP_OK;
+}
 
 class AudioOutput {
 public:
@@ -97,6 +108,27 @@ public:
     }
 
 private:
+    // The amplifier takes current also without a sound.
+    bool isSilent()
+    {
+        const std::uint32_t now = GetHAL().millis();
+        const bool quiet        = audio::quiet();
+        std::lock_guard<std::mutex> lock(amplifier_mutex);
+        if (!quiet || capture_path || output_resting || codec_device == nullptr) {
+            _sounded_at = now;
+            if (!amplifier_silent) {
+                return false;
+            }
+            // It is ready after the pause of the caller.
+            setAmplifier(!capture_path && !output_resting, false);
+            return true;
+        }
+        if (!amplifier_silent && now - _sounded_at >= SilenceMs) {
+            setAmplifier(false, true);
+        }
+        return amplifier_silent;
+    }
+
     void task()
     {
         ESP_LOGI(Tag, "audio output started: %" PRIu32 " Hz, mono, %u frames", GetHAL().getAudioSampleRate(),
@@ -106,6 +138,10 @@ private:
         while (true) {
             if (output_resting) {
                 vTaskDelay(1);
+                continue;
+            }
+            if (isSilent()) {
+                vTaskDelay(pdMS_TO_TICKS(AmplifierMs));
                 continue;
             }
             audio::render(samples.data(), samples.size());
@@ -128,6 +164,7 @@ private:
     }
 
     TaskHandle_t _task_handle = nullptr;
+    std::uint32_t _sounded_at = 0;
 };
 
 AudioOutput& audioOutput()
@@ -300,18 +337,24 @@ bool audioSetCapturePath(bool capturing)
 
     capture_path = capturing;
     if (capturing) {
-        if (esp_codec_dev_set_out_mute(codec_device, true) != ESP_CODEC_DEV_OK ||
-            gpio_set_level(AudioPaPin, 0) != ESP_OK) {
-            return false;
+        const bool muted = esp_codec_dev_set_out_mute(codec_device, true) == ESP_CODEC_DEV_OK;
+        {
+            std::lock_guard<std::mutex> lock(amplifier_mutex);
+            if (!muted || !setAmplifier(false, false)) {
+                return false;
+            }
         }
         vTaskDelay(pdMS_TO_TICKS(50));
         return true;
     }
 
-    if (gpio_set_level(AudioPaPin, 1) != ESP_OK) {
-        return false;
+    {
+        std::lock_guard<std::mutex> lock(amplifier_mutex);
+        if (!setAmplifier(true, false)) {
+            return false;
+        }
     }
-    vTaskDelay(pdMS_TO_TICKS(10));
+    vTaskDelay(pdMS_TO_TICKS(AmplifierMs));
     return esp_codec_dev_set_out_mute(codec_device, GetHAL().isSpeakerMuted()) == ESP_CODEC_DEV_OK;
 }
 

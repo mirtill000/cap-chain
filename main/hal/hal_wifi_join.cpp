@@ -144,6 +144,11 @@ void joinTask(void*)
 
 }  // namespace
 
+bool hal::internal::wifiJoinIsRunning()
+{
+    return running;
+}
+
 bool Hal::startWifiJoin(const std::string& name, const std::string& password)
 {
     if (running || name.empty() || name.size() > sizeof(wifi_sta_config_t::ssid) ||

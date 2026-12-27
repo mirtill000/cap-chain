@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <apps/common/ble/ble_text.h>
+#include <apps/common/power_save/power_save.h>
 #include <assets/assets.h>
 #include <mooncake_log.h>
 #include <utility>
@@ -88,6 +89,7 @@ void AppBleTrackers::onRunning()
         return;
     }
 
+    power_save::keepRunning();
     const std::uint32_t now = GetHAL().millis();
     if (_scanning && now - _refreshed_at >= RefreshIntervalMs) {
         merge(now);

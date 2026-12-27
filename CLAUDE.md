@@ -50,6 +50,7 @@ States: `to do`, `in progress`, `compiled`, `seen in the simulator`, `tried on t
 | B | Fixes 1-6, consumption (slow loop, motion sensor off, labels in flash) and an aquarium that can be shaken (0.28.0) | compiled and seen in the simulator | `docs/review-0.28.0.md`, `docs/system.md`, `docs/ui/aquarium/` |
 | K | Shortcuts (0.29.0): holding PREV, OK or NEXT opens Voice Memos, Assistant, Light, in standby too; Settings, Shortcuts | compiled and seen in the simulator | `docs/shortcuts.md`, `docs/ui/shortcuts/` |
 | F | Menu (0.30.0): Control folder, Games with Motion, Flying and Classics inside, Update and hardware tests in Settings, OK held for Favorites | compiled and seen in the simulator | `docs/system.md`, `docs/ui/menu/`; proposals for 1.0 in `docs/version-1.0.md` |
+| B2 | Battery (0.31.0): the panel sleeps, longer sleep of the processor, 240/80 MHz, amplifier off in silence, forgotten radios closed, Power Off, page Battery in Settings | compiled and seen in the simulator, no current measured | `docs/battery.md`, `docs/ui/battery/` |
 
 ### Resuming
 
@@ -60,7 +61,7 @@ Update this section before every interruption: what is halfway, what blocks, nex
 - **AI assistant:** steps 1-3 done in 0.25.0, tests in `docs/ai-assistant.md`. Next, on request: Note taker and voice.
   The user enters the key from the phone: never in chat, in the repository or in the logs.
 - **Towards 1.0:** the user has to choose among the proposals of `docs/version-1.0.md`.
-- **Next step:** the user was installing 0.24.0, outcome not reported; ok asked for the flash of 0.30.1 (0.26.0 to
+- **Next step:** the user was installing 0.24.0, outcome not reported; ok asked for the flash of 0.31.0 (0.26.0 to
   0.29.0 not reported). Tests of 0.30.0 in `docs/system.md`, Menu. Tests of 0.29.0 in `docs/shortcuts.md`. Tests of 0.28.0 in `docs/review-0.28.0.md`. Tests of Water and Pet
   in row Q. Tests of `docs/lan-ports.md` and `docs/phase-11.md`, first of all Power Save (the sleep of the processor cannot be
   tried in the simulator; if it gives trouble it is turned off in Settings, Display). Then those of `docs/system.md` and
@@ -93,13 +94,16 @@ Update this section before every interruption: what is halfway, what blocks, nex
   accents), `common/text_file`, `Hal::startWebForm`/`startWebSite`, `Hal::loadAppText`/`saveAppText` (NVS).
 - Simulator: `CHAIN_CAPTAIN_SIMU_WIFI_SCAN`, `_BLE_SCAN`, `_HTTP`, `_POST`, `_POST_BODY`, `_FORM`, `_NO_WIFI`, `_WEATHER_CODE`,
   `_GUARD`, `_BLE_REMOTE`, `_UPLOAD`, `_MEMO`, `_JOIN`, `_IRDB`, `_IR`, `_NOISE`, `_I2C`, `_LAN_NEW`, `_WAKE_LOG`, `_REST` (=1: on
-  battery, the log tells when it rests), `_SCREEN_OFF` and `_SPLASH` (seconds), `_CLOCK` (startup time, seconds since 1970); the
+  battery, the log tells when it rests), `_SCREEN_OFF` and `_SPLASH` (seconds), `_SPEED` (how much faster time goes with the display off), `_CLOCK` (startup time, seconds since 1970); the
   step `wifi:high` of `tools/simu_shot.py`, after the app opens, simulates the connection. `SIMU_SHOT_STORAGE` gives a starting
   memory. It starts on the dashboard: `ok` opens the menu, where `prev` goes to Settings, Games, Tools, Lab, Control, Daily, Favorites.
 - The main loop is `common/main_loop`: alarms (`alarms::service()`), then app, then display. An app that must not be interrupted
   calls at each cycle `screen_off::stayOn()` (display on) and `alarms::service().hold()` (microphone or installation).
 - The loop slows down to 8 ms when nothing changes: whoever must be read more often without pictures, buttons, movement, sound or
   infrared should add its condition to `Hal::feedTheDog()`. The motion sensor turns itself off after 3 seconds.
+- An app that must go on with the display off calls `power_save::keepRunning()` at each cycle: otherwise, on battery, it is closed after
+  10 minutes with the radio on, or before Power Off. `presentGfx()` draws nothing while the panel sleeps. `sdkconfig.defaults`
+  changed in 0.31.0 (`CONFIG_PM_ENABLE`): delete `sdkconfig.capitano`. Never below 80 MHz.
 - New work in its own task, or hardware that does not stand sleep, must be added to the conditions of `Hal::rest()`
   (`main/hal/hal_rest.cpp`); a new pin to keep driven, to `keepPins()`.
 - Dashboard tiles: `app_launcher/shortcut.h`; macros are sent with `remotes::MacroPlayer`.

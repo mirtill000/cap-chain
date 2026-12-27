@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <apps/common/audio/audio.h>
+#include <apps/common/power_save/power_save.h>
 #include <apps/common/screen_off/screen_off.h>
 #include <apps/common/toast/toast.h>
 #include <assets/assets.h>
@@ -73,6 +74,7 @@ void AppWifiGuard::onRunning()
         return;
     }
 
+    power_save::keepRunning();
     const std::uint32_t now = GetHAL().millis();
     WifiGuardReport report;
     if (GetHAL().takeWifiGuard(report)) {

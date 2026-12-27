@@ -7,6 +7,7 @@
 #include "debugger/debugger_receiver.h"
 #include "hal_internal.h"
 
+#include <atomic>
 #include <algorithm>
 #include <cstdio>
 #include <M5GFX.h>
@@ -44,6 +45,15 @@ std::uint8_t daysInMonth(std::uint16_t year, std::uint8_t month)
         return 29;
     }
     return MonthDays[month - 1];
+}
+
+std::atomic<std::uint32_t> fast_since{0};
+std::atomic<std::uint32_t> skipped_ms{0};
+
+std::uint32_t simulatedSpeed()
+{
+    static const char* const speed = std::getenv("CHAIN_CAPTAIN_SIMU_SPEED");
+    return speed == nullptr ? 1U : static_cast<std::uint32_t>(std::max(1, std::atoi(speed)));
 }
 
 }  // namespace
@@ -153,7 +163,9 @@ void Hal::delay(std::uint32_t ms)
 
 std::uint32_t Hal::millis()
 {
-    return SDL_GetTicks();
+    // CHAIN_CAPTAIN_SIMU_SPEED=60: while the display is off a minute lasts a second, to see what happens after hours.
+    const std::uint32_t ticks = SDL_GetTicks();
+    return ticks + skipped_ms + (fast_since == 0 ? 0U : (ticks - fast_since) * (simulatedSpeed() - 1U));
 }
 
 std::uint32_t Hal::randomU32()
@@ -281,12 +293,31 @@ void Hal::presentGfx()
     if (!_display_initialized || _display_renderer != DisplayRenderer::Gfx || _gfx_present_suppressed) {
         return;
     }
+    if (_display_asleep) {
+        _picture_waiting = true;
+        return;
+    }
     _busy_at = millis();
     gfx_canvas->pushSprite(&display, 0, 0);
 
 #if CHAIN_CAPTAIN_DISPLAY_FPS_DEBUG
     GetHAL().recordDisplayFrame();
 #endif
+}
+
+void Hal::setDisplayAsleep(bool asleep)
+{
+    _display_asleep = asleep;
+    if (asleep) {
+        fast_since = std::max<std::uint32_t>(SDL_GetTicks(), 1U);
+    } else if (fast_since != 0) {
+        skipped_ms += (SDL_GetTicks() - fast_since) * (simulatedSpeed() - 1U);
+        fast_since = 0;
+    }
+    if (!asleep && _picture_waiting) {
+        _picture_waiting = false;
+        presentGfx();
+    }
 }
 
 void Hal::setGfxPresentSuppressed(bool suppressed)
