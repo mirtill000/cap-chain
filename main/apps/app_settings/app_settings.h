@@ -21,6 +21,8 @@
 #include <cstdint>
 #include <memory>
 #include <mooncake.h>
+#include <optional>
+#include <string>
 #include <vector>
 
 class AppSettings : public mooncake::AppAbility {
@@ -38,6 +40,7 @@ private:
         Display,
         Sound,
         Dashboard,
+        Favorites,
         DateTime,
     };
 
@@ -59,6 +62,7 @@ private:
     void requestNetworkPage(NetworkPage page);
     void openNetworkPage(NetworkPage page);
     void findShortcuts();
+    bool saveTile(std::size_t tile, int choice);
     void openDateTimeEditorPage();
     void openAboutPage();
     void openRgbTestPage();
@@ -82,6 +86,8 @@ private:
     // Menu items only refer to their text.
     std::vector<launcher::Shortcut> _shortcuts;
     std::vector<std::string> _shortcut_labels;
+    std::vector<std::string> _app_names;
+    std::vector<std::optional<launcher::Shortcut>> _tiles;
     bool _open_rgb_test_requested                = false;
     bool _power_button_double_click_was_enabled  = true;
     bool _power_button_double_click_guard_active = false;

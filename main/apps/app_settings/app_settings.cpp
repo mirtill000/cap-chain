@@ -13,6 +13,8 @@
 #include "view/menu/switch_item.h"
 
 #include <algorithm>
+#include <apps/app_launcher/favorites.h>
+#include <apps/app_launcher/folders.h>
 #include <apps/app_remotes/remote_book.h>
 #include <array>
 #include <apps/common/audio/audio.h>
@@ -42,6 +44,9 @@ constexpr std::array<TimeZoneOption, 27> TimeZoneOptions = {{
     {"UTC+08", "UTC-8"},  {"UTC+09", "UTC-9"},  {"UTC+10", "UTC-10"}, {"UTC+11", "UTC-11"}, {"UTC+12", "UTC-12"},
     {"UTC+13", "UTC-13"}, {"UTC+14", "UTC-14"},
 }};
+
+constexpr std::array<std::string_view, launcher::MaximumShortcuts> TileLabels = {"Tile 1", "Tile 2", "Tile 3",
+                                                                                 "Tile 4", "Tile 5", "Tile 6"};
 
 struct ScreenOffTime {
     std::string_view label;
@@ -116,7 +121,7 @@ void AppSettings::onOpen()
     _theme_color = settings::view::currentTheme().background;
     openRootMenu();
 
-    // For the tile of the dashboard.
+    // For the tiles of the dashboard.
     auto names = std::make_shared<std::vector<std::string>>();
     _worker.post(
         [names]() {
@@ -262,6 +267,7 @@ void AppSettings::openRootMenu()
     device.addItem<ActionItem>("Display", [this]() { requestDevicePage(DevicePage::Display); });
     device.addItem<ActionItem>("Sound", [this]() { requestDevicePage(DevicePage::Sound); });
     device.addItem<ActionItem>("Dashboard", [this]() { requestDevicePage(DevicePage::Dashboard); });
+    device.addItem<ActionItem>("Favorites", [this]() { requestDevicePage(DevicePage::Favorites); });
     device.addItem<ActionItem>("Date & Time", [this]() { requestDevicePage(DevicePage::DateTime); });
 
     auto& wifi = sections.emplace_back("Wi-Fi");
@@ -566,23 +572,54 @@ void AppSettings::openDevicePage(DevicePage page)
         case DevicePage::Dashboard: {
             auto& dashboard = sections.emplace_back("Dashboard");
             findShortcuts();
-            std::vector<std::string_view> labels;
-            int selected       = 0;
-            const auto current = launcher::loadShortcut();
-            for (std::size_t index = 0; index < _shortcuts.size(); ++index) {
-                labels.push_back(_shortcut_labels[index]);
-                if (_shortcuts[index] == current) {
-                    selected = static_cast<int>(index);
+            const auto saved = launcher::loadShortcuts();
+            _tiles.assign(saved.begin(), saved.end());
+            // The empty ones can be anywhere until the page is left.
+            for (std::size_t tile = 0; tile < launcher::MaximumShortcuts; ++tile) {
+                std::vector<std::string_view> labels = {"Empty"};
+                int selected                         = 0;
+                for (std::size_t index = 0; index < _shortcuts.size(); ++index) {
+                    labels.push_back(_shortcut_labels[index]);
+                    if (tile < _tiles.size() && _shortcuts[index] == *_tiles[tile]) {
+                        selected = static_cast<int>(index) + 1;
+                    }
+                }
+                dashboard.addItem<RollerItem>(TileLabels[tile], std::move(labels), selected, true,
+                                              RollerItem::ChangedCallback{},
+                                              [this, tile](int index) { return saveTile(tile, index); });
+            }
+            break;
+        }
+        case DevicePage::Favorites: {
+            const auto favorites = launcher::loadFavorites();
+            _app_names.clear();
+            std::vector<std::pair<std::string_view, std::vector<std::string>>> groups = {
+                {"Favorites", {}}, {"Daily", {}}, {"Lab", {}}, {"Tools", {}}, {"Games", {}}};
+            for (const auto& app : mooncake::GetMooncake().getAllAppProps()) {
+                if (app.info.icon != nullptr && app.info.name != getAppInfo().name) {
+                    const auto folder = launcher::folderOf(app.appID);
+                    groups[folder ? static_cast<std::size_t>(*folder) : 0].second.push_back(app.info.name);
                 }
             }
-            dashboard.addItem<RollerItem>(
-                "Right Tile", std::move(labels), selected, true, RollerItem::ChangedCallback{}, [this](int index) {
-                    if (!launcher::saveShortcut(_shortcuts[static_cast<std::size_t>(index)])) {
-                        mclog::tagError(getAppInfo().name, "failed to save the tile");
-                        return false;
-                    }
-                    return true;
-                });
+            // Before the items, which only refer to the names.
+            for (const auto& group : groups) {
+                _app_names.insert(_app_names.end(), group.second.begin(), group.second.end());
+            }
+            std::size_t next = 0;
+            for (const auto& group : groups) {
+                auto& section = sections.emplace_back(group.first);
+                for (std::size_t count = group.second.size(); count > 0; --count) {
+                    const std::string& name = _app_names[next++];
+                    const bool chosen       = std::find(favorites.begin(), favorites.end(), name) != favorites.end();
+                    section.addItem<SwitchItem>(name, chosen, [this, &name](bool favorite) {
+                        if (!launcher::setFavorite(name, favorite)) {
+                            mclog::tagError(getAppInfo().name, "failed to save the favorites");
+                            return false;
+                        }
+                        return true;
+                    });
+                }
+            }
             break;
         }
         case DevicePage::DateTime: {
@@ -635,16 +672,37 @@ void AppSettings::openDevicePage(DevicePage page)
     pushPage(std::make_unique<settings::MenuPage>(std::move(sections)));
 }
 
-// The pet, the macros of Remotes and the apps.
+// The first choice is no tile.
+bool AppSettings::saveTile(std::size_t tile, int choice)
+{
+    _tiles.resize(std::max(_tiles.size(), tile + 1));
+    _tiles[tile].reset();
+    if (choice > 0) {
+        _tiles[tile] = _shortcuts[static_cast<std::size_t>(choice - 1)];
+    }
+    std::vector<launcher::Shortcut> saved;
+    for (const auto& shortcut : _tiles) {
+        if (shortcut) {
+            saved.push_back(*shortcut);
+        }
+    }
+    if (!launcher::saveShortcuts(saved)) {
+        mclog::tagError(getAppInfo().name, "failed to save the tiles");
+        return false;
+    }
+    return true;
+}
+
+// The special tiles, the macros of Remotes and the apps.
 void AppSettings::findShortcuts()
 {
     using launcher::Shortcut;
-    _shortcuts = {{Shortcut::Kind::Pet, {}}};
+    _shortcuts = {{Shortcut::Kind::Weather, {}}, {Shortcut::Kind::Alarm, {}}, {Shortcut::Kind::Pet, {}}};
     for (const auto& name : _macro_names) {
         _shortcuts.push_back({Shortcut::Kind::Macro, name});
     }
     for (const auto& app : mooncake::GetMooncake().getAllAppProps()) {
-        // The launcher has no icon. The dashboard always has Weather and Settings is in the menu.
+        // The launcher has no icon. Weather and Pet have their own tiles, and Settings is in the menu.
         const auto& name = app.info.name;
         if (app.info.icon != nullptr && name != "Pet" && name != "Weather" && name != getAppInfo().name) {
             _shortcuts.push_back({Shortcut::Kind::App, name});
@@ -652,9 +710,23 @@ void AppSettings::findShortcuts()
     }
     _shortcut_labels.clear();
     for (const auto& shortcut : _shortcuts) {
-        _shortcut_labels.push_back(shortcut.kind == Shortcut::Kind::Pet
-                                       ? "Pet"
-                                       : (shortcut.kind == Shortcut::Kind::Macro ? "Macro: " : "") + shortcut.name);
+        switch (shortcut.kind) {
+            case Shortcut::Kind::Weather:
+                _shortcut_labels.push_back("Weather");
+                break;
+            case Shortcut::Kind::Alarm:
+                _shortcut_labels.push_back("Next alarm");
+                break;
+            case Shortcut::Kind::Pet:
+                _shortcut_labels.push_back("Pet");
+                break;
+            case Shortcut::Kind::Macro:
+                _shortcut_labels.push_back("Macro: " + shortcut.name);
+                break;
+            case Shortcut::Kind::App:
+                _shortcut_labels.push_back(shortcut.name);
+                break;
+        }
     }
 }
 

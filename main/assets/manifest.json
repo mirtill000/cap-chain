@@ -8,9 +8,27 @@
             "width": 132,
             "height": 140
         },
-        { "source": "images/screensaver/rps/rock.svg", "symbol": "image_rps_rock", "format": "GFX_RGB565_SWAPPED", "width": 18, "height": 18 },
-        { "source": "images/screensaver/rps/scissors.svg", "symbol": "image_rps_scissors", "format": "GFX_RGB565_SWAPPED", "width": 18, "height": 18 },
-        { "source": "images/screensaver/rps/paper.svg", "symbol": "image_rps_paper", "format": "GFX_RGB565_SWAPPED", "width": 18, "height": 18 },
+        {
+            "source": "images/screensaver/rps/rock.svg",
+            "symbol": "image_rps_rock",
+            "format": "GFX_RGB565_SWAPPED",
+            "width": 18,
+            "height": 18
+        },
+        {
+            "source": "images/screensaver/rps/scissors.svg",
+            "symbol": "image_rps_scissors",
+            "format": "GFX_RGB565_SWAPPED",
+            "width": 18,
+            "height": 18
+        },
+        {
+            "source": "images/screensaver/rps/paper.svg",
+            "symbol": "image_rps_paper",
+            "format": "GFX_RGB565_SWAPPED",
+            "width": 18,
+            "height": 18
+        },
         {
             "source": "images/apps/pomodoro_timer.png",
             "symbol": "image_app_pomodoro_timer",
@@ -469,6 +487,13 @@
         {
             "source": "images/folders/tools.svg",
             "symbol": "image_folder_tools",
+            "format": "GFX_INDEXED_RUNS",
+            "width": 100,
+            "height": 100
+        },
+        {
+            "source": "images/folders/favorites.svg",
+            "symbol": "image_folder_favorites",
             "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100

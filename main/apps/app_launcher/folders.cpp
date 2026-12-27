@@ -21,6 +21,7 @@ struct FolderInfo {
 
 // Same order as launcher::Folder.
 std::array<FolderInfo, launcher::FolderCount> folder_infos = {{
+    {"Favorites", &image_folder_favorites, 0xFFC9D8},
     {"Daily", &image_folder_daily, 0xFFE7A3},
     {"Lab", &image_folder_lab, 0xBFE8F0},
     {"Tools", &image_folder_tools, 0xC6D3F2},

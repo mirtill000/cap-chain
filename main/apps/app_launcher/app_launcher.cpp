@@ -5,6 +5,7 @@
  */
 #include "app_launcher.h"
 
+#include "favorites.h"
 #include "next_app.h"
 
 #ifdef ESP_PLATFORM
@@ -73,6 +74,18 @@ void AppLauncher::onLauncherOpen()
 std::vector<mooncake::AppProps_t> AppLauncher::_items()
 {
     auto items = getAppProps();
+    if (_folder == launcher::Folder::Favorites) {
+        // In the order in which they were chosen.
+        std::vector<mooncake::AppProps_t> favorites;
+        for (const auto& name : launcher::loadFavorites()) {
+            for (const auto& item : items) {
+                if (item.info.name == name) {
+                    favorites.push_back(item);
+                }
+            }
+        }
+        return favorites;
+    }
     items.erase(std::remove_if(items.begin(), items.end(),
                                [this](const auto& item) { return launcher::folderOf(item.appID) != _folder; }),
                 items.end());
@@ -110,10 +123,10 @@ void AppLauncher::_create_screen()
         return;
     }
     std::optional<std::uint32_t> color;
-    if (_dashboard_item && *_dashboard_item != view::DashboardView::Item::Menu) {
+    if (_dashboard_item && *_dashboard_item != view::DashboardView::Menu) {
         color = _app_color(_dashboard_app(*_dashboard_item));
     }
-    _create_dashboard(_dashboard_item.value_or(view::DashboardView::Item::Menu), color);
+    _create_dashboard(_dashboard_item.value_or(view::DashboardView::Menu), color);
 }
 
 void AppLauncher::_create_dashboard(view::DashboardView::Item selected, std::optional<std::uint32_t> transitionColor)
@@ -122,35 +135,56 @@ void AppLauncher::_create_dashboard(view::DashboardView::Item selected, std::opt
     view::getToastManager().clear();
     _on_dashboard = true;
     _dashboard    = std::make_unique<view::DashboardView>();
-    _dashboard->init(selected, transitionColor, _shortcut_tile(), _forecast_update);
+    _dashboard->init(selected, transitionColor, _shortcut_tiles(), _forecast_update);
     _dashboard->onOpen = [this](view::DashboardView::Item item) { _dashboard_item = item; };
 }
 
 // -1 when it is not installed.
 int AppLauncher::_dashboard_app(view::DashboardView::Item item)
 {
-    if (item == view::DashboardView::Item::Weather) {
-        return _find_app("Weather");
+    using Kind = launcher::Shortcut::Kind;
+    if (item < 0 || item >= static_cast<int>(_shortcuts.size())) {
+        return -1;
     }
-    return _find_app(_shortcut.kind == launcher::Shortcut::Kind::App ? _shortcut.name : "Pet");
+    const auto& shortcut = _shortcuts[static_cast<std::size_t>(item)];
+    switch (shortcut.kind) {
+        case Kind::App:
+            return _find_app(shortcut.name);
+        case Kind::Weather:
+            return _find_app("Weather");
+        case Kind::Alarm:
+            return _find_app("Alarm & Timer");
+        case Kind::Pet:
+            return _find_app("Pet");
+        default:
+            return -1;
+    }
 }
 
-view::ShortcutTile AppLauncher::_shortcut_tile()
+std::vector<view::ShortcutTile> AppLauncher::_shortcut_tiles()
 {
-    _shortcut = launcher::loadShortcut();
-    if (_shortcut.kind == launcher::Shortcut::Kind::App && _find_app(_shortcut.name) < 0) {
-        _shortcut = {};
-    }
-    view::ShortcutTile tile;
-    tile.shortcut = _shortcut;
-    const int app = _dashboard_app(view::DashboardView::Item::Shortcut);
-    tile.color    = _app_color(app);
-    for (const auto& item : getAppProps()) {
-        if (item.appID == app) {
-            tile.icon = static_cast<const gfx_image_dsc_t*>(item.info.icon);
+    _shortcuts = launcher::loadShortcuts();
+    // Without the apps that are gone.
+    _shortcuts.erase(std::remove_if(_shortcuts.begin(), _shortcuts.end(),
+                                    [this](const auto& shortcut) {
+                                        return shortcut.kind == launcher::Shortcut::Kind::App &&
+                                               _find_app(shortcut.name) < 0;
+                                    }),
+                     _shortcuts.end());
+    std::vector<view::ShortcutTile> tiles;
+    for (const auto& shortcut : _shortcuts) {
+        view::ShortcutTile tile;
+        tile.shortcut = shortcut;
+        const int app = _dashboard_app(static_cast<int>(tiles.size()));
+        tile.color    = _app_color(app);
+        for (const auto& item : getAppProps()) {
+            if (item.appID == app) {
+                tile.icon = static_cast<const gfx_image_dsc_t*>(item.info.icon);
+            }
         }
+        tiles.push_back(std::move(tile));
     }
-    return tile;
+    return tiles;
 }
 
 int AppLauncher::_find_app(const std::string& name)
@@ -181,7 +215,7 @@ void AppLauncher::_update_dashboard(std::uint32_t now, input::KeyEvent event)
     if (!_dashboard_item) {
         return;
     }
-    if (*_dashboard_item == view::DashboardView::Item::Menu) {
+    if (*_dashboard_item == view::DashboardView::Menu) {
         _dashboard.reset();
         _on_dashboard = false;
         _root_index   = std::max(_root_index, 0);
@@ -193,7 +227,7 @@ void AppLauncher::_update_dashboard(std::uint32_t now, input::KeyEvent event)
         mclog::tagInfo(getAppInfo().name, "open app id: {}", app);
         openApp(app);
     } else {
-        _create_dashboard(view::DashboardView::Item::Menu);
+        _create_dashboard(view::DashboardView::Menu);
     }
 }
 
@@ -220,7 +254,7 @@ void AppLauncher::_update_folder()
         _create_view(launcher::folderColor(folder));
         if (!filled) {
             audio::play_ui_sfx(audio::UiSfx::Boundary);
-            view::pop_a_toast("No apps yet");
+            view::pop_a_toast(folder == launcher::Folder::Favorites ? "Choose them in Settings" : "No apps yet");
         }
     } else if (_folder_to_leave) {
         const auto color = launcher::folderColor(*_folder);
@@ -316,7 +350,7 @@ void AppLauncher::onLauncherRunning()
     _update_folder();
     if (_dashboard_to_open) {
         _dashboard_to_open = false;
-        _create_dashboard(view::DashboardView::Item::Menu, menuColor());
+        _create_dashboard(view::DashboardView::Menu, menuColor());
     }
 }
 

@@ -27,30 +27,30 @@
 
 namespace view {
 
-// What opens or runs from the right tile.
+// What opens or runs from a tile.
 struct ShortcutTile {
     launcher::Shortcut shortcut;
     // Of the app, or of Remotes for a macro.
     std::uint32_t color         = 0;
     const gfx_image_dsc_t* icon = nullptr;
+    // The icon of an app, half as large. Filled by the dashboard.
+    std::vector<lgfx::swap565_t> smallIcon = {};
 };
 
-// The first screen: time, date, weather and a tile chosen in Settings. It uses the network only to update an old
-// forecast, when its tile stays selected.
+// The first screen: time, date and the tiles chosen in Settings, two at a time. It uses the network only to update an
+// old forecast, when its tile stays selected.
 class DashboardView {
 public:
-    enum class Item : std::uint8_t {
-        Menu,
-        Weather,
-        Shortcut,
-    };
+    // The number of a tile, or the menu.
+    using Item                 = int;
+    static constexpr Item Menu = -1;
 
     // Called once the selected item covers the screen.
     std::function<void(Item item)> onOpen;
 
     // Without a color it comes up from below. With one it comes out of that color, which covers the screen.
     // The update outlives the view, to remember when it was done.
-    void init(Item selected, std::optional<std::uint32_t> transitionColor, ShortcutTile tile,
+    void init(Item selected, std::optional<std::uint32_t> transitionColor, std::vector<ShortcutTile> tiles,
               weather::ForecastUpdate& forecastUpdate);
     void handleInput(input::KeyEvent event);
     void update(std::uint32_t now);
@@ -86,26 +86,33 @@ private:
         float radius = 0.0F;
     };
 
-    static Rectangle placeOf(Item item);
+    // With the tiles where they are going to stop.
+    Rectangle placeOf(Item item) const;
+    void showTile(Item item);
+    bool isKind(Item item, launcher::Shortcut::Kind kind) const;
     void select(Item item);
     bool refresh();
     void draw();
     void drawMissed(lgfx::LGFX_Sprite& canvas) const;
     void drawClock(lgfx::LGFX_Sprite& canvas, int shift) const;
-    void drawWeather(lgfx::LGFX_Sprite& canvas, int shift) const;
-    void drawShortcut(lgfx::LGFX_Sprite& canvas, int shift) const;
-    void shrinkIcon();
-    void drawMacro(lgfx::LGFX_Sprite& canvas, int y) const;
+    void drawTile(lgfx::LGFX_Sprite& canvas, Item item, int x, int y) const;
+    void drawWeather(lgfx::LGFX_Sprite& canvas, int x, int y) const;
+    void drawAlarm(lgfx::LGFX_Sprite& canvas, int x, int y) const;
+    static void shrinkIcon(ShortcutTile& tile);
+    void drawMacro(lgfx::LGFX_Sprite& canvas, Item item, int x, int y) const;
     void updateWeather(std::uint32_t now);
     std::string nameOf(Item item) const;
     std::uint32_t colorOf(Item item) const;
 
     StatusBar _status_bar;
-    Item _selected = Item::Menu;
+    Item _selected = Menu;
     Phase _phase   = Phase::Showing;
     bool _dirty    = true;
     // Left, top, width and height of the selector.
     std::array<uitk::AnimateValue, 4> _selector;
+    // The first tile that is shown, and where the tiles are now.
+    int _first = 0;
+    uitk::AnimateValue _scroll;
     // From 0, below the screen, to 1.
     uitk::AnimateValue _entrance;
     // From 0, the selected item, to 1, the whole screen.
@@ -127,10 +134,12 @@ private:
     bool _tried                = false;
     std::uint32_t _selected_at = 0;
     std::string _weather_note;
-    ShortcutTile _tile;
-    // The icon of the app, half as large.
-    std::vector<lgfx::swap565_t> _icon;
+    std::vector<ShortcutTile> _tiles;
     launcher::MacroRunner _macro;
+    // The one that sent the last macro.
+    Item _macro_tile = Menu;
+    // Empty without one.
+    std::string _next_alarm;
     pet::Pet _pet;
 };
 

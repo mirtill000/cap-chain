@@ -35,7 +35,7 @@ private:
     void _update_dashboard(std::uint32_t now, input::KeyEvent event);
     int _dashboard_app(view::DashboardView::Item item);
     int _find_app(const std::string& name);
-    view::ShortcutTile _shortcut_tile();
+    std::vector<view::ShortcutTile> _shortcut_tiles();
     std::uint32_t _app_color(int appId);
     void _update_folder();
     std::vector<mooncake::AppProps_t> _items();
@@ -45,7 +45,8 @@ private:
     weather::ForecastUpdate _forecast_update;
     // The first screen, in place of the carousel. Home goes back to it.
     std::unique_ptr<view::DashboardView> _dashboard;
-    launcher::Shortcut _shortcut;
+    // Those of the tiles, in order.
+    std::vector<launcher::Shortcut> _shortcuts;
     bool _on_dashboard      = true;
     bool _dashboard_to_open = false;
     std::optional<view::DashboardView::Item> _dashboard_item;

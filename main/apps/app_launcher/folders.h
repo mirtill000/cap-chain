@@ -15,13 +15,15 @@
 namespace launcher {
 
 enum class Folder : std::uint8_t {
+    // Chosen in Settings among the apps of the others.
+    Favorites,
     Daily,
     Lab,
     Tools,
     Games,
 };
 
-inline constexpr std::size_t FolderCount = 4;
+inline constexpr std::size_t FolderCount = 5;
 
 // Install an app that is listed in a folder instead of the main carousel.
 void installInFolder(Folder folder, std::unique_ptr<mooncake::AppAbility> app);

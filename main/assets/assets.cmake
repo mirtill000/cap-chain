@@ -74,6 +74,7 @@ set(CHAIN_CAPTAIN_ASSET_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_fish_sunny.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_fish_whiskers.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_folder_daily.c"
+    "${CMAKE_CURRENT_LIST_DIR}/res_c/image_folder_favorites.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_folder_games.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_folder_lab.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_folder_tools.c"

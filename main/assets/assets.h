@@ -82,6 +82,7 @@ extern const gfx_image_dsc_t image_fish_stripes;
 extern const gfx_image_dsc_t image_fish_sunny;
 extern const gfx_image_dsc_t image_fish_whiskers;
 extern const gfx_image_dsc_t image_folder_daily;
+extern const gfx_image_dsc_t image_folder_favorites;
 extern const gfx_image_dsc_t image_folder_games;
 extern const gfx_image_dsc_t image_folder_lab;
 extern const gfx_image_dsc_t image_folder_tools;
