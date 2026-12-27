@@ -7,8 +7,8 @@ Niente è deciso: si fa solo ciò che l'utente sceglie. (E) evolutiva, (N) app n
 Le sigle servono a scegliere: D Daily, L Lab, T Tools, G Games, S sistema.
 
 - D1 (N) Morning: fermata la sveglia, una pagina con meteo, impegni e promemoria.
-- D2 (E) Alarm: risveglio graduale, con luce e volume che crescono.
-- D3 (E) Alarm: per spegnerla bisogna scuoterlo o tenerlo in piano.
+- **Fatta, 0.24.0.** D2 (E) Alarm: risveglio graduale, con luce e volume che crescono.
+- **Fatta, 0.24.0.** D3 (E) Alarm: per spegnerla bisogna scuoterlo o tenerlo in piano.
 - D4 (N) Sleep Sounds: pioggia, onde e vento generati, con spegnimento a tempo.
 - D5 (N) Medicine: promemoria con conferma e storico.
 - D6 (N) Flashcards: carte caricate dal telefono, ripetute quando si stanno dimenticando.
@@ -21,7 +21,7 @@ Le sigle servono a scegliere: D Daily, L Lab, T Tools, G Games, S sistema.
 - L3 (E) Remotes: gli stessi pulsanti su una pagina del telefono, e Capitano invia l'infrarosso.
 - L4 (E) BLE Remote: Presenter, slide con timer e avviso negli ultimi minuti.
 - L5 (E) BLE Remote: scatto della fotocamera con conto alla rovescia.
-- L6 (N) Beacon Reader: spiega che cosa trasmettono i beacon BLE vicini.
+- **Fatta, 0.24.0.** L6 (N) Beacon Reader: spiega che cosa trasmettono i beacon BLE vicini.
 - L7 (N) Who's Home: avvisa quando il proprio telefono entra o esce dalla rete.
 - L8 (N) Web Buttons: pulsanti che chiamano un indirizzo della rete locale.
 - L9 (N) IR Link: due Capitano si scambiano record e testi brevi con l'infrarosso.
@@ -29,7 +29,7 @@ Le sigle servono a scegliere: D Daily, L Lab, T Tools, G Games, S sistema.
 - T1 (N) Battery: consumo nel tempo e autonomia stimata.
 - T2 (N) Turntable: velocità del giradischi col giroscopio, 33 e 45 giri.
 - T3 (N) Steps: contapassi con obiettivo.
-- T4 (N) Motion Guard: suona se qualcuno sposta il dispositivo.
+- **Fatta, 0.24.0.** T4 (N) Motion Guard: suona se qualcuno sposta il dispositivo.
 - T5 (N) Sound Alert: avvisa quando un rumore supera una soglia.
 - T6 (N) Tone: generatore di suoni e prova degli altoparlanti.
 - T7 (N) Morse: testo in suono e luce, ed esercizi coi tasti.
@@ -37,7 +37,7 @@ Le sigle servono a scegliere: D Daily, L Lab, T Tools, G Games, S sistema.
 - T9 (N) Converter: misure, temperature e valute.
 - T10 (N) Jump: altezza del salto dal tempo in volo.
 - G1 (N) Space Patrol: astronave inclinata contro ondate di invasori.
-- G2 (N) Ski Slalom: discesa fra le porte, inclinando.
+- **Fatta, 0.24.0.** G2 (N) Ski Slalom: discesa fra le porte, inclinando.
 - G3 (N) Tower: blocchi da impilare al momento giusto; la torre oscilla col dispositivo.
 - G4 (N) Bee Garden: un'ape raccoglie polline e fa fiorire il giardino.
 - G5 (N) Minefield: campo minato coi tasti.
@@ -46,16 +46,16 @@ Le sigle servono a scegliere: D Daily, L Lab, T Tools, G Games, S sistema.
 - G8 (E) Marble Maze: labirinti sempre nuovi e livelli difficili.
 - G9 (E) Giochi di volo: il fantasma del proprio volo migliore.
 - G10 (E) Pet: cresce coi passi, ha oggetti e piccoli giochi.
-- S1 (E) Risparmio: processore a riposo a schermo spento, per durare di più.
+- **Fatta, 0.24.0.** S1 (E) Risparmio: processore a riposo a schermo spento, per durare di più.
 - S2 (E) LED per gli avvisi, con luminosità e silenzio di notte (vedi sotto).
-- S3 (E) Dashboard: più riquadri, da scegliere e scorrere.
-- S4 (E) Favorites: le app preferite in una cartella propria.
+- **Fatta, 0.24.0.** S3 (E) Dashboard: più riquadri, da scegliere e scorrere.
+- **Fatta, 0.24.0.** S4 (E) Favorites: le app preferite in una cartella propria.
 - S5 (E) Gesti: a faccia in giù tace o rimanda la sveglia.
-- S6 (E) Night mode: colori scuri e luce più bassa di sera.
-- S7 (E) Aquarium: giorno, tramonto e notte con l'ora vera.
+- **Fatta, 0.24.0.** S6 (E) Night mode: colori scuri e luce più bassa di sera.
+- **Fatta, 0.24.0.** S7 (E) Aquarium: giorno, tramonto e notte con l'ora vera.
 - S8 (E) Aquarium: decorazioni da sbloccare coi trofei.
-- S9 (N) Salvaschermo Snow Globe: palla di neve da scuotere.
-- S10 (E) Quick Notes: promemoria a un orario su una nota vocale.
+- **Fatta, 0.24.0.** S9 (N) Salvaschermo Snow Globe: palla di neve da scuotere.
+- **Fatta, 0.24.0.** S10 (E) Quick Notes: promemoria a un orario su una nota vocale.
 
 Limiti: L9 e G7 richiedono due dispositivi. L2, T9 (valute) e D7 richiedono Internet. S1 e T10 dipendono da prove sul
 dispositivo. T5 e D3 tengono occupati microfono o sensore. L'hardware non ha GPS né bussola.

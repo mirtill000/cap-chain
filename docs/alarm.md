@@ -16,6 +16,8 @@ dopo la 0.22.0, senza dettagli: accensione da spento, volume a zero e "Missed al
 - **Schermo:** dopo 5 minuti senza tasti anche dashboard e menu si attenuano e si spengono, col tempo di Settings, Display,
   "Screen Off". Con "Never" resta il comportamento originale. Il primo tasto riaccende soltanto. Night Clock resta accesa.
 
+Risveglio dolce, scosse, livello e promemoria sulle note, dalla 0.24.0: `docs/phase-11.md`.
+
 ## Limiti
 
 - Il manuale dell'M5PM1 dice che il timer può accendere da spento, ma anche che lo spegnimento ne cancella la configurazione.

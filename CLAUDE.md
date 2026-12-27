@@ -43,12 +43,15 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 | V | Voci dei menu (0.21.0): ordine nelle cartelle, nomi più chiari, posizione ricordata, pallini che scorrono | compilato e visto nel simulatore | `docs/system.md`, `docs/ui/menu/` |
 | R | Sveglia affidabile (0.22.0): accensione da spento, "Missed alarm", salvataggio all'uscita, volume minimo, schermo spento anche nel launcher | provato sul dispositivo: "Ok la sveglia funziona" riferito dall'utente, senza dettagli | `docs/alarm.md`, `docs/ui/alarm/` |
 | L | Pesci dell'acquario ridisegnati e luce che scende durante il salvaschermo (0.23.0) | compilato e visto nel simulatore | `docs/system.md`, `docs/ui/aquarium/` |
+| E | Dodici evolutive 0.24.0: sveglia dolce e da scuotere, promemoria sulle note, Beacon Reader, Motion Guard, Ski Slalom, Power Save, dashboard a sei riquadri, Favorites, Night Mode, Aquarium con l'ora vera, Snow Globe | compilato e visto nel simulatore | `docs/phase-11.md`, `docs/ui/phase11/` |
 
 ### Ripresa
 
 Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa blocca, prossimo passo.
 
-- **Prossimo passo:** prove di `docs/system.md` e `docs/phase-10.md` con la 0.23.0 (nessun esito riferito per 0.19.0 e 0.20.0).
+- **Prossimo passo:** ok al flash della 0.24.0 e prove di `docs/phase-11.md`, prima di tutto Power Save (il sonno del
+  processore non si prova nel simulatore; se dà problemi si spegne in Settings, Display). Poi quelle di `docs/system.md` e
+  `docs/phase-10.md` (nessun esito riferito per 0.19.0, 0.20.0 e 0.23.0).
   Se l'utente dice che la sveglia non accende il dispositivo da spento, vedi i limiti in `docs/alarm.md`: provare a spegnere
   dal firmware (doppio clic letto dal software, timer, poi `shutdown()`);
   l'utente sceglie fra le proposte di `docs/ideas.md` (seconda serie con sigle D, L, T, G, S; poi LED e prima serie). Dopo il flash della 0.18.0 ha detto "Tiny planet è
@@ -74,12 +77,14 @@ Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa bloc
   `common/web`, `common/ble`, `Hal::httpGet`/`httpUpload`, `Hal::startWebForm`/`startWebSite`,
   `Hal::loadAppText`/`saveAppText` (NVS).
 - Simulatore: `CHAIN_CAPTAIN_SIMU_WIFI_SCAN`, `_BLE_SCAN`, `_HTTP`, `_FORM`, `_NO_WIFI`, `_WEATHER_CODE`, `_GUARD`,
-  `_BLE_REMOTE`, `_UPLOAD`, `_MEMO`, `_JOIN`, `_IRDB`, `_IR`, `_NOISE`, `_I2C`, `_LAN_NEW`, `_WAKE_LOG`, `_SCREEN_OFF` e `_SPLASH` (secondi), `_CLOCK` (ora di avvio, secondi dal 1970); il passo `wifi:high` di
+  `_BLE_REMOTE`, `_UPLOAD`, `_MEMO`, `_JOIN`, `_IRDB`, `_IR`, `_NOISE`, `_I2C`, `_LAN_NEW`, `_WAKE_LOG`, `_REST` (=1: a batteria, il log dice quando riposa), `_SCREEN_OFF` e `_SPLASH` (secondi), `_CLOCK` (ora di avvio, secondi dal 1970); il passo `wifi:high` di
   `tools/simu_shot.py`, dopo l'apertura dell'app, simula la connessione. `SIMU_SHOT_STORAGE` dà una memoria di partenza.
-  L'avvio è sulla dashboard: `ok` apre il menu, dove `prev` va a Settings, Games, Tools, Lab, Daily.
+  L'avvio è sulla dashboard: `ok` apre il menu, dove `prev` va a Settings, Games, Tools, Lab, Daily, Favorites.
 - Il ciclo principale è `common/main_loop`: sveglie (`alarms::service()`), poi app, poi schermo. Un'app che non va interrotta
   chiama a ogni ciclo `screen_off::stayOn()` (schermo acceso) e `alarms::service().hold()` (microfono o installazione).
-- Riquadro della dashboard: `app_launcher/shortcut.h`; le macro si inviano con `remotes::MacroPlayer`.
+- Un nuovo lavoro in un task proprio, o hardware che non sopporta il sonno, va aggiunto alle condizioni di `Hal::rest()`
+  (`main/hal/hal_rest.cpp`); un pin nuovo da tenere pilotato, a `keepPins()`.
+- Riquadri della dashboard: `app_launcher/shortcut.h`; le macro si inviano con `remotes::MacroPlayer`.
 - La chiave pubblica OTA è su `origin/capitano`, creata dall'utente sul suo computer: non rigenerarla né cambiarla.
   `tools/release.py`, eseguito dall'utente, compila, firma e pubblica la release. Senza chiave Update è disattivato.
 - Remotes riusa il menu di Settings e i file IR di IR Copy, che resta invariata. `common::Worker` esegue file e rete fuori
@@ -121,7 +126,7 @@ Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa bloc
   `main/apps/app_settings/view/menu/`).
 - PREV/NEXT scorrono, OK conferma, pressione breve del tasto rosso = Home. Nient'altro sul tasto rosso.
 - Prima schermata: la dashboard (`main/apps/app_launcher/view/dashboard.cpp`). Il tasto rosso nel menu torna lì.
-- Menu, nell'ordine chiesto dall'utente: Quick Notes (il Recorder originale), le cartelle Daily, Lab, Tools e
+- Menu, nell'ordine chiesto dall'utente: Quick Notes (il Recorder originale), Favorites, le cartelle Daily, Lab, Tools e
   Games, che aprono lo stesso carosello con le proprie app, e Settings per ultima. Pomodoro è in Daily, IR Copy e Bubble
   Level in Tools, Remotes, Universal Remote e BLE Remote in Lab. Chi rinomina un'app aggiorni `RenamedApps` in `shortcut.cpp`. Chain IoT è stata tolta (ultimo commit: `e322145`).
 

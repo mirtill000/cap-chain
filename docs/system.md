@@ -20,6 +20,8 @@ Versione 0.19.0, richiesti dall'utente. Stato: compilato e visto nel simulatore;
 - È il salvaschermo iniziale. La scelta ora è nella chiave NVS `saver`: chi aggiorna passa una volta all'acquario, tranne chi
   aveva scelto "Off". Gli altri salvaschermo restano in Settings, Display.
 
+Dalla 0.24.0 segue l'ora vera, e c'è anche Snow Globe: `docs/phase-11.md`.
+
 ### Pesci e luce, versione 0.23.0
 
 Richiesti dall'utente. Compilato e visto nel simulatore, da provare sul dispositivo. Schermate in `docs/ui/aquarium/`.
