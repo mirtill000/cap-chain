@@ -43,6 +43,8 @@ constexpr int PanelRadius   = 23;
 constexpr int IndicatorY          = 213;
 constexpr int IndicatorDotSize    = 8;
 constexpr int IndicatorActiveSize = 12;
+constexpr int IndicatorMoreSize   = 4;
+constexpr int IndicatorMaximum    = 13;
 constexpr int IndicatorStep       = 16;
 
 constexpr std::uint32_t BackgroundColor   = 0xCBDEEE;
@@ -127,21 +129,17 @@ void drawImage(lgfx::LGFX_Sprite& canvas, const gfx_image_dsc_t* image, int x, i
     gfx::drawImage(canvas, *image, x, y);
 }
 
-int indicatorCenterX(int pageCount, int index)
-{
-    return ScreenWidth / 2 + index * IndicatorStep - (pageCount - 1) * IndicatorStep / 2;
-}
-
+// With many pages the dots slide, and a small one at an end says that there are more.
 void drawPageIndicator(lgfx::LGFX_Sprite& canvas, int pageCount, int selectedIndex)
 {
-    if (pageCount <= 0) {
-        return;
-    }
-
-    for (int index = 0; index < pageCount; ++index) {
+    const int shown = std::min(pageCount, IndicatorMaximum);
+    const int first = std::clamp(selectedIndex - shown / 2, 0, pageCount - shown);
+    for (int place = 0; place < shown; ++place) {
+        const int index     = first + place;
         const bool selected = index == selectedIndex;
-        const int dot_size  = selected ? IndicatorActiveSize : IndicatorDotSize;
-        const int center_x  = indicatorCenterX(pageCount, index);
+        const bool more     = (place == 0 && first > 0) || (place == shown - 1 && first + shown < pageCount);
+        const int dot_size  = selected ? IndicatorActiveSize : (more ? IndicatorMoreSize : IndicatorDotSize);
+        const int center_x  = ScreenWidth / 2 + place * IndicatorStep - (shown - 1) * IndicatorStep / 2;
         drawRectangle(canvas, center_x - dot_size / 2, IndicatorY - dot_size / 2, dot_size, dot_size,
                       selected ? IndicatorColor : IndicatorDimColor, dot_size / 2);
     }

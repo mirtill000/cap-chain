@@ -29,7 +29,7 @@ constexpr const char* Titles[CodeCount] = {"Guest Wi-Fi", "Contact", "Link"};
 AppQr::AppQr()
 {
     auto& app_info    = setAppInfo();
-    app_info.name     = "QR";
+    app_info.name     = "QR Codes";
     app_info.icon     = const_cast<gfx_image_dsc_t*>(&image_app_qr);
     app_info.userData = &_theme_color;
 }

@@ -5,6 +5,7 @@
  */
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <mooncake.h>
@@ -19,6 +20,8 @@ enum class Folder : std::uint8_t {
     Tools,
     Games,
 };
+
+inline constexpr std::size_t FolderCount = 4;
 
 // Install an app that is listed in a folder instead of the main carousel.
 void installInFolder(Folder folder, std::unique_ptr<mooncake::AppAbility> app);

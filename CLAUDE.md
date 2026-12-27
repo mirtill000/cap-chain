@@ -40,12 +40,13 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 | O | Ottimizzazione 0.16.0: firmware dal 73,0% al 44,6% della partizione | compilato e visto nel simulatore | `docs/optimization.md`; da provare sul dispositivo |
 | S | Avvio "Capitano", salvaschermo Aquarium, IR Copy in Tools (0.19.0) | compilato e visto nel simulatore | `docs/system.md`, `docs/ui/system/` |
 | 10 | Dodici evolutive 0.20.0: Stopwatch, Light, Tuner, Spectrum, goniometro, Night Clock, Trophies, Daily Challenge, Flight School, Beat Tap, aspetti di Tiny Planet, pesci pescati in Aquarium | compilato e visto nel simulatore | `docs/phase-10.md`, `docs/ui/phase10/` |
+| V | Voci dei menu (0.21.0): ordine nelle cartelle, nomi più chiari, posizione ricordata, pallini che scorrono | compilato e visto nel simulatore | `docs/system.md`, `docs/ui/menu/` |
 
 ### Ripresa
 
 Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa blocca, prossimo passo.
 
-- **Prossimo passo:** prove di `docs/phase-10.md` e `docs/system.md` con la 0.20.0 (nessun esito riferito per la 0.19.0);
+- **Prossimo passo:** prove di `docs/phase-10.md` e `docs/system.md` con la 0.21.0 (nessun esito riferito per 0.19.0 e 0.20.0);
   l'utente sceglie fra le proposte per il LED e le altre di `docs/ideas.md`. Dopo il flash della 0.18.0 ha detto "Tiny planet è
   un piccolo capolavoro": non cambiare `planet_rules`. Mancano giudizi sui singoli giochi e fps: restano da chiedere. Ogni
   gioco di movimento è un `motion_game::MotionGame` (`common/motion_game`); quelli di volo usano `common/flight`.
@@ -117,8 +118,8 @@ Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa bloc
 - PREV/NEXT scorrono, OK conferma, pressione breve del tasto rosso = Home. Nient'altro sul tasto rosso.
 - Prima schermata: la dashboard (`main/apps/app_launcher/view/dashboard.cpp`). Il tasto rosso nel menu torna lì.
 - Menu, nell'ordine chiesto dall'utente: Quick Notes (il Recorder originale), le cartelle Daily, Lab, Tools e
-  Games, che aprono lo stesso carosello con le proprie app, e Settings per ultima. Pomodoro Timer è in Daily, IR Copy e IMU
-  Bubble Level in Tools, Remotes, Universal e Remote in Lab. Chain IoT è stata tolta (ultimo commit: `e322145`).
+  Games, che aprono lo stesso carosello con le proprie app, e Settings per ultima. Pomodoro è in Daily, IR Copy e Bubble
+  Level in Tools, Remotes, Universal Remote e BLE Remote in Lab. Chi rinomina un'app aggiorni `RenamedApps` in `shortcut.cpp`. Chain IoT è stata tolta (ultimo commit: `e322145`).
 
 ## Funzioni
 

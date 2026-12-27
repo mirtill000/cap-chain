@@ -5,6 +5,7 @@
  */
 #include "shortcut.h"
 
+#include <array>
 #include <hal/hal.h>
 
 namespace {
@@ -12,9 +13,21 @@ namespace {
 constexpr char SavedKey[]              = "dash_tile";
 constexpr std::string_view AppPrefix   = "app:";
 constexpr std::string_view MacroPrefix = "macro:";
-// Its name until 0.14.0, that can be in the saved choice.
-constexpr std::string_view RecorderName   = "Recorder";
-constexpr std::string_view QuickNotesName = "Quick Notes";
+
+struct Renamed {
+    std::string_view from;
+    std::string_view to;
+};
+
+// Names of older versions, that can be in the saved choice.
+constexpr std::array<Renamed, 6> RenamedApps = {{
+    {"Recorder", "Quick Notes"},
+    {"IMU Bubble Level", "Bubble Level"},
+    {"Pomodoro Timer", "Pomodoro"},
+    {"Remote", "BLE Remote"},
+    {"Universal", "Universal Remote"},
+    {"QR", "QR Codes"},
+}};
 
 bool startsWith(std::string_view text, std::string_view start)
 {
@@ -36,8 +49,14 @@ std::string serializeShortcut(const Shortcut& shortcut)
 Shortcut parseShortcut(std::string_view text)
 {
     if (startsWith(text, AppPrefix)) {
-        const auto name = text.substr(AppPrefix.size());
-        return {Shortcut::Kind::App, std::string(name == RecorderName ? QuickNotesName : name)};
+        auto name = text.substr(AppPrefix.size());
+        for (const auto& renamed : RenamedApps) {
+            if (name == renamed.from) {
+                name = renamed.to;
+                break;
+            }
+        }
+        return {Shortcut::Kind::App, std::string(name)};
     }
     if (startsWith(text, MacroPrefix)) {
         return {Shortcut::Kind::Macro, std::string(text.substr(MacroPrefix.size()))};

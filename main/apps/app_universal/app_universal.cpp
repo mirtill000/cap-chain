@@ -41,7 +41,7 @@ std::string freeName(std::string_view name, const Items& items)
 AppUniversal::AppUniversal()
 {
     auto& app_info    = setAppInfo();
-    app_info.name     = "Universal";
+    app_info.name     = "Universal Remote";
     app_info.icon     = const_cast<gfx_image_dsc_t*>(&image_app_universal);
     app_info.userData = &_theme_color;
 }

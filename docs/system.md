@@ -20,6 +20,20 @@ Versione 0.19.0, richiesti dall'utente. Stato: compilato e visto nel simulatore;
 - È il salvaschermo iniziale. La scelta ora è nella chiave NVS `saver`: chi aggiorna passa una volta all'acquario, tranne chi
   aveva scelto "Off". Gli altri salvaschermo restano in Settings, Display.
 
+## Menu
+
+Versione 0.21.0, richiesto dall'utente. Schermate in `docs/ui/menu/`. Il menu principale e il contenuto delle cartelle restano
+quelli scelti dall'utente.
+
+- Ordine: Games comincia da Daily Challenge e Trophies, poi giochi di movimento, di volo, di ritmo e coi tasti, passatempi. In
+  Tools prima l'uso di ogni giorno, in fondo I2C Scan, Motion Test e Update. In Daily Pomodoro viene prima di Night Clock e in
+  Lab Wi-Fi Signal prima di Wi-Fi Channels.
+- Nomi: Bubble Level (era IMU Bubble Level), Pomodoro (Pomodoro Timer), BLE Remote (Remote), Universal Remote (Universal), QR
+  Codes (QR). `app_launcher/shortcut.cpp` riconosce i vecchi nomi nella scelta salvata della dashboard: chi rinomina un'app
+  aggiunga una riga. I nomi dei giochi non vanno cambiati: li usano medaglie, sfide e lezioni.
+- Ogni cartella si riapre dove era stata lasciata, fino allo spegnimento.
+- I pallini sono al massimo 13 e scorrono: con 24 giochi uscivano dallo schermo. Uno più piccolo dice che c'è altro.
+
 ## Prove sul dispositivo
 
 | Cosa fare | Esito atteso |
@@ -29,4 +43,5 @@ Versione 0.19.0, richiesti dall'utente. Stato: compilato e visto nel simulatore;
 | Inclinare e capovolgere | l'acqua resta in piano, dalla parte giusta |
 | Girarlo sul tavolo, poi scuoterlo | l'acqua resta indietro; onde e pesci che scappano |
 | Ripetere con lo schermo ruotato in Settings | come sopra |
+| Games: uscire a metà e rientrare | si riapre sullo stesso gioco; i pallini restano nello schermo |
 | Premere un tasto | torna la dashboard, senza aprire nulla |

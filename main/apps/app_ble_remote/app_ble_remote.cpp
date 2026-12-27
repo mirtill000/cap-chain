@@ -69,7 +69,7 @@ const lgfx::LVGLFont TitleFont{&font_noto_sans_semibold_24};
 AppBleRemote::AppBleRemote()
 {
     auto& app_info    = setAppInfo();
-    app_info.name     = "Remote";
+    app_info.name     = "BLE Remote";
     app_info.icon     = const_cast<gfx_image_dsc_t*>(&image_app_ble_remote);
     app_info.userData = &_theme_color;
 }
@@ -143,7 +143,7 @@ void AppBleRemote::refresh()
             {"Pair new", GetHAL().isBleRemotePairing() ? "Choose \"Captain\" there" : "Phone or computer", -1});
         rows.push_back({"Forget all", "Paired devices", -1});
     }
-    _list->setHeader(!_message.empty()               ? "Remote"
+    _list->setHeader(!_message.empty()               ? "BLE Remote"
                      : connected                     ? "Connected"
                      : GetHAL().isBleRemotePairing() ? "Pair with \"Captain\""
                                                      : "Waiting...",

@@ -10,6 +10,7 @@
 #include "view/dashboard.h"
 #include "view/view.h"
 #include <apps/common/screensaver/controller.h>
+#include <array>
 #include <memory>
 #include <mooncake_templates.h>
 #include <optional>
@@ -58,7 +59,10 @@ private:
     std::optional<launcher::Folder> _folder_to_open;
     bool _folder_to_leave = false;
     int _root_index       = -1;
-    int _folder_index     = 0;
+    // Each folder opens again where it was left.
+    std::array<int, launcher::FolderCount> _folder_indexes{};
+
+    int& _index();
 
 #ifdef ESP_PLATFORM
     // Boot transition: the HAL shows a splash with the backlight off, then the
