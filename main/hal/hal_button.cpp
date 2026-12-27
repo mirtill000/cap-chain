@@ -95,6 +95,9 @@ void Hal::updateButtonStates()
     const bool b     = gpio_get_level(ButtonBPin) == 0;
     const bool c     = gpio_get_level(ButtonCPin) == 0;
     _any_button_down = pwr_pressed || a || b || c || std::exchange(pwr_woke, false);
+    if (_any_button_down) {
+        _busy_at = millis();
+    }
 
     btnPwr.update(now, pwr_pressed && !_buttons_held_back);
     btnA.update(now, a && !_buttons_held_back);

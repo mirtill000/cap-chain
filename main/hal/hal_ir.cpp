@@ -327,7 +327,7 @@ bool makeSlotPaths(const Hal& hal, std::size_t slot, std::string& finalPath, std
 
 namespace hal::internal {
 
-esp_err_t irInit()
+static esp_err_t transmitterInit()
 {
     gpio_config_t rx_config = {};
     rx_config.pin_bit_mask  = 1ULL << IrRxPin;
@@ -351,6 +351,24 @@ esp_err_t irInit()
     rmt_copy_encoder_config_t encoder_config = {};
     ESP_RETURN_ON_ERROR(rmt_new_copy_encoder(&encoder_config, &tx_encoder), Tag, "failed to create IR encoder");
     ESP_RETURN_ON_ERROR(rmt_enable(tx_channel), Tag, "failed to enable IR TX");
+    return ESP_OK;
+}
+
+esp_err_t irInit()
+{
+    const esp_err_t result = transmitterInit();
+    if (result != ESP_OK) {
+        // Sending waits for the end: never on a channel that does not work.
+        if (tx_encoder != nullptr) {
+            rmt_del_encoder(tx_encoder);
+            tx_encoder = nullptr;
+        }
+        if (tx_channel != nullptr) {
+            rmt_del_channel(tx_channel);
+            tx_channel = nullptr;
+        }
+        return result;
+    }
     ESP_LOGI(Tag, "IR initialized with power off");
     return ESP_OK;
 }

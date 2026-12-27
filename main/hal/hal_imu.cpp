@@ -50,6 +50,26 @@ void imuDelay(std::uint32_t period, void*)
     esp_rom_delay_us(period);
 }
 
+// Both sensors together use almost one milliampere.
+constexpr std::array<std::uint8_t, 2> ImuSensors = {BMI2_ACCEL, BMI2_GYRO};
+constexpr std::uint32_t ImuUnusedMs              = 3000;
+// The gyroscope needs 45 ms, and its filter a few readings more.
+constexpr std::uint32_t GyroStartMs = 70;
+
+bool imu_awake            = false;
+std::uint32_t imu_read_at = 0;
+
+bool wakeImu()
+{
+    const bool done = bmi2_set_adv_power_save(BMI2_DISABLE, &imu) == BMI2_OK &&
+                      bmi270_sensor_enable(ImuSensors.data(), ImuSensors.size(), &imu) == BMI2_OK;
+    if (!done) {
+        ESP_LOGE(Tag, "failed to enable the BMI270 sensors");
+    }
+    imu_awake = done;
+    return done;
+}
+
 }  // namespace
 
 namespace hal::internal {
@@ -102,15 +122,29 @@ esp_err_t imuInit()
         return ESP_FAIL;
     }
 
-    const std::array<std::uint8_t, 2> sensors = {BMI2_ACCEL, BMI2_GYRO};
-    result                                    = bmi270_sensor_enable(sensors.data(), sensors.size(), &imu);
-    if (result != BMI2_OK) {
-        ESP_LOGE(Tag, "failed to enable BMI270 sensors: %d", result);
+    if (!wakeImu()) {
         return ESP_FAIL;
     }
-    imu_ready = true;
+    imu_ready   = true;
+    imu_read_at = GetHAL().millis();
     ESP_LOGI(Tag, "BMI270 initialized");
     return ESP_OK;
+}
+
+void imuUpdate(std::uint32_t now)
+{
+    if (!imu_ready || !imu_awake || now - imu_read_at < ImuUnusedMs) {
+        return;
+    }
+    // Again later, if it does not answer.
+    imu_read_at = now;
+    if (bmi270_sensor_disable(ImuSensors.data(), ImuSensors.size(), &imu) != BMI2_OK) {
+        ESP_LOGW(Tag, "the BMI270 stays on");
+        return;
+    }
+    imu_awake = false;
+    bmi2_set_adv_power_save(BMI2_ENABLE, &imu);
+    ESP_LOGI(Tag, "BMI270 off");
 }
 
 }  // namespace hal::internal
@@ -120,11 +154,20 @@ bool Hal::updateImuData()
     if (!imu_ready) {
         return false;
     }
+    imu_read_at = millis();
+    if (!imu_awake) {
+        if (!wakeImu()) {
+            return false;
+        }
+        // Only once, when an app begins to read: nobody has to deal with old values.
+        vTaskDelay(pdMS_TO_TICKS(GyroStartMs));
+    }
     bmi2_sens_data data = {};
     if (bmi2_get_sensor_data(&data, &imu) != BMI2_OK) {
         return false;
     }
 
+    _busy_at = imu_read_at;
     // Match the simulator's screen-space support-force convention.
     _imu_data.accelX = -data.acc.y / AccelScale;
     _imu_data.accelY = data.acc.x / AccelScale;

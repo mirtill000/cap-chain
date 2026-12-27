@@ -20,6 +20,8 @@ esp_err_t powerInit();
 esp_err_t buttonInit();
 esp_err_t rtcInit();
 esp_err_t imuInit();
+// Turns the motion sensor off when nobody reads it. The next reading turns it on.
+void imuUpdate(std::uint32_t now);
 esp_err_t rgbInit();
 esp_err_t irInit();
 esp_err_t displayBlankBacklight();

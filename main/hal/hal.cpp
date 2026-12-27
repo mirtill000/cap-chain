@@ -8,6 +8,7 @@
 #include "hal_internal.h"
 #include "storage_migration.h"
 
+#include <apps/common/audio/audio.h>
 #include <atomic>
 #include <esp_err.h>
 #include <esp_heap_caps.h>
@@ -60,6 +61,14 @@ bool DateTime::isValid() const
            second < 60 && weekday < 7;
 }
 
+// The rest of the device works without it: better than restarting for ever.
+static void startOptional(const char* name, esp_err_t result)
+{
+    if (result != ESP_OK) {
+        mclog::tagError(Tag, "{} unavailable: {}", name, esp_err_to_name(result));
+    }
+}
+
 void Hal::init()
 {
     mclog::tagInfo(Tag, "init");
@@ -78,10 +87,10 @@ void Hal::init()
     }
 
     ESP_ERROR_CHECK(hal::internal::buttonInit());
-    ESP_ERROR_CHECK(hal::internal::rtcInit());
-    ESP_ERROR_CHECK(hal::internal::imuInit());
-    ESP_ERROR_CHECK(hal::internal::rgbInit());
-    ESP_ERROR_CHECK(hal::internal::irInit());
+    startOptional("clock", hal::internal::rtcInit());
+    startOptional("motion sensor", hal::internal::imuInit());
+    startOptional("LED", hal::internal::rgbInit());
+    startOptional("infrared", hal::internal::irInit());
     ESP_ERROR_CHECK(hal::internal::displayInit());
 
     _display_initialized = true;
@@ -90,7 +99,7 @@ void Hal::init()
         migrateOldStorage();
     }
 
-    ESP_ERROR_CHECK(hal::internal::audioInit());
+    startOptional("audio", hal::internal::audioInit());
 }
 
 void Hal::delay(std::uint32_t ms)
@@ -151,5 +160,9 @@ void Hal::feedTheDog()
 #if CHAIN_CAPTAIN_DISPLAY_FPS_DEBUG
     updateDisplayFps();
 #endif
-    vTaskDelay(1);
+    hal::internal::imuUpdate(now);
+    // A picture that does not change needs no hurry. Longer would lose short presses.
+    const bool idle =
+        now - _busy_at >= IdleAfterMs && audio::quiet() && !hal::internal::audioIsCapturing() && !_ir_power_enabled;
+    vTaskDelay(pdMS_TO_TICKS(idle ? IdleCycleMs : 1));
 }

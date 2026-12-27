@@ -12,6 +12,7 @@
 #include <M5GFX.h>
 #include <SDL2/SDL.h>
 #include <array>
+#include <apps/common/audio/audio.h>
 #include <apps/common/splash/splash.h>
 #include <cassert>
 #include <cstdlib>
@@ -179,7 +180,8 @@ void Hal::feedTheDog()
 #if CHAIN_CAPTAIN_DISPLAY_FPS_DEBUG
     updateDisplayFps();
 #endif
-    delay(1);
+    const bool idle = now - _busy_at >= IdleAfterMs && audio::quiet() && !_ir_power_enabled;
+    delay(idle ? IdleCycleMs : 1);
 }
 
 void Hal::applyDebuggerUpdates()
@@ -279,6 +281,7 @@ void Hal::presentGfx()
     if (!_display_initialized || _display_renderer != DisplayRenderer::Gfx || _gfx_present_suppressed) {
         return;
     }
+    _busy_at = millis();
     gfx_canvas->pushSprite(&display, 0, 0);
 
 #if CHAIN_CAPTAIN_DISPLAY_FPS_DEBUG

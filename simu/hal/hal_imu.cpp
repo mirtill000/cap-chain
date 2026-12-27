@@ -20,6 +20,7 @@ bool keyboard_used = false;
 
 bool Hal::updateImuData()
 {
+    _busy_at           = millis();
     int count          = 0;
     const Uint8* state = SDL_GetKeyboardState(&count);
     const auto pressed = [state, count](SDL_Scancode code) { return code < count && state[code] != 0; };

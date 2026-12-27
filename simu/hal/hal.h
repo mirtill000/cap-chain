@@ -696,6 +696,10 @@ private:
     std::unique_ptr<debugger::DebuggerReceiver> _debugger_receiver;
     bool _buttons_held_back = false;
     bool _any_button_down   = false;
+    // Of the last picture, button or movement. The main loop hurries only for a while after it.
+    static constexpr std::uint32_t IdleAfterMs = 500;
+    static constexpr std::uint32_t IdleCycleMs = 8;
+    std::uint32_t _busy_at                     = 0;
     DeviceSettings _device_settings;
     ImuData _imu_data;
     RgbColor _rgb_color;

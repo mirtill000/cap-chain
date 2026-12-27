@@ -109,6 +109,10 @@ private:
                 continue;
             }
             audio::render(samples.data(), samples.size());
+            if (codec_device == nullptr) {
+                vTaskDelay(pdMS_TO_TICKS(1000 * AudioChunkFrames / GetHAL().getAudioSampleRate()));
+                continue;
+            }
             bool written = false;
             {
                 std::lock_guard<std::mutex> lock(codec_output_mutex);
@@ -177,7 +181,7 @@ int codecVolumeForLinearGain(int volume)
 
 namespace hal::internal {
 
-esp_err_t audioInit()
+static esp_err_t codecInit()
 {
     if (!setAudioPower(true)) {
         ESP_LOGE(Tag, "failed to enable audio rail");
@@ -258,6 +262,16 @@ esp_err_t audioInit()
         ESP_LOGE(Tag, "ES8311 initialization failed");
         return ESP_FAIL;
     }
+    return ESP_OK;
+}
+
+esp_err_t audioInit()
+{
+    const esp_err_t result = codecInit();
+    if (result != ESP_OK) {
+        // The sounds go on and end, but nobody hears them.
+        codec_device = nullptr;
+    }
 
     audio::initialize(GetHAL().getAudioSampleRate());
     // Output gain and mute are handled by ES8311 so the mixer keeps full PCM precision.
@@ -267,8 +281,10 @@ esp_err_t audioInit()
         audio::shutdown();
         return ESP_ERR_NO_MEM;
     }
-    ESP_LOGI(Tag, "audio initialized");
-    return ESP_OK;
+    if (result == ESP_OK) {
+        ESP_LOGI(Tag, "audio initialized");
+    }
+    return result;
 }
 
 bool audioIsReady()

@@ -689,8 +689,12 @@ private:
     bool _file_system_ready                 = false;
     bool _buttons_held_back                 = false;
     bool _any_button_down                   = false;
-    bool _device_settings_writable          = true;
-    DisplayRenderer _display_renderer       = DisplayRenderer::Gfx;
+    // Of the last picture, button or movement. The main loop hurries only for a while after it.
+    static constexpr std::uint32_t IdleAfterMs = 500;
+    static constexpr std::uint32_t IdleCycleMs = 8;
+    std::uint32_t _busy_at                     = 0;
+    bool _device_settings_writable             = true;
+    DisplayRenderer _display_renderer          = DisplayRenderer::Gfx;
 #if CHAIN_CAPTAIN_DISPLAY_FPS_DEBUG
     display_debug::DisplayFpsMonitor _display_fps;
 #endif

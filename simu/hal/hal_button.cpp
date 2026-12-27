@@ -47,6 +47,9 @@ void Hal::updateButtonStates()
     const bool b            = _debug_btn_b_pressed || !lgfx::gpio_in(1);
     const bool c            = _debug_btn_c_pressed || !lgfx::gpio_in(2);
     _any_button_down        = pwr || a || b || c;
+    if (_any_button_down) {
+        _busy_at = millis();
+    }
 
     btnPwr.update(now, pwr && !_buttons_held_back);
     btnA.update(now, a && !_buttons_held_back);

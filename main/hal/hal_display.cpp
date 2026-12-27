@@ -417,6 +417,7 @@ void Hal::presentGfx()
         return;
     }
 
+    _busy_at = millis();
     LcdDisplay.startPixelsTransfer(static_cast<const std::uint8_t*>(LcdCanvas.getBuffer()), FrameBufferBytes);
     LcdDisplay.waitPixelsTransfer();
 #if CHAIN_CAPTAIN_DISPLAY_FPS_DEBUG
