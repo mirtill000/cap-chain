@@ -26,7 +26,6 @@ extern "C" void app_main(void)
     uitk::ui_hal::on_get_tick([]() { return GetHAL().millis(); });
 
     GetMooncake().installApp(std::make_unique<AppLauncher>());
-    GetMooncake().installApp(std::make_unique<AppIrCopy>());
     GetMooncake().installApp(std::make_unique<AppRecorder>());
     GetMooncake().installApp(std::make_unique<AppSettings>());
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppWeather>());
@@ -47,6 +46,7 @@ extern "C" void app_main(void)
     launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppBleFinder>());
     launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppBleTrackers>());
     launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppIrAnalyzer>());
+    launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppIrCopy>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppUpdate>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppImuBubbleLevel>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppNoise>());
