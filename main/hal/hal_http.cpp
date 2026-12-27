@@ -11,14 +11,18 @@
 #include <esp_crt_bundle.h>
 #include <esp_http_client.h>
 #include <esp_http_server.h>
+#include <esp_heap_caps.h>
 #include <esp_log.h>
 #include <esp_random.h>
+#include <esp_timer.h>
 #include <utility>
 
 namespace {
 
-constexpr char Tag[]                  = "HAL-HTTP";
-constexpr int TimeoutMs               = 10000;
+constexpr char Tag[]    = "HAL-HTTP";
+constexpr int TimeoutMs = 10000;
+// The answer is written after the question has arrived.
+constexpr int PostTimeoutMs           = 25000;
 constexpr std::size_t MaximumFormSize = 4096;
 constexpr std::size_t ServerStackSize = 8192;
 constexpr std::size_t ReadSize        = 1024;
@@ -121,6 +125,64 @@ bool Hal::httpGet(const std::string& url, std::size_t maximumSize, std::string& 
     esp_http_client_close(client);
     esp_http_client_cleanup(client);
     return success;
+}
+
+int Hal::httpPost(const HttpPost& request, std::size_t maximumSize, std::string& answer,
+                  const std::atomic<bool>& cancelled)
+{
+    answer.clear();
+    esp_http_client_config_t config = {};
+    config.url                      = request.url.c_str();
+    config.method                   = HTTP_METHOD_POST;
+    config.crt_bundle_attach        = esp_crt_bundle_attach;
+    config.timeout_ms               = PostTimeoutMs;
+    config.disable_auto_redirect    = true;
+    // Room for the longest header.
+    config.buffer_size_tx           = 1024;
+    esp_http_client_handle_t client = esp_http_client_init(&config);
+    if (client == nullptr) {
+        return 0;
+    }
+    for (const auto& [name, value] : request.headers) {
+        esp_http_client_set_header(client, name.c_str(), value.c_str());
+    }
+
+    const std::int64_t started = esp_timer_get_time();
+    bool success               = esp_http_client_open(client, static_cast<int>(request.size)) == ESP_OK;
+    const std::int64_t opened  = esp_timer_get_time();
+    std::string part;
+    std::size_t sent = 0;
+    while (success && !cancelled && request.body(part)) {
+        for (std::size_t written = 0; success && written < part.size();) {
+            const int result =
+                esp_http_client_write(client, part.data() + written, static_cast<int>(part.size() - written));
+            success = result > 0;
+            written += success ? static_cast<std::size_t>(result) : 0;
+        }
+        sent += part.size();
+    }
+    const std::int64_t finished = esp_timer_get_time();
+    success                     = success && !cancelled && sent == request.size;
+    int status                  = 0;
+    if (success && esp_http_client_fetch_headers(client) >= 0) {
+        part.assign(ReadSize, '\0');
+        int count = 0;
+        while (!cancelled && (count = esp_http_client_read(client, part.data(), static_cast<int>(part.size()))) > 0 &&
+               answer.size() + static_cast<std::size_t>(count) <= maximumSize) {
+            answer.append(part, 0, static_cast<std::size_t>(count));
+        }
+        if (count == 0 && !cancelled && esp_http_client_is_complete_data_received(client)) {
+            status = esp_http_client_get_status_code(client);
+        }
+    }
+    const std::int64_t answered = esp_timer_get_time();
+    ESP_LOGI(Tag, "POST: status %d, %u bytes, connected in %d ms, sent in %d ms, answered in %d ms, heap %u", status,
+             static_cast<unsigned>(sent), static_cast<int>((opened - started) / 1000),
+             static_cast<int>((finished - opened) / 1000), static_cast<int>((answered - finished) / 1000),
+             static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL)));
+    esp_http_client_close(client);
+    esp_http_client_cleanup(client);
+    return status;
 }
 
 bool Hal::httpUpload(const std::string& url, const std::string& path, const std::string& name,

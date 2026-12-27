@@ -44,13 +44,15 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 | R | Sveglia affidabile (0.22.0): accensione da spento, "Missed alarm", salvataggio all'uscita, volume minimo, schermo spento anche nel launcher | provato sul dispositivo: "Ok la sveglia funziona" riferito dall'utente, senza dettagli | `docs/alarm.md`, `docs/ui/alarm/` |
 | L | Pesci dell'acquario ridisegnati e luce che scende durante il salvaschermo (0.23.0) | compilato e visto nel simulatore | `docs/system.md`, `docs/ui/aquarium/` |
 | E | Dodici evolutive 0.24.0: sveglia dolce e da scuotere, promemoria sulle note, Beacon Reader, Motion Guard, Ski Slalom, Power Save, dashboard a sei riquadri, Favorites, Night Mode, Aquarium con l'ora vera, Snow Globe | compilato e visto nel simulatore | `docs/phase-11.md`, `docs/ui/phase11/` |
+| A | Lists e Assistant con Gemini (0.25.0): spesa, cose da fare, note, domande a voce, promemoria con testo | compilato e visto nel simulatore, mai con una chiave vera | `docs/ai-assistant.md`, `docs/ui/phase12/` |
 
 ### Ripresa
 
 Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa blocca, prossimo passo.
 
-- **Assistente AI:** valutato in `docs/ai-assistant.md`; si comincia solo con l'ok dell'utente, dal passo 1 (Lists).
-- **Prossimo passo:** la 0.24.0 la stava installando l'utente, esito non riferito; ok al flash della 0.24.1. Prove di `docs/phase-11.md`, prima di tutto Power Save (il sonno del
+- **Assistente AI:** passi 1-3 fatti nella 0.25.0, prove in `docs/ai-assistant.md`. Prossimi, su richiesta: Note taker e voce.
+  La chiave la mette l'utente dal telefono: mai in chat, nel repository o nei log.
+- **Prossimo passo:** la 0.24.0 la stava installando l'utente, esito non riferito; ok al flash della 0.25.0. Prove di `docs/phase-11.md`, prima di tutto Power Save (il sonno del
   processore non si prova nel simulatore; se dà problemi si spegne in Settings, Display). Poi quelle di `docs/system.md` e
   `docs/phase-10.md` (nessun esito riferito per 0.19.0, 0.20.0 e 0.23.0).
   Se l'utente dice che la sveglia non accende il dispositivo da spento, vedi i limiti in `docs/alarm.md`: provare a spegnere
@@ -75,9 +77,9 @@ Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa bloc
   basta. Con i valori reali correggere le soglie in `main/hal/hal_ble.cpp`. `wifiRelease()` libera il driver Wi-Fi prima.
 - Da riusare: `common/list_view` (elenco e dettaglio), `common/game` (motore), `common/name_view` (scrittura coi tasti, anche password),
   `common/connection` (Wi-Fi a richiesta) e `network_consent` (conferma per rete, serve anche a Ping), `common/qr_view`,
-  `common/web`, `common/ble`, `Hal::httpGet`/`httpUpload`, `Hal::startWebForm`/`startWebSite`,
+  `common/web`, `common/ble`, `Hal::httpGet`/`httpPost`/`httpUpload`, `common/text_view` (testo lungo, con accenti), `common/text_file`, `Hal::startWebForm`/`startWebSite`,
   `Hal::loadAppText`/`saveAppText` (NVS).
-- Simulatore: `CHAIN_CAPTAIN_SIMU_WIFI_SCAN`, `_BLE_SCAN`, `_HTTP`, `_FORM`, `_NO_WIFI`, `_WEATHER_CODE`, `_GUARD`,
+- Simulatore: `CHAIN_CAPTAIN_SIMU_WIFI_SCAN`, `_BLE_SCAN`, `_HTTP`, `_POST`, `_POST_BODY`, `_FORM`, `_NO_WIFI`, `_WEATHER_CODE`, `_GUARD`,
   `_BLE_REMOTE`, `_UPLOAD`, `_MEMO`, `_JOIN`, `_IRDB`, `_IR`, `_NOISE`, `_I2C`, `_LAN_NEW`, `_WAKE_LOG`, `_REST` (=1: a batteria, il log dice quando riposa), `_SCREEN_OFF` e `_SPLASH` (secondi), `_CLOCK` (ora di avvio, secondi dal 1970); il passo `wifi:high` di
   `tools/simu_shot.py`, dopo l'apertura dell'app, simula la connessione. `SIMU_SHOT_STORAGE` dà una memoria di partenza.
   L'avvio è sulla dashboard: `ok` apre il menu, dove `prev` va a Settings, Games, Tools, Lab, Daily, Favorites.

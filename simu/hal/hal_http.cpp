@@ -30,6 +30,8 @@
 // Invented answers. CHAIN_CAPTAIN_SIMU_HTTP=failed never answers. CHAIN_CAPTAIN_SIMU_FORM is
 // submitted as soon as the form is served.
 // CHAIN_CAPTAIN_SIMU_IRDB is a folder with the infrared files of the Unleashed firmware.
+// CHAIN_CAPTAIN_SIMU_POST is a file with the answer to httpPost(), or a status such as 503. Without it nothing answers.
+// CHAIN_CAPTAIN_SIMU_POST_BODY is a file where the sent body is written, without the headers.
 // CHAIN_CAPTAIN_SIMU_UPLOAD is a file sent to a site that accepts uploads.
 
 namespace {
@@ -94,6 +96,34 @@ bool Hal::httpGet(const std::string& url, std::size_t maximumSize, std::string& 
         body.replace(position + 15, 1, code);
     }
     return body.size() <= maximumSize;
+}
+
+int Hal::httpPost(const HttpPost& request, std::size_t maximumSize, std::string& answer,
+                  const std::atomic<bool>& cancelled)
+{
+    answer.clear();
+    std::string body;
+    std::string part;
+    while (!cancelled && request.body(part)) {
+        body += part;
+    }
+    const std::string copy = variable("CHAIN_CAPTAIN_SIMU_POST_BODY");
+    if (!copy.empty()) {
+        std::ofstream(copy, std::ios::binary) << body;
+    }
+    for (int wait = 0; wait < 15 && !cancelled; ++wait) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+    const std::string source = variable("CHAIN_CAPTAIN_SIMU_POST");
+    if (cancelled || source.empty() || body.size() != request.size) {
+        return 0;
+    }
+    if (source.find_first_not_of("0123456789") == std::string::npos) {
+        return std::atoi(source.c_str());
+    }
+    std::ifstream file(source, std::ios::binary);
+    answer.assign(std::istreambuf_iterator<char>(file), {});
+    return answer.empty() || answer.size() > maximumSize ? 0 : 200;
 }
 
 // Really sends the file, to try a receiver on this computer.

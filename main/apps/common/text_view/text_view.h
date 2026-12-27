@@ -52,5 +52,7 @@ private:
 
 // Lines no wider than the width. Words longer than a line are cut.
 std::vector<std::string> wrapText(lgfx::LGFX_Sprite& canvas, const void* font, const std::string& text, int width);
+// Text with accents, as from plainText(), no wider than the width.
+std::string fitPlainText(lgfx::LGFX_Sprite& canvas, const void* font, const std::string& text, int width);
 
 }  // namespace view

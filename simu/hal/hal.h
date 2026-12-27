@@ -216,6 +216,15 @@ struct LanDevice {
     bool self   = false;
 };
 
+struct HttpPost {
+    std::string url;
+    std::vector<std::pair<std::string, std::string>> headers;
+    // Of the whole body.
+    std::size_t size = 0;
+    // Gives the next part, at most a few kilobytes. False when there is no more.
+    std::function<bool(std::string& part)> body;
+};
+
 struct WebRequest {
     // What follows the address of the site.
     std::string path;
@@ -584,6 +593,10 @@ public:
 
     // Waits for the whole answer: call it away from the main loop. Certificates are verified.
     bool httpGet(const std::string& url, std::size_t maximumSize, std::string& body);
+    // Sends a body made while it goes, and returns the HTTP status with its answer: 0 without one. Nothing is logged of
+    // what is sent and received. Certificates are verified.
+    int httpPost(const HttpPost& request, std::size_t maximumSize, std::string& answer,
+                 const std::atomic<bool>& cancelled);
     // Sends a file with POST. Progress goes from 0 to 100.
     bool httpUpload(const std::string& url, const std::string& path, const std::string& name,
                     std::atomic<int>& progress, const std::atomic<bool>& cancelled);

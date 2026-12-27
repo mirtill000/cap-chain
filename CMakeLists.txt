@@ -3,7 +3,7 @@
 cmake_minimum_required(VERSION 3.16)
 
 # Capitano version, compared by the updater: always MAJOR.MINOR.PATCH.
-set(PROJECT_VER "0.24.1")
+set(PROJECT_VER "0.25.0")
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 

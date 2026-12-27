@@ -87,6 +87,16 @@ std::vector<std::string> wrapText(lgfx::LGFX_Sprite& canvas, const void* font, c
     return lines;
 }
 
+std::string fitPlainText(lgfx::LGFX_Sprite& canvas, const void* font, const std::string& text, int width)
+{
+    const auto* gfx_font = static_cast<const lgfx::LVGLFont*>(font);
+    std::string fitted   = text;
+    for (std::size_t size = text.size(); size > 0 && canvas.textWidth(fitted.c_str(), gfx_font) > width;) {
+        fitted = common::shortened(text, --size) + "...";
+    }
+    return fitted;
+}
+
 TextView::TextView(const ListTheme& theme) : _theme(theme)
 {
     _scroll.springOptions().visualDuration = 0.38F;
@@ -163,15 +173,16 @@ void TextView::draw()
     canvas.setFont(&HeaderFont);
     canvas.setTextColor(_theme.secondary);
     canvas.setBaseColor(_theme.background);
-    canvas.drawString(fitText(canvas, &HeaderFont, _header, CardWidth).c_str(), ScreenSize / 2, 22);
     canvas.drawString(_hint.c_str(), ScreenSize / 2, 221);
+    canvas.setFont(&TextFont);
+    canvas.drawString(fitPlainText(canvas, &TextFont, _header, CardWidth - 8).c_str(), ScreenSize / 2, 22);
 
     canvas.fillSmoothRoundRect(CardX, CardY, CardWidth, CardHeight, CardRadius, _theme.surface);
     canvas.setTextDatum(lgfx::textdatum_t::middle_left);
     canvas.setFont(&TextFont);
     canvas.setTextColor(_theme.text);
     canvas.setBaseColor(_theme.surface);
-    canvas.setClipRect(CardX, CardY + 6, CardWidth, CardHeight - 12);
+    canvas.setClipRect(CardX, TextY, CardWidth, ShownLines * LinePitch);
     const int scroll = static_cast<int>(std::lround(_scroll.directValue()));
     for (std::size_t index = 0; index < _lines.size(); ++index) {
         const int y = TextY + static_cast<int>(index) * LinePitch - scroll;

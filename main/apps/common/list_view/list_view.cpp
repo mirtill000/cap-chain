@@ -8,7 +8,7 @@
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
-#include <apps/common/text_view/plain_text.h>
+#include <apps/common/text_view/text_view.h>
 #include <apps/common/toast/toast.h>
 #include <assets/assets.h>
 #include <cmath>
@@ -212,11 +212,7 @@ void ListView::drawRow(lgfx::LGFX_Sprite& canvas, const ListRow& row, int y) con
         canvas.setFont(&MarkedFont);
         canvas.setTextColor(done ? _theme.secondary : _theme.text);
         // This font has the accents.
-        std::string title = row.title;
-        for (std::size_t size = title.size();
-             size > 0 && canvas.textWidth(title.c_str()) > RowX + RowWidth - TextInset - TitleX;) {
-            title = common::shortened(row.title, --size) + "...";
-        }
+        const std::string title = fitPlainText(canvas, &MarkedFont, row.title, RowX + RowWidth - TextInset - TitleX);
         canvas.drawString(title.c_str(), TitleX, y + Middle + 1);
         return;
     }

@@ -133,3 +133,20 @@ capitano_test(lists_test
     "${ROOT}/main/apps/common/text_view/plain_text.cpp"
     "${ROOT}/main/apps/common/web/web_page.cpp"
 )
+# ArduinoJson comes with fetch_repos.py, here or in simu.
+find_path(ARDUINOJSON ArduinoJson.h
+    PATHS "${ROOT}/simu/dependencies/ArduinoJson/src" "${ROOT}/components/ArduinoJson/src" NO_DEFAULT_PATH)
+if(ARDUINOJSON)
+    capitano_test(assistant_test
+        "${ROOT}/main/apps/app_assistant/assistant_data.cpp"
+        "${ROOT}/main/apps/app_assistant/spoken_request.cpp"
+        "${ROOT}/main/apps/app_alarms/alarm_rules.cpp"
+        "${ROOT}/main/apps/app_lists/list_data.cpp"
+        "${ROOT}/main/apps/common/audio/adpcm_clip.cpp"
+        "${ROOT}/main/apps/common/text_view/plain_text.cpp"
+        "${ROOT}/main/apps/common/web/web_page.cpp"
+    )
+    target_include_directories(assistant_test SYSTEM PRIVATE "${ARDUINOJSON}")
+    # The test reads a whole recording again.
+    target_compile_definitions(assistant_test PRIVATE ARDUINOJSON_STRING_LENGTH_SIZE=4)
+endif()

@@ -50,6 +50,11 @@ public:
     {
         return {_sample_rate, static_cast<std::uint32_t>(_blocks)};
     }
+    // From 0. It stays valid as long as the clip.
+    const std::uint8_t* block(std::size_t index) const
+    {
+        return _parts[index / BlocksPerPart].data() + index % BlocksPerPart * AdpcmBlockSize;
+    }
     // Writes the whole file. Progress goes from 0 to 100.
     bool write(std::FILE* file, std::atomic<int>& progress) const;
 

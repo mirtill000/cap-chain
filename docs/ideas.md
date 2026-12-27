@@ -68,7 +68,7 @@ Fatte nella 0.20.0: Night Clock, Stopwatch, Tuner, Spectrum, Light, il goniometr
 ### Daily
 
 1. (N) Agenda: i prossimi impegni da un calendario ICS, anche sulla dashboard.
-2. (N) Lists: spesa e cose da fare, scritte dal telefono e spuntate coi tasti.
+2. (N) Lists: spesa e cose da fare, scritte dal telefono e spuntate coi tasti.  **Fatta, 0.25.0.**
 3. (N) Habits: abitudini del giorno, con la serie di giorni riusciti.
 4. (N) Countdown: giorni che mancano a compleanni, viaggi e scadenze.
 5. (N) Sun & Moon: alba, tramonto e fase lunare, senza rete.
