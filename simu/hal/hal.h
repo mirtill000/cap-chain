@@ -645,6 +645,8 @@ public:
     void stopSoundMeter();
     // From -96 to 0 dB of the largest signal, not a pressure. False until the first measure, and after an error.
     bool soundLevel(float& decibels) const;
+    // The last samples heard, at most 2048, from the oldest. False until there are enough, and after an error.
+    bool recentSound(std::int16_t* samples, std::size_t count) const;
 
     // Long recordings, compressed in memory while they are captured.
     bool startMemoCapture();
