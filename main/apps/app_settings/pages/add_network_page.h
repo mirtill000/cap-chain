@@ -8,9 +8,8 @@
 #include "settings_page.h"
 
 #include <apps/common/list_view/list_view.h>
-#include <apps/common/name_view/name_view.h>
+#include <apps/common/network_join/network_join.h>
 #include <hal/hal.h>
-#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -33,31 +32,18 @@ public:
     std::uint32_t transitionBackgroundColor() const override;
 
 private:
-    enum class Step : std::uint8_t {
-        Choose,
-        Type,
-        Try,
-        Done,
-    };
-
     void merge(const std::vector<WifiNetwork>& found);
     void choose();
     void refresh();
     void listen();
-    void join(const std::string& password);
-    void showFailure(const char* message);
-    void drawMessage() const;
 
     SettingsPageResult _result = SettingsPageResult::Active;
-    Step _step                 = Step::Choose;
     ::view::ListView _list;
-    std::optional<::view::NameView> _typing;
+    std::optional<NetworkJoin> _join;
     std::vector<WifiNetwork> _networks;
     std::vector<std::string> _saved;
-    WifiNetwork _chosen;
     bool _scanning = false;
     bool _swept    = false;
-    bool _dirty    = true;
 };
 
 }  // namespace settings

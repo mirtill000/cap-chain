@@ -18,6 +18,15 @@ The test confirms the password, not that the network has access to the Internet.
 - 10 networks are saved at most. When the list is full the page asks to remove one ("Remove one first"), because the original
   would delete the oldest one without warning.
 
+## From Wi-Fi Scan (0.30.1)
+
+Requested by the user. In Lab, Wi-Fi Scan, OK on a network opens its details, and OK again connects: password, test and saving are
+those of Add network, with the same code (`main/apps/common/network_join`). Open networks are tried at once.
+
+- "Saved" next to the networks already known; for those OK asks for a new password.
+- When it cannot be done, the bottom line tells why: "Hidden network", "Not supported" or "Remove one first".
+- After the test Wi-Fi turns off again and the scan goes on: Weather, Update and the other apps connect by themselves when needed.
+
 ## Saved networks
 
 List of the saved networks; OK and then OK again removes one. PREV/NEXT cancel.
@@ -34,6 +43,7 @@ written in the log.
 | Open network | seen with fake data | to do |
 | Remove a network and restart: it does not return | seen without a restart | to do |
 | Red button during the test, then a new test | seen with fake data | to do |
+| Wi-Fi Scan, OK twice, password, then open Weather | seen with fake data, up to "Network saved!" | to do |
 
 Simulator: `CHAIN_CAPTAIN_SIMU_JOIN=wrong`, `missing` or `failed`; `CHAIN_CAPTAIN_SIMU_NO_WIFI` starts without networks.
 Screenshots in `docs/ui/networks/`. Code: `main/hal/hal_wifi_join.cpp` and `main/apps/app_settings/pages/`.

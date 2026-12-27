@@ -4,7 +4,8 @@ Status: compiled and seen in the simulator; **to be tried on the device**.
 
 ## Lab: Wi-Fi Scan and BLE Scan
 
-- They only listen, without transmitting or connecting. OK opens the detail with the power in real time.
+- They only listen, without transmitting. OK opens the detail with the power in real time; since 0.30.1, in Wi-Fi Scan, OK again
+  connects to that network (`docs/wifi-networks.md`).
 - With passive listening many BLE devices do not tell their name: they appear as "No name" with the end of the address.
 - Bluetooth turns on only when BLE Scan opens, after freeing the Wi-Fi driver, and only if at least 60 KB of free internal RAM
   are left with a 16 KB block. Otherwise "Not enough memory" appears. Both thresholds are cautious estimates, to correct with

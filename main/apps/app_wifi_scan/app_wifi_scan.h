@@ -8,6 +8,7 @@
 #include <apps/common/key_manager/key_manager.h>
 #include <apps/common/list_view/detail_view.h>
 #include <apps/common/list_view/list_view.h>
+#include <apps/common/network_join/network_join.h>
 #include <cstddef>
 #include <cstdint>
 #include <hal/hal.h>
@@ -49,12 +50,18 @@ private:
 
     void merge(const std::vector<WifiNetwork>& found);
     void refresh();
+    void updateDetail(input::KeyEvent event, std::uint32_t now);
+    // Of the network in the detail page.
+    void connect();
 
     std::uint32_t _theme_color = wifi_scan::Theme.background;
     std::unique_ptr<::view::ListView> _list;
     std::unique_ptr<::view::DetailView> _detail;
     input::KeyManager _key_manager;
+    // Over the detail page.
+    std::unique_ptr<NetworkJoin> _join;
     std::vector<Network> _networks;
+    std::vector<std::string> _saved;
     bool _scanning = false;
     bool _swept    = false;
 };

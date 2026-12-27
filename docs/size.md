@@ -36,6 +36,7 @@ Minimum heap measured on the device; the simulator does not test it.
 | 0.28.0, fixes, consumption and aquarium (`docs/review-0.28.0.md`) | 2700576 | 5242880 (ota_0 / ota_1) | 51.5% | to measure | to measure |
 | 0.29.0, shortcuts (`docs/shortcuts.md`) | 2705936 | 5242880 (ota_0 / ota_1) | 51.6% | to measure | to measure |
 | 0.30.0, menu reordered with inner folders | 2719152 | 5242880 (ota_0 / ota_1) | 51.9% | to measure | to measure |
+| 0.30.1, connecting from Wi-Fi Scan | 2720688 | 5242880 (ota_0 / ota_1) | 51.9% | to measure | to measure |
 
 Since Phase 2 the firmware writes the minimum heap in the serial log 15 s after startup (`HAL-OTA: running ...`).
 When Wi-Fi Scan closes it writes the free internal heap, the largest block and the minimum (`HAL-WIFI-SCAN: stopped ...`): these

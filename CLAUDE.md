@@ -34,7 +34,7 @@ States: `to do`, `in progress`, `compiled`, `seen in the simulator`, `tried on t
 | 8 | C features: LAN Ports, IR Analyzer, Noise, I2C Scan, Pet | compiled and seen in the simulator | `docs/phase-8.md`, `docs/ui/phase8/`; tests to do in the "Device" column |
 | D | Dashboard as the first screen, Chain IoT hidden, then removed (requests of the user) | compiled and seen in the simulator | `docs/phase-8.md`, `docs/ui/dashboard/` |
 | M | Twelve games with the motion sensor | shared modules and Motion Test tried on the device ("works very well", without measurements); 1 Safe Cracker tried ("works well", without fps); 2 Gyro Pong, 3 Lighthouse, 4 Tea Time tried ("All ok. Perfect", without fps); 5 Sand Art, 6 Tiny Planet, 7 Gone Fishing, 8 Moon Lander, 9 Final Approach, 10 Paper Pilot, 11 Sky Glider, 12 Mail Plane compiled and seen in the simulator | rules, status of each game and stops in `docs/motion-games.md`, `docs/ui/motion/` |
-| W | Add network and Saved networks in Settings | compiled and seen in the simulator | `docs/wifi-networks.md`, `docs/ui/networks/`; real connection to try |
+| W | Add network and Saved networks in Settings; connecting from Wi-Fi Scan (0.30.1) | compiled and seen in the simulator | `docs/wifi-networks.md`, `docs/ui/networks/`; real connection to try |
 | 9 | Improvements 0.12.0: display that turns off in the apps, dashboard of choice, weather from the dashboard, Alarm & Timer, 2048 resumed, new ones in LAN Devices, `tools/release.py` | compiled and seen in the simulator; 0.12.0 installed by the user, tests without details | `docs/phase-9.md`, `docs/ui/phase9/`; the user publishes the release |
 | U | Universal (universal remote) in Lab | compiled and seen in the simulator | `docs/universal.md`, `docs/ui/universal/`; the GPL database is downloaded, never in the repository |
 | O | Optimization 0.16.0: firmware from 73.0% to 44.6% of the partition | compiled and seen in the simulator | `docs/optimization.md`; to try on the device |
@@ -60,7 +60,7 @@ Update this section before every interruption: what is halfway, what blocks, nex
 - **AI assistant:** steps 1-3 done in 0.25.0, tests in `docs/ai-assistant.md`. Next, on request: Note taker and voice.
   The user enters the key from the phone: never in chat, in the repository or in the logs.
 - **Towards 1.0:** the user has to choose among the proposals of `docs/version-1.0.md`.
-- **Next step:** the user was installing 0.24.0, outcome not reported; ok asked for the flash of 0.30.0 (0.26.0 to
+- **Next step:** the user was installing 0.24.0, outcome not reported; ok asked for the flash of 0.30.1 (0.26.0 to
   0.29.0 not reported). Tests of 0.30.0 in `docs/system.md`, Menu. Tests of 0.29.0 in `docs/shortcuts.md`. Tests of 0.28.0 in `docs/review-0.28.0.md`. Tests of Water and Pet
   in row Q. Tests of `docs/lan-ports.md` and `docs/phase-11.md`, first of all Power Save (the sleep of the processor cannot be
   tried in the simulator; if it gives trouble it is turned off in Settings, Display). Then those of `docs/system.md` and
@@ -88,7 +88,7 @@ Update this section before every interruption: what is halfway, what blocks, nex
 - BLE was enabled before knowing the heap of the device: `hal::internal::bleStart()` measures it and gives up if it is not enough.
   With the real values correct the thresholds in `main/hal/hal_ble.cpp`. `wifiRelease()` frees the Wi-Fi driver first.
 - To reuse: `common/list_view` (list and detail), `common/game` (engine), `common/name_view` (writing with the buttons, passwords
-  too), `common/connection` (Wi-Fi on demand) and `network_consent` (confirmation per network, needed by Ping too),
+  too), `common/connection` (Wi-Fi on demand), `common/network_join` (password, test and saving of a network) and `network_consent` (confirmation per network, needed by Ping too),
   `common/qr_view`, `common/web`, `common/ble`, `Hal::httpGet`/`httpPost`/`httpUpload`, `common/text_view` (long text, with
   accents), `common/text_file`, `Hal::startWebForm`/`startWebSite`, `Hal::loadAppText`/`saveAppText` (NVS).
 - Simulator: `CHAIN_CAPTAIN_SIMU_WIFI_SCAN`, `_BLE_SCAN`, `_HTTP`, `_POST`, `_POST_BODY`, `_FORM`, `_NO_WIFI`, `_WEATHER_CODE`,

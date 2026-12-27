@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <apps/common/audio/audio.h>
+#include <apps/common/toast/toast.h>
 #include <assets/assets.h>
 #include <cstdio>
 #include <mooncake_log.h>
@@ -70,6 +71,7 @@ void AppWifiScan::onOpen()
     _key_manager = {};
     _networks.clear();
     _swept    = false;
+    _saved    = GetHAL().savedWifiNames();
     _list     = std::make_unique<::view::ListView>(wifi_scan::Theme);
     _scanning = GetHAL().startWifiScan();
     refresh();
@@ -91,15 +93,10 @@ void AppWifiScan::onRunning()
     const auto event        = _key_manager.update();
     const std::uint32_t now = GetHAL().millis();
     if (_detail != nullptr) {
-        if (event == input::KeyEvent::Home) {
-            audio::play_ui_sfx(audio::UiSfx::Back);
-            _detail.reset();
-            _list->redraw();
-        } else {
-            _detail->update(now);
-            return;
-        }
-    } else if (event == input::KeyEvent::Home) {
+        updateDetail(event, now);
+        return;
+    }
+    if (event == input::KeyEvent::Home) {
         audio::play_ui_sfx(audio::UiSfx::Back);
         close();
         return;
@@ -115,12 +112,61 @@ void AppWifiScan::onRunning()
     _list->update(now);
 }
 
+void AppWifiScan::updateDetail(input::KeyEvent event, std::uint32_t now)
+{
+    if (_join != nullptr) {
+        _join->handleInput(event);
+        _join->update(now);
+        if (_join->result() == NetworkJoin::Result::Active) {
+            return;
+        }
+        _join.reset();
+        _saved    = GetHAL().savedWifiNames();
+        _scanning = GetHAL().startWifiScan();
+        refresh();
+    } else if (event == input::KeyEvent::Home) {
+        audio::play_ui_sfx(audio::UiSfx::Back);
+        ::view::getToastManager().clear();
+        _detail.reset();
+        _list->redraw();
+        _list->update(now);
+        return;
+    } else if (event == input::KeyEvent::OkPressed) {
+        connect();
+        if (_join != nullptr) {
+            _join->update(now);
+            return;
+        }
+    }
+    ::view::getToastManager().update(now);
+    _detail->update(now);
+}
+
+void AppWifiScan::connect()
+{
+    const auto& network = _networks[_list->selected()].strongest;
+    if (NetworkJoin::refusal(network, _saved) != nullptr) {
+        // The page tells why.
+        audio::play_ui_sfx(audio::UiSfx::Boundary);
+        return;
+    }
+    audio::play_ui_sfx(audio::UiSfx::Confirm);
+    _join = std::make_unique<NetworkJoin>(wifi_scan::Theme);
+    if (!_join->start(network)) {
+        _join.reset();
+        _scanning = GetHAL().startWifiScan();
+    }
+}
+
 void AppWifiScan::onClose()
 {
     mclog::tagInfo(getAppInfo().name, "on close");
 
+    _join.reset();
     _detail.reset();
     _list.reset();
+    ::view::getToastManager().clear();
+    _saved.clear();
     std::vector<Network>().swap(_networks);
     GetHAL().stopWifiScan();
 }
@@ -176,8 +222,10 @@ void AppWifiScan::refresh()
     std::vector<::view::ListRow> rows;
     for (const auto& network : _networks) {
         const auto& strongest = network.strongest;
+        const bool saved      = std::find(_saved.begin(), _saved.end(), strongest.ssid) != _saved.end();
         rows.push_back({displayName(strongest),
-                        "Ch " + std::to_string(strongest.channel) + "  " + securityName(strongest.security),
+                        "Ch " + std::to_string(strongest.channel) + "  " + securityName(strongest.security) +
+                            (saved ? "  Saved" : ""),
                         network.missed > 0 ? 0 : ::view::signalBars(strongest.rssi)});
     }
     _list->setHeader(
@@ -191,12 +239,17 @@ void AppWifiScan::refresh()
         const auto& id      = network.strongest.bssid;
         char bssid[18]      = {};
         std::snprintf(bssid, sizeof(bssid), "%02X:%02X:%02X:%02X:%02X:%02X", id[0], id[1], id[2], id[3], id[4], id[5]);
+        const bool saved    = std::find(_saved.begin(), _saved.end(), network.strongest.ssid) != _saved.end();
+        const char* refusal = NetworkJoin::refusal(network.strongest, _saved);
         _detail->setContent({displayName(network.strongest),
                              network.missed == 0,
                              network.strongest.rssi,
                              {{"Security", securityName(network.strongest.security)},
                               {"Channel", std::to_string(network.strongest.channel)},
                               {"Access points", std::to_string(network.accessPoints)},
-                              {"BSSID", bssid}}});
+                              {"BSSID", bssid}},
+                             {},
+                             refusal != nullptr ? refusal : (saved ? "OK for a new password" : "OK to connect"),
+                             refusal == nullptr});
     }
 }
