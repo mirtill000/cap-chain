@@ -5,6 +5,8 @@
  */
 #include "fish_picture.h"
 
+#include "aquarium_sky.h"
+
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/app_gone_fishing/fish.h>
@@ -152,17 +154,6 @@ constexpr std::array<Dress, OwnFish + gone_fishing::AllFish.size()> Dresses = {{
     {&Veil, 0xF6BF4A, 0xE59C38, 0xDB9430, Pattern::Scales, Extra::Crown},
 }};
 
-constexpr std::uint32_t mix(std::uint32_t from, std::uint32_t to, float part)
-{
-    std::uint32_t result = 0;
-    for (const int shift : {16, 8, 0}) {
-        const auto a = static_cast<float>((from >> shift) & 0xFFU);
-        const auto b = static_cast<float>((to >> shift) & 0xFFU);
-        result |= static_cast<std::uint32_t>(a + (b - a) * part + 0.5F) << shift;
-    }
-    return result;
-}
-
 template <typename Pixel>
 void fillPixels(lgfx::LGFX_Sprite& canvas, const Polygon& polygon, std::uint32_t color)
 {
@@ -213,17 +204,23 @@ void fillPixels(lgfx::LGFX_Sprite& canvas, const Polygon& polygon, std::uint32_t
     }
 }
 
-void fill(lgfx::LGFX_Sprite& canvas, const Polygon& polygon, std::uint32_t color)
+struct Brush {
+    lgfx::LGFX_Sprite& canvas;
+    float shade;
+};
+
+void fill(const Brush& brush, const Polygon& polygon, std::uint32_t color)
 {
+    color = mix(color, NightTint, brush.shade);
     // The display of the device swaps the bytes, the simulator does not.
-    if ((canvas.getColorDepth() & lgfx::color_depth_t::nonswapped) != 0) {
-        fillPixels<lgfx::rgb565_t>(canvas, polygon, color);
+    if ((brush.canvas.getColorDepth() & lgfx::color_depth_t::nonswapped) != 0) {
+        fillPixels<lgfx::rgb565_t>(brush.canvas, polygon, color);
     } else {
-        fillPixels<lgfx::swap565_t>(canvas, polygon, color);
+        fillPixels<lgfx::swap565_t>(brush.canvas, polygon, color);
     }
 }
 
-void fillCircle(lgfx::LGFX_Sprite& canvas, Point center, float radius, std::uint32_t color)
+void fillCircle(const Brush& brush, Point center, float radius, std::uint32_t color)
 {
     constexpr int Corners = 14;
     Polygon circle;
@@ -231,10 +228,10 @@ void fillCircle(lgfx::LGFX_Sprite& canvas, Point center, float radius, std::uint
         const float angle = 6.2831853F * static_cast<float>(corner) / Corners;
         circle.add({center.x + radius * std::cos(angle), center.y + radius * std::sin(angle)});
     }
-    fill(canvas, circle, color);
+    fill(brush, circle, color);
 }
 
-void drawLine(lgfx::LGFX_Sprite& canvas, Point from, Point to, float width, std::uint32_t color)
+void drawLine(const Brush& brush, Point from, Point to, float width, std::uint32_t color)
 {
     const float x      = to.x - from.x;
     const float y      = to.y - from.y;
@@ -245,7 +242,7 @@ void drawLine(lgfx::LGFX_Sprite& canvas, Point from, Point to, float width, std:
     line.add({to.x + side.x, to.y + side.y});
     line.add({to.x - side.x, to.y - side.y});
     line.add({from.x - side.x, from.y - side.y});
-    fill(canvas, line, color);
+    fill(brush, line, color);
 }
 
 float heightAt(const std::array<float, 7>& heights, float along)
@@ -266,8 +263,8 @@ float heightAt(const std::array<float, 7>& heights, float along)
 
 class Painter {
 public:
-    Painter(lgfx::LGFX_Sprite& canvas, const Dress& dress, const FishPose& pose)
-        : _canvas(canvas), _dress(dress), _shape(*dress.shape), _pose(pose)
+    Painter(const Brush& brush, const Dress& dress, const FishPose& pose)
+        : _brush(brush), _dress(dress), _shape(*dress.shape), _pose(pose)
     {
     }
 
@@ -288,8 +285,8 @@ private:
 
     void outlined(const Polygon& polygon, std::uint32_t color) const
     {
-        fill(_canvas, polygon.grown(Border), Ink);
-        fill(_canvas, polygon, color);
+        fill(_brush, polygon.grown(Border), Ink);
+        fill(_brush, polygon, color);
     }
 
     // The tail bends more towards its end, a little later than its root.
@@ -310,7 +307,7 @@ private:
         }
         outlined(tail.smooth(), _dress.fins);
         for (const float up : {0.30F, 0.0F, -0.30F}) {
-            drawLine(_canvas, tailAt({-0.92F, up * 0.55F}), tailAt({-1.18F, up}), 1.0F, rays);
+            drawLine(_brush, tailAt({-0.92F, up * 0.55F}), tailAt({-1.18F, up}), 1.0F, rays);
         }
 
         // Long fins follow the water.
@@ -327,7 +324,7 @@ private:
         outlined(low.smooth(), _dress.fins);
         for (const float along : {0.02F, -0.22F}) {
             const float up = heightAt(_shape.back, along);
-            drawLine(_canvas, at(along, up), at(along - 0.10F, up + 0.24F), 1.0F, rays);
+            drawLine(_brush, at(along, up), at(along - 0.10F, up + 0.24F), 1.0F, rays);
         }
     }
 
@@ -375,14 +372,14 @@ private:
         for (int part = Parts; part >= 0; --part) {
             belly.add(at(along(part), heightAt(_shape.belly, along(part))));
         }
-        fill(_canvas, belly, mix(_dress.body, White, 0.48F));
+        fill(_brush, belly, mix(_dress.body, White, 0.48F));
         drawPattern();
 
         // Light from above.
         const std::uint32_t light = mix(_dress.body, White, 0.55F);
         const auto shine          = [&](float x) { return at(x, heightAt(_shape.back, x) - 0.13F); };
-        drawLine(_canvas, shine(0.42F), shine(0.22F), 1.6F, light);
-        drawLine(_canvas, shine(0.22F), shine(0.04F), 1.4F, light);
+        drawLine(_brush, shine(0.42F), shine(0.22F), 1.6F, light);
+        drawLine(_brush, shine(0.22F), shine(0.04F), 1.4F, light);
     }
 
     void drawPattern() const
@@ -390,8 +387,8 @@ private:
         const float size = _pose.size;
         switch (_dress.pattern) {
             case Pattern::Bands:
-                fill(_canvas, slice(0.22F, 0.02F, 0.08F), _dress.marks);
-                fill(_canvas, slice(-0.28F, -0.44F, 0.06F), _dress.marks);
+                fill(_brush, slice(0.22F, 0.02F, 0.08F), _dress.marks);
+                fill(_brush, slice(-0.28F, -0.44F, 0.06F), _dress.marks);
                 break;
             case Pattern::Line: {
                 Polygon line;
@@ -401,7 +398,7 @@ private:
                 line.add(at(-0.72F, -0.03F));
                 line.add(at(-0.10F, 0.05F));
                 line.add(at(0.42F, 0.04F));
-                fill(_canvas, line, _dress.marks);
+                fill(_brush, line, _dress.marks);
                 break;
             }
             case Pattern::Spots:
@@ -410,19 +407,19 @@ private:
                                                    {{-0.28F, 0.38F}, 0.06F},
                                                    {{-0.48F, 0.06F}, 0.06F}}) {
                     const float scale = heightAt(_shape.back, spot.x) / 0.60F;
-                    fillCircle(_canvas, at(spot.x, spot.y * scale), std::max(0.9F, radius * size), _dress.marks);
+                    fillCircle(_brush, at(spot.x, spot.y * scale), std::max(0.9F, radius * size), _dress.marks);
                 }
                 break;
             case Pattern::Moon:
-                fillCircle(_canvas, at(-0.20F, 0.26F), size * 0.28F, _dress.marks);
-                fillCircle(_canvas, at(-0.08F, 0.34F), size * 0.23F, _dress.body);
+                fillCircle(_brush, at(-0.20F, 0.26F), size * 0.28F, _dress.marks);
+                fillCircle(_brush, at(-0.08F, 0.34F), size * 0.23F, _dress.body);
                 break;
             case Pattern::Scales:
                 for (const auto& scale :
                      {Point{0.0F, 0.18F}, Point{-0.24F, 0.26F}, Point{-0.22F, -0.02F}, Point{-0.46F, 0.08F}}) {
                     const Point middle = at(scale.x - 0.09F, scale.y);
-                    drawLine(_canvas, at(scale.x, scale.y + 0.11F), middle, 1.2F, _dress.marks);
-                    drawLine(_canvas, middle, at(scale.x, scale.y - 0.11F), 1.2F, _dress.marks);
+                    drawLine(_brush, at(scale.x, scale.y + 0.11F), middle, 1.2F, _dress.marks);
+                    drawLine(_brush, middle, at(scale.x, scale.y - 0.11F), 1.2F, _dress.marks);
                 }
                 break;
             case Pattern::None:
@@ -442,27 +439,27 @@ private:
         fin.add(at(-0.16F, -0.40F + beat * 0.6F));
         fin.add(at(0.10F, -0.24F));
         const Polygon curve = fin.smooth();
-        fill(_canvas, curve.grown(1.0F), mix(_dress.fins, Ink, 0.55F));
-        fill(_canvas, curve, _dress.fins);
+        fill(_brush, curve.grown(1.0F), mix(_dress.fins, Ink, 0.55F));
+        fill(_brush, curve, _dress.fins);
 
-        fillCircle(_canvas, at(0.40F, -0.20F), std::max(1.2F, size * 0.10F), mix(_dress.body, Cheek, 0.75F));
+        fillCircle(_brush, at(0.40F, -0.20F), std::max(1.2F, size * 0.10F), mix(_dress.body, Cheek, 0.75F));
         // Wide eyes after a fright.
         const float eye    = std::max(2.3F, size * (0.18F + 0.05F * _pose.fear));
         const Point center = at(0.56F, 0.13F);
-        fillCircle(_canvas, center, eye + 0.9F, Ink);
-        fillCircle(_canvas, center, eye, White);
+        fillCircle(_brush, center, eye + 0.9F, Ink);
+        fillCircle(_brush, center, eye, White);
         const Point pupil = {center.x + _pose.along.x * 0.035F, center.y + _pose.along.y * 0.035F};
-        fillCircle(_canvas, pupil, eye * 0.80F, Ink);
+        fillCircle(_brush, pupil, eye * 0.80F, Ink);
         // The light is above, however the fish looks.
         const Point glint = {pupil.x + _pose.up.x / size * eye * 0.28F + eye * 0.18F,
                              pupil.y + _pose.up.y / size * eye * 0.28F};
-        fillCircle(_canvas, glint, std::max(0.8F, eye * 0.30F), White);
+        fillCircle(_brush, glint, std::max(0.8F, eye * 0.30F), White);
         if (_pose.fear > 0.4F) {
-            fillCircle(_canvas, at(0.86F, -0.12F), std::max(1.1F, size * 0.08F), Ink);
+            fillCircle(_brush, at(0.86F, -0.12F), std::max(1.1F, size * 0.08F), Ink);
             return;
         }
-        drawLine(_canvas, at(0.90F, -0.12F), at(0.79F, -0.19F), 1.4F, Ink);
-        drawLine(_canvas, at(0.79F, -0.19F), at(0.67F, -0.11F), 1.4F, Ink);
+        drawLine(_brush, at(0.90F, -0.12F), at(0.79F, -0.19F), 1.4F, Ink);
+        drawLine(_brush, at(0.79F, -0.19F), at(0.67F, -0.11F), 1.4F, Ink);
     }
 
     void drawExtra() const
@@ -471,8 +468,8 @@ private:
             const float wave = 0.06F * std::sin(_pose.swing);
             for (const float along : {0.62F, 0.88F}) {
                 const Point middle = at(along + 0.06F, -0.46F);
-                drawLine(_canvas, at(0.82F, -0.20F), middle, 1.4F, Ink);
-                drawLine(_canvas, middle, at(along + 0.02F + wave, -0.74F), 1.1F, Ink);
+                drawLine(_brush, at(0.82F, -0.20F), middle, 1.4F, Ink);
+                drawLine(_brush, middle, at(along + 0.02F + wave, -0.74F), 1.1F, Ink);
             }
         } else if (_dress.extra == Extra::Crown) {
             Polygon crown;
@@ -485,7 +482,7 @@ private:
         }
     }
 
-    lgfx::LGFX_Sprite& _canvas;
+    Brush _brush;
     const Dress& _dress;
     const Shape& _shape;
     const FishPose& _pose;
@@ -495,7 +492,7 @@ private:
 
 void drawFish(lgfx::LGFX_Sprite& canvas, int kind, const FishPose& pose)
 {
-    Painter(canvas, Dresses[static_cast<std::size_t>(kind) % Dresses.size()], pose).draw();
+    Painter({canvas, pose.shade}, Dresses[static_cast<std::size_t>(kind) % Dresses.size()], pose).draw();
 }
 
 }  // namespace aquarium

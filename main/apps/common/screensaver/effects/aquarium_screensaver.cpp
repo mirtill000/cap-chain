@@ -24,15 +24,16 @@ constexpr std::uint32_t FrameInterval = 33;
 constexpr float Far  = 176.0F;
 constexpr int Pieces = 16;
 
-constexpr std::uint32_t Air       = 0xF1F7FA;
-constexpr std::uint32_t Water     = 0xA9DCEB;
-constexpr std::uint32_t DeepWater = 0x93CEE3;
+constexpr std::uint32_t SkyInterval = 20 * 1000;
+
 constexpr std::uint32_t Sand      = 0xF6E3B4;
 constexpr std::uint32_t Pebble    = 0xE7CC93;
 constexpr std::uint32_t Ink       = 0x2E5B73;
 constexpr std::uint32_t White     = 0xFFFFFF;
 constexpr std::uint32_t CrabColor = 0xF2836F;
 constexpr std::uint32_t StarColor = 0xF9B66B;
+constexpr std::uint32_t SunColor  = 0xFFD66E;
+constexpr std::uint32_t MoonColor = 0xFFF1C9;
 
 struct Weed {
     float x;
@@ -67,6 +68,12 @@ std::vector<aquarium::Guest> caughtFish()
     return guests;
 }
 
+int minuteNow()
+{
+    DateTime time;
+    return GetHAL().getDateTime(time) ? time.hour * 60 + time.minute : -1;
+}
+
 int rounded(float value)
 {
     return static_cast<int>(std::lround(value));
@@ -83,6 +90,8 @@ void AquariumScreensaver::init(int width, int height, std::uint32_t now)
     _last_frame = now;
     _aquarium   = aquarium::Aquarium(GetHAL().randomU32(), caughtFish());
     _sensor.start();
+    _sky    = aquarium::skyAt(minuteNow());
+    _sky_at = now;
 }
 
 bool AquariumScreensaver::update(std::uint32_t now)
@@ -92,6 +101,10 @@ bool AquariumScreensaver::update(std::uint32_t now)
         return false;
     }
     _last_frame = now;
+    if (now - _sky_at >= SkyInterval) {
+        _sky    = aquarium::skyAt(minuteNow());
+        _sky_at = now;
+    }
 
     aquarium::Motion motion;
     // Without the sensor it is an aquarium that does not move.
@@ -159,7 +172,7 @@ void AquariumScreensaver::drawWeed(lgfx::LGFX_Sprite& canvas, float x, float hei
                                  std::clamp(_aquarium.flow() * 9.0F, -22.0F, 22.0F));
         const Pixel to   = at(x + sway, sand(x) + height * up);
         const float wide = 5.0F - 3.0F * up;
-        canvas.drawWedgeLine(from.x, from.y, to.x, to.y, wide + 0.6F, wide, color);
+        canvas.drawWedgeLine(from.x, from.y, to.x, to.y, wide + 0.6F, wide, lit(color));
         from = to;
     }
 }
@@ -181,6 +194,8 @@ void AquariumScreensaver::drawFish(lgfx::LGFX_Sprite& canvas, const aquarium::Fi
     pose.size   = fish.size;
     pose.swing  = fish.swing;
     pose.fear   = fish.fear;
+    // They stay easier to see than the rest.
+    pose.shade = _sky.shade * 0.6F;
     aquarium::drawFish(canvas, fish.kind, pose);
 }
 
@@ -191,7 +206,7 @@ void AquariumScreensaver::drawCrab(lgfx::LGFX_Sprite& canvas) const
     const float hop  = crab.moving ? 1.2F * std::abs(std::sin(crab.steps)) : 0.0F;
     const auto spot  = [&](float x, float y) { return at(crab.x + x, base + hop + y); };
     const auto line  = [&](Pixel from, Pixel to, float radius, std::uint32_t color) {
-        canvas.drawWedgeLine(from.x, from.y, to.x, to.y, radius, radius, color);
+        canvas.drawWedgeLine(from.x, from.y, to.x, to.y, radius, radius, lit(color));
     };
     for (const float side : {-1.0F, 1.0F}) {
         for (int leg = 0; leg < 2; ++leg) {
@@ -203,11 +218,11 @@ void AquariumScreensaver::drawCrab(lgfx::LGFX_Sprite& canvas) const
         const float wave = crab.moving ? 0.0F : 2.5F * std::sin(_aquarium.time() * 5.0F) * (side > 0.0F ? 1.0F : 0.0F);
         line(spot(side * 9.0F, 2.0F), spot(side * 15.0F, 9.0F + wave), 1.6F, Ink);
         const Pixel claw = spot(side * 15.5F, 11.0F + wave);
-        canvas.fillSmoothCircle(claw.x, claw.y, 5, Ink);
-        canvas.fillSmoothCircle(claw.x, claw.y, 3, CrabColor);
+        canvas.fillSmoothCircle(claw.x, claw.y, 5, lit(Ink));
+        canvas.fillSmoothCircle(claw.x, claw.y, 3, lit(CrabColor));
         const Pixel eye = spot(side * 4.0F, 11.0F);
         line(spot(side * 4.0F, 4.0F), eye, 1.2F, Ink);
-        canvas.fillSmoothCircle(eye.x, eye.y, 2, Ink);
+        canvas.fillSmoothCircle(eye.x, eye.y, 2, lit(Ink));
     }
     const Pixel left  = spot(-4.0F, 0.0F);
     const Pixel right = spot(4.0F, 0.0F);
@@ -225,43 +240,76 @@ void AquariumScreensaver::drawStar(lgfx::LGFX_Sprite& canvas, float x) const
         for (int arm = 0; arm < 5; ++arm) {
             const float angle = 0.3F + 1.2566F * static_cast<float>(arm);
             const Pixel tip   = at(x + 8.0F * std::sin(angle), y + 8.0F * std::cos(angle));
-            canvas.drawWedgeLine(center.x, center.y, tip.x, tip.y, 3.4F + border, 1.4F + border, color);
+            canvas.drawWedgeLine(center.x, center.y, tip.x, tip.y, 3.4F + border, 1.4F + border, lit(color));
         }
+    }
+}
+
+std::uint32_t AquariumScreensaver::lit(std::uint32_t color) const
+{
+    return aquarium::mix(color, aquarium::NightTint, _sky.shade);
+}
+
+void AquariumScreensaver::drawSky(lgfx::LGFX_Sprite& canvas) const
+{
+    // Across the sky, higher in the middle.
+    const auto place = [this](float way) {
+        return at(-88.0F + 176.0F * way, 82.0F + 18.0F * std::sin(way * 3.1415927F));
+    };
+    if (_sky.stars > 0.0F) {
+        for (int index = 0; index < 9; ++index) {
+            const float x     = -96.0F + 24.0F * static_cast<float>(index);
+            const Pixel spot  = at(x, 80.0F + 7.0F * static_cast<float>(index * 5 % 6));
+            const float blink = 0.65F + 0.35F * std::sin(_aquarium.time() * 1.1F + static_cast<float>(index * 2));
+            canvas.fillSmoothCircle(spot.x, spot.y, 1, aquarium::mix(_sky.air, White, _sky.stars * blink));
+        }
+    }
+    if (_sky.sun >= 0.0F) {
+        const Pixel sun = place(_sky.sun);
+        canvas.fillSmoothCircle(sun.x, sun.y, 16, aquarium::mix(_sky.air, SunColor, 0.35F));
+        canvas.fillSmoothCircle(sun.x, sun.y, 11, SunColor);
+    }
+    if (_sky.moon >= 0.0F) {
+        const Pixel moon = place(_sky.moon);
+        const Pixel dark = place(_sky.moon + 0.035F);
+        canvas.fillSmoothCircle(moon.x, moon.y, 11, aquarium::mix(_sky.air, MoonColor, std::max(0.3F, _sky.stars)));
+        canvas.fillSmoothCircle(dark.x, dark.y - 2, 9, _sky.air);
     }
 }
 
 void AquariumScreensaver::draw(lgfx::LGFX_Sprite& canvas) const
 {
-    canvas.fillScreen(Water);
-    drawBand(canvas, &AquariumScreensaver::deep, -Far, DeepWater);
+    canvas.fillScreen(_sky.water);
+    drawBand(canvas, &AquariumScreensaver::deep, -Far, _sky.deep);
     for (const auto& weed : Weeds) {
         drawWeed(canvas, weed.x, weed.height, weed.color);
     }
     for (const auto& bubble : _aquarium.bubbles()) {
         const Pixel place = at(bubble.place.x, bubble.place.y);
         const int radius  = rounded(bubble.radius);
-        canvas.fillSmoothCircle(place.x, place.y, radius, White);
+        canvas.fillSmoothCircle(place.x, place.y, radius, lit(White));
         if (radius > 2) {
-            canvas.fillSmoothCircle(place.x, place.y, radius - 2, Water);
+            canvas.fillSmoothCircle(place.x, place.y, radius - 2, _sky.water);
         }
     }
     for (const auto& fish : _aquarium.fish()) {
         drawFish(canvas, fish);
     }
-    drawBand(canvas, &AquariumScreensaver::water, Far, Air);
+    drawBand(canvas, &AquariumScreensaver::water, Far, _sky.air);
+    drawSky(canvas);
     // The edge of the water.
     Pixel from = at(-Far, water(-Far));
     for (int piece = 1; piece <= Pieces; ++piece) {
         const float x  = -Far + 2.0F * Far * static_cast<float>(piece) / Pieces;
         const Pixel to = at(x, water(x));
-        canvas.drawWedgeLine(from.x, from.y, to.x, to.y, 2.0F, 2.0F, White);
+        canvas.drawWedgeLine(from.x, from.y, to.x, to.y, 2.0F, 2.0F, lit(White));
         from = to;
     }
-    drawBand(canvas, &AquariumScreensaver::sand, -Far, Sand);
+    drawBand(canvas, &AquariumScreensaver::sand, -Far, lit(Sand));
     for (int index = 0; index < 9; ++index) {
         const float x     = -100.0F + 25.0F * static_cast<float>(index) + 6.0F * static_cast<float>(index % 3);
         const Pixel place = at(x, sand(x) - 9.0F - 7.0F * static_cast<float>(index * 5 % 4));
-        canvas.fillSmoothCircle(place.x, place.y, 1 + index % 2, Pebble);
+        canvas.fillSmoothCircle(place.x, place.y, 1 + index % 2, lit(Pebble));
     }
     drawStar(canvas, -34.0F);
     drawCrab(canvas);

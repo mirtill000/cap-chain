@@ -7,6 +7,7 @@
 #include "effects/aquarium_screensaver.h"
 #include "effects/cat_screensaver.h"
 #include "effects/rps_screensaver.h"
+#include "effects/snow_globe_screensaver.h"
 #include "effects/starry_night_screensaver.h"
 
 #include <array>
@@ -20,6 +21,8 @@ const std::vector<Registration>& registry()
         {"off", "Off", nullptr},
         {"aquarium", "Aquarium",
          []() -> std::unique_ptr<Screensaver> { return std::make_unique<AquariumScreensaver>(); }},
+        {"snow-globe", "Snow Globe",
+         []() -> std::unique_ptr<Screensaver> { return std::make_unique<SnowGlobeScreensaver>(); }},
         {"rps", "RPS", []() -> std::unique_ptr<Screensaver> { return std::make_unique<RpsScreensaver>(); }},
         {"starry-night", "Starry Night",
          []() -> std::unique_ptr<Screensaver> { return std::make_unique<StarryNightScreensaver>(); }},

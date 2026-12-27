@@ -7,6 +7,7 @@
 
 #include "../screensaver.h"
 #include "aquarium.h"
+#include "aquarium_sky.h"
 
 #include <apps/common/motion/motion_sensor.h>
 
@@ -34,9 +35,15 @@ private:
     void drawWeed(lgfx::LGFX_Sprite& canvas, float x, float height, std::uint32_t color) const;
     void drawFish(lgfx::LGFX_Sprite& canvas, const aquarium::Fish& fish) const;
     void drawCrab(lgfx::LGFX_Sprite& canvas) const;
+    // Sun, moon and stars.
+    void drawSky(lgfx::LGFX_Sprite& canvas) const;
+    // Darker at night.
+    std::uint32_t lit(std::uint32_t color) const;
     void drawStar(lgfx::LGFX_Sprite& canvas, float x) const;
 
     aquarium::Aquarium _aquarium;
+    aquarium::Sky _sky;
+    std::uint32_t _sky_at = 0;
     motion::MotionSensor _sensor;
     std::uint32_t _last_frame = 0;
     float _center_x           = 0.0F;

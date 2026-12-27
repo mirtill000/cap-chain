@@ -28,6 +28,8 @@ struct FishPose {
     float swing = 0.0F;
     // From 0 to 1.
     float fear = 0.0F;
+    // How dark the water is, from 0 to 1.
+    float shade = 0.0F;
 };
 
 // The kinds are the fish that are always there, then those of Gone Fishing in their order.
