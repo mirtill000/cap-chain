@@ -50,6 +50,7 @@ extern "C" void app_main(void)
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppUpdate>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppImuBubbleLevel>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppStopwatch>());
+    launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppLight>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppNoise>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppI2cScan>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppMotionTest>());

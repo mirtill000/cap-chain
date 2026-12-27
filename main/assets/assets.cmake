@@ -25,6 +25,7 @@ set(CHAIN_CAPTAIN_ASSET_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_ir_copy.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_lan_devices.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_lan_ports.c"
+    "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_light.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_lighthouse.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_mail_plane.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_marble_maze.c"
