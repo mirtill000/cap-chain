@@ -5,6 +5,8 @@
  */
 #include "app_launcher.h"
 
+#include "next_app.h"
+
 #ifdef ESP_PLATFORM
 #include <cmath>
 #include <apps/common/splash/splash.h>
@@ -35,6 +37,10 @@ void AppLauncher::onLauncherOpen()
     mclog::tagInfo(getAppInfo().name, "on open");
 
     GetHAL().setDisplayRenderer(DisplayRenderer::Gfx);
+    // An app that has just closed may ask for another one.
+    if (const auto next = launcher::takeNextApp(); next && openApp(_find_app(*next))) {
+        return;
+    }
     _screensaver.reset(GetHAL().millis());
     _key_manager     = {};
     _last_input_poll = GetHAL().millis();

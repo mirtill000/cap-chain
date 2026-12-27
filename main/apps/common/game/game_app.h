@@ -66,7 +66,9 @@ private:
     input::KeyManager _key_manager;
     State _state = State::Ready;
     std::optional<int> _record;
-    bool _new_record           = false;
+    bool _new_record = false;
+    // Achieved by the last game.
+    std::string _news;
     bool _resumed              = false;
     bool _dirty                = true;
     std::uint32_t _last_tick   = 0;

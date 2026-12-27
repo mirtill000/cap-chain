@@ -84,7 +84,9 @@ private:
     int _title_page      = 0;
     bool _inverted_pitch = false;
     std::optional<int> _record;
-    bool _new_record         = false;
+    bool _new_record = false;
+    // Achieved by the last game.
+    std::string _news;
     bool _dirty              = true;
     std::uint32_t _last_tick = 0;
     float _pending           = 0.0F;

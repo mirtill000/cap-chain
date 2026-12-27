@@ -8,6 +8,7 @@
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
+#include <apps/common/scores/score_book.h>
 #include <apps/common/screen_off/screen_off.h>
 #include <assets/assets.h>
 #include <cmath>
@@ -186,6 +187,7 @@ void GameApp::play(std::uint32_t now)
 void GameApp::finish(std::uint32_t now)
 {
     const int score = _game->score();
+    _news           = scores::gameEnded(_info.name, score);
     _new_record     = !_record || (_info.lowerIsBetter ? score < *_record : score > *_record);
     if (!_info.lowerIsBetter && score == 0) {
         _new_record = false;
@@ -197,7 +199,7 @@ void GameApp::finish(std::uint32_t now)
     if (_info.savedKey[0] != '\0') {
         GetHAL().saveAppText(_info.savedKey, "");
     }
-    audio::play_ui_sfx(_new_record ? audio::UiSfx::Confirm : audio::UiSfx::Boundary);
+    audio::play_ui_sfx(_new_record || !_news.empty() ? audio::UiSfx::Confirm : audio::UiSfx::Boundary);
     _state      = State::Over;
     _over_since = now;
     showCard();
@@ -267,7 +269,9 @@ void GameApp::drawCard(lgfx::LGFX_Sprite& canvas)
         caption = "Paused";
         footer  = "OK to go on";
     } else if (_state == State::Over) {
-        caption = _new_record ? "New record!" : (_record ? "Best " + _game->scoreText(*_record) : "Game over");
+        caption = !_news.empty() ? _news
+                  : _new_record  ? "New record!"
+                                 : (_record ? "Best " + _game->scoreText(*_record) : "Game over");
         title   = _game->scoreText(_game->score());
         footer  = "OK to retry";
         large   = true;

@@ -299,6 +299,13 @@
             "height": 100
         },
         {
+            "source": "images/apps/trophies.svg",
+            "symbol": "image_app_trophies",
+            "format": "GFX_INDEXED_RUNS",
+            "width": 100,
+            "height": 100
+        },
+        {
             "source": "images/fish/pebble.svg",
             "symbol": "image_fish_pebble",
             "format": "GFX_INDEXED_RUNS",

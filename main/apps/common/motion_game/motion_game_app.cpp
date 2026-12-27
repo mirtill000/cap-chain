@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <apps/common/gfx/image.h>
 #include <apps/common/audio/audio.h>
+#include <apps/common/scores/score_book.h>
 #include <apps/common/screen_off/screen_off.h>
 #include <assets/assets.h>
 #include <cmath>
@@ -269,6 +270,7 @@ void MotionGameApp::play(std::uint32_t now, input::KeyEvent event)
 void MotionGameApp::finish(std::uint32_t now)
 {
     const int score = _game->score();
+    _news           = scores::gameEnded(_info.name, score);
     _new_record     = hasRecord() && score > _record.value_or(0);
     if (_new_record) {
         _record = score;
@@ -277,7 +279,7 @@ void MotionGameApp::finish(std::uint32_t now)
         }
     }
     _game->save();
-    audio::play_ui_sfx(_new_record ? audio::UiSfx::Confirm : audio::UiSfx::Boundary);
+    audio::play_ui_sfx(_new_record || !_news.empty() ? audio::UiSfx::Confirm : audio::UiSfx::Boundary);
     show(State::Over, now);
 }
 
@@ -391,7 +393,7 @@ void MotionGameApp::drawCard(lgfx::LGFX_Sprite& canvas)
     std::string title   = _info.name;
     const char* button  = "Go on";
     if (_state == State::Over) {
-        caption = _new_record ? "New record!" : _game->summary();
+        caption = !_news.empty() ? _news : (_new_record ? "New record!" : _game->summary());
         title   = _game->scoreText(_game->score());
         button  = "Again";
     } else if (_state == State::NoSensor) {
