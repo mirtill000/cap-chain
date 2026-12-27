@@ -11,6 +11,7 @@
 #include "app_ble_scan/app_ble_scan.h"
 #include "app_ble_trackers/app_ble_trackers.h"
 #include "app_bricks/app_bricks.h"
+#include "app_daily_challenge/app_daily_challenge.h"
 #include "app_dice/app_dice.h"
 #include "app_final_approach/app_final_approach.h"
 #include "app_gone_fishing/app_gone_fishing.h"
