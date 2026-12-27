@@ -17,19 +17,21 @@
 
 namespace {
 
-constexpr char Tag[]             = "HAL-SETTINGS";
-constexpr char SettingsNs[]      = "device";
-constexpr char SchemaKey[]       = "schema";
-constexpr char BrightnessKey[]   = "brightness";
-constexpr char RotationKey[]     = "rotation";
-constexpr char ScreensaverKey[]  = "screensaver";
-constexpr char ScreenOffKey[]    = "screen_off";
-constexpr char VolumeKey[]       = "volume";
-constexpr char ButtonSfxKey[]    = "button_sfx";
-constexpr char TimezoneKey[]     = "timezone";
-constexpr char Clock24HourKey[]  = "clock_24h";
-constexpr char AutoTimeSyncKey[] = "auto_sync";
-constexpr std::int32_t SchemaVer = 5;
+constexpr char Tag[]            = "HAL-SETTINGS";
+constexpr char SettingsNs[]     = "device";
+constexpr char SchemaKey[]      = "schema";
+constexpr char BrightnessKey[]  = "brightness";
+constexpr char RotationKey[]    = "rotation";
+constexpr char ScreensaverKey[] = "saver";
+// Until 0.18.0. Everyone starts from the aquarium, except who had turned the screensaver off.
+constexpr char OldScreensaverKey[] = "screensaver";
+constexpr char ScreenOffKey[]      = "screen_off";
+constexpr char VolumeKey[]         = "volume";
+constexpr char ButtonSfxKey[]      = "button_sfx";
+constexpr char TimezoneKey[]       = "timezone";
+constexpr char Clock24HourKey[]    = "clock_24h";
+constexpr char AutoTimeSyncKey[]   = "auto_sync";
+constexpr std::int32_t SchemaVer   = 5;
 
 constexpr int MinimumBrightness          = 10;
 constexpr int MaximumBrightness          = 100;
@@ -191,7 +193,10 @@ bool Hal::loadDeviceSettings()
 
     loaded.backlightBrightness =
         readBoundedInt(handle, BrightnessKey, loaded.backlightBrightness, MinimumBrightness, MaximumBrightness);
-    loaded.displayRotation  = readBoundedInt(handle, RotationKey, loaded.displayRotation, 0, 3);
+    loaded.displayRotation = readBoundedInt(handle, RotationKey, loaded.displayRotation, 0, 3);
+    if (readString(handle, OldScreensaverKey, "", MaximumScreensaver) == "off") {
+        loaded.screensaver = "off";
+    }
     loaded.screensaver      = readString(handle, ScreensaverKey, loaded.screensaver, MaximumScreensaver);
     loaded.screenOffSeconds = readBoundedInt(handle, ScreenOffKey, loaded.screenOffSeconds, 0, MaximumScreenOff);
     loaded.speakerVolume    = readBoundedInt(handle, VolumeKey, loaded.speakerVolume, MinimumVolume, MaximumVolume);

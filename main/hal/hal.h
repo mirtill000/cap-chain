@@ -342,7 +342,7 @@ enum class DisplayRenderer : std::uint8_t {
 struct DeviceSettings {
     int backlightBrightness = 60;
     int displayRotation     = 0;
-    std::string screensaver = "cat-spring";
+    std::string screensaver = "aquarium";
     // Without buttons, inside the apps. 0 keeps the display on.
     int screenOffSeconds  = 120;
     int speakerVolume     = 80;

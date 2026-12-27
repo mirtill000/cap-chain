@@ -94,6 +94,9 @@ capitano_test(glider_rules_test
     "${ROOT}/main/apps/app_sky_glider/glider_rules.cpp"
     "${ROOT}/main/apps/common/flight/flight_model.cpp"
 )
+capitano_test(aquarium_test
+    "${ROOT}/main/apps/common/screensaver/effects/aquarium.cpp"
+)
 capitano_test(mail_rules_test
     "${ROOT}/main/apps/app_mail_plane/mail_rules.cpp"
 )

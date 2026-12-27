@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "screensaver.h"
+#include "effects/aquarium_screensaver.h"
 #include "effects/cat_screensaver.h"
 #include "effects/rps_screensaver.h"
 #include "effects/starry_night_screensaver.h"
@@ -17,6 +18,8 @@ const std::vector<Registration>& registry()
 {
     static const std::vector<Registration> registrations = {
         {"off", "Off", nullptr},
+        {"aquarium", "Aquarium",
+         []() -> std::unique_ptr<Screensaver> { return std::make_unique<AquariumScreensaver>(); }},
         {"rps", "RPS", []() -> std::unique_ptr<Screensaver> { return std::make_unique<RpsScreensaver>(); }},
         {"starry-night", "Starry Night",
          []() -> std::unique_ptr<Screensaver> { return std::make_unique<StarryNightScreensaver>(); }},
@@ -46,8 +49,8 @@ const Registration& find(std::string_view id)
             return registration;
         }
     }
-    // During simulator development, the newest registered effect is the preview default.
-    return registry().back();
+    // The first one after "Off".
+    return registry()[1];
 }
 
 }  // namespace screensaver
