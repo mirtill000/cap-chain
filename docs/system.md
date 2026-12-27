@@ -53,6 +53,19 @@ Richiesta dall'utente. Compilato e visto nel simulatore, da provare sul disposit
 Prove sul dispositivo: inclinare piano, spostare di lato e fermarsi, scuotere, girare in piano sul tavolo; guardare se
 l'acqua parte dalla parte giusta, se è fluida e se si calma in pochi secondi.
 
+### Scosse, versione 0.28.0
+
+L'utente ha riferito che scuotendo molto i pesci scomparivano. Misurato nel modello: non uscivano dallo schermo, ma tutto
+ruotava di scatto e ogni pesce saltava in media di 22-28 pixel a fotogramma, fino a 93, troppo per seguirlo con gli occhi.
+Causa probabile, da confermare sul dispositivo. Compilato e visto nel simulatore; schermate `shaken` e `rays`.
+
+- L'acqua resta ferma mentre il dispositivo gira piano, ma se lo si scuote il vetro la trascina: il salto scende a circa 2
+  pixel, mai oltre 16. Le rotazioni continue si seguono come prima.
+- I pesci sono portati dalla corrente con un po' d'inerzia, si inclinano e si raddrizzano, nuotano a spinte e planate. Se
+  spaventati si raccolgono al centro senza coprirsi; un'onda che scende li spinge giù invece di spostarli di colpo.
+- Le onde forti lasciano schiuma sotto la superficie, le scosse sollevano la sabbia, che poi si riposa, e il granchio si ferma.
+- Di giorno tre raggi di luce scendono dalla parte del sole.
+
 ## Menu
 
 Versione 0.21.0, richiesto dall'utente. Schermate in `docs/ui/menu/`. Il menu principale e il contenuto delle cartelle restano

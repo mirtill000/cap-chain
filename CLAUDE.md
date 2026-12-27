@@ -47,6 +47,7 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 | A | Lists e Assistant con Gemini (0.25.0): spesa, cose da fare, note, domande a voce, promemoria con testo | compilato e visto nel simulatore, mai con una chiave vera | `docs/ai-assistant.md`, `docs/ui/phase12/` |
 | P | LAN Ports con fingerprint di servizi e dispositivo, nuova icona di Assistant (0.26.0) | compilato e visto nel simulatore | `docs/lan-ports.md`, `docs/ui/lan-ports/` |
 | Q | Acqua dell'acquario con onde vere, spruzzi e corrente; Pet che sente i movimenti (0.27.0) | compilato e visto nel simulatore | `docs/system.md`, `docs/phase-8.md`, `docs/ui/aquarium/`, `docs/ui/pet/` |
+| B | Correzioni 1-6, consumi (ciclo lento, sensore di movimento spento, etichette in flash) e acquario che si può scuotere (0.28.0) | compilato e visto nel simulatore | `docs/review-0.28.0.md`, `docs/system.md`, `docs/ui/aquarium/` |
 
 ### Ripresa
 
@@ -54,7 +55,7 @@ Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa bloc
 
 - **Assistente AI:** passi 1-3 fatti nella 0.25.0, prove in `docs/ai-assistant.md`. Prossimi, su richiesta: Note taker e voce.
   La chiave la mette l'utente dal telefono: mai in chat, nel repository o nei log.
-- **Prossimo passo:** la 0.24.0 la stava installando l'utente, esito non riferito; ok al flash della 0.27.0 (0.26.0 non riferita). Prove di Acqua e Pet nella riga Q. Prove di `docs/lan-ports.md` e di `docs/phase-11.md`, prima di tutto Power Save (il sonno del
+- **Prossimo passo:** la 0.24.0 la stava installando l'utente, esito non riferito; ok al flash della 0.28.0 (0.26.0 e 0.27.0 non riferite). Prove della 0.28.0 in `docs/review-0.28.0.md`. Prove di Acqua e Pet nella riga Q. Prove di `docs/lan-ports.md` e di `docs/phase-11.md`, prima di tutto Power Save (il sonno del
   processore non si prova nel simulatore; se dà problemi si spegne in Settings, Display). Poi quelle di `docs/system.md` e
   `docs/phase-10.md` (nessun esito riferito per 0.19.0, 0.20.0 e 0.23.0).
   Se l'utente dice che la sveglia non accende il dispositivo da spento, vedi i limiti in `docs/alarm.md`: provare a spegnere
@@ -88,6 +89,8 @@ Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa bloc
   L'avvio è sulla dashboard: `ok` apre il menu, dove `prev` va a Settings, Games, Tools, Lab, Daily, Favorites.
 - Il ciclo principale è `common/main_loop`: sveglie (`alarms::service()`), poi app, poi schermo. Un'app che non va interrotta
   chiama a ogni ciclo `screen_off::stayOn()` (schermo acceso) e `alarms::service().hold()` (microfono o installazione).
+- Il ciclo rallenta a 8 ms quando nulla cambia: chi deve essere letto più spesso senza immagini, tasti, movimento, suono o
+  infrarossi aggiunga la sua condizione a `Hal::feedTheDog()`. Il sensore di movimento si spegne da solo dopo 3 secondi.
 - Un nuovo lavoro in un task proprio, o hardware che non sopporta il sonno, va aggiunto alle condizioni di `Hal::rest()`
   (`main/hal/hal_rest.cpp`); un pin nuovo da tenere pilotato, a `keepPins()`.
 - Riquadri della dashboard: `app_launcher/shortcut.h`; le macro si inviano con `remotes::MacroPlayer`.

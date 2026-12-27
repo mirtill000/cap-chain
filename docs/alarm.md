@@ -18,6 +18,8 @@ dopo la 0.22.0, senza dettagli: accensione da spento, volume a zero e "Missed al
 
 Risveglio dolce, scosse, livello e promemoria sulle note, dalla 0.24.0: `docs/phase-11.md`.
 
+Rinvii di più sveglie, timer e registrazioni, dalla 0.28.0: `docs/review-0.28.0.md`.
+
 ## Limiti
 
 - Il manuale dell'M5PM1 dice che il timer può accendere da spento, ma anche che lo spegnimento ne cancella la configurazione.
