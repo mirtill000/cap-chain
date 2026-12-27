@@ -18,6 +18,7 @@ extern "C" {
 
 /* GFX images */
 extern const gfx_image_dsc_t image_app_alarms;
+extern const gfx_image_dsc_t image_app_beat_tap;
 extern const gfx_image_dsc_t image_app_ble_finder;
 extern const gfx_image_dsc_t image_app_ble_remote;
 extern const gfx_image_dsc_t image_app_ble_scan;

@@ -5,6 +5,7 @@
  */
 #pragma once
 #include "app_alarms/app_alarms.h"
+#include "app_beat_tap/app_beat_tap.h"
 #include "app_ble_finder/app_ble_finder.h"
 #include "app_ble_remote/app_ble_remote.h"
 #include "app_ble_scan/app_ble_scan.h"
