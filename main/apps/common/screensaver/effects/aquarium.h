@@ -5,6 +5,8 @@
  */
 #pragma once
 
+#include "water.h"
+
 #include <apps/common/motion_game/random.h>
 #include <array>
 #include <cstddef>
@@ -15,13 +17,9 @@
 // from the center of the screen.
 namespace aquarium {
 
-struct Vector {
-    float x = 0.0F;
-    float y = 0.0F;
-};
-
 // Every place is on the screen, however the device is turned.
-constexpr float Reach   = 112.0F;
+constexpr float Reach = 112.0F;
+// Of the water at rest, with the device upright. Turned it is a little lower: the glass is wider there.
 constexpr float Surface = 66.0F;
 constexpr float Floor   = -78.0F;
 
@@ -48,6 +46,14 @@ struct Bubble {
     float phase  = 0.0F;
 };
 
+// Thrown up by the waves.
+struct Drop {
+    Vector place;
+    Vector speed;
+    // 0 when there is none.
+    float radius = 0.0F;
+};
+
 struct Crab {
     float x     = 0.0F;
     float goal  = 0.0F;
@@ -61,6 +67,8 @@ struct Motion {
     Vector up{0.0F, -1.0F};
     // Degrees per second around the axis of the screen, positive clockwise.
     float turn = 0.0F;
+    // Movement of the hand on the screen, with the same axes, in g.
+    Vector push{};
     // Of the whole force, in g. 1 at rest.
     float force = 1.0F;
 };
@@ -87,10 +95,10 @@ public:
     // Height of the water, with its waves.
     float surface(float x) const;
     float floor(float x) const;
-    // How much the water moves to the right.
-    float flow() const
+    // Speed of the water, in pixels per second.
+    Vector current(float x, float y) const
     {
-        return _slope_speed;
+        return _water.current(x * _narrowness, y - Floor);
     }
     float time() const
     {
@@ -104,6 +112,10 @@ public:
     {
         return _bubbles;
     }
+    const std::array<Drop, 14>& drops() const
+    {
+        return _drops;
+    }
     const Crab& crab() const
     {
         return _crab;
@@ -112,7 +124,11 @@ public:
 private:
     void turn(float seconds, const Motion& motion);
     void swim(Fish& fish, float seconds);
-    static void makeRoom(Fish& first, Fish& second, float seconds);
+    void moveWater(float seconds, const Motion& motion);
+    void splash(float seconds);
+    void fly(Drop& drop, float seconds);
+    float depth(const Fish& fish) const;
+    void makeRoom(Fish& first, Fish& second, float seconds) const;
     void rise(Bubble& bubble, float seconds);
     void walk(float seconds);
     void chooseGoal(Fish& fish);
@@ -121,13 +137,14 @@ private:
     motion_game::Random _random;
     float _time  = 0.0F;
     float _angle = 0.0F;
-    // Of the surface, and its speed.
-    float _slope       = 0.0F;
-    float _slope_speed = 0.0F;
-    // Height of the small waves.
-    float _ripples = 0.0F;
+    // Height of the surface at rest.
+    float _level = Surface;
+    // The glass is wider when it stands on a corner: the waves reach its sides. From 0.7 to 1.
+    float _narrowness = 1.0F;
+    Water _water;
     std::vector<Fish> _fish;
     std::array<Bubble, 12> _bubbles{};
+    std::array<Drop, 14> _drops{};
     Crab _crab;
 };
 

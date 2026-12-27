@@ -6,6 +6,7 @@
 #include "aquarium_screensaver.h"
 
 #include "fish_picture.h"
+#include "water_picture.h"
 
 #include <M5GFX.h>
 #include <algorithm>
@@ -115,6 +116,7 @@ bool AquariumScreensaver::update(std::uint32_t now)
         motion.turn       = _sensor.input().turnRate();
         if (force.x != 0.0F || force.y != 0.0F || force.z != 0.0F) {
             motion.force = std::sqrt(force.x * force.x + force.y * force.y + force.z * force.z);
+            motion.push  = {force.x - up.x, force.y - up.y};
         }
     }
     _aquarium.step(static_cast<float>(std::min(elapsed, std::uint32_t{100})) / 1000.0F, motion);
@@ -130,14 +132,11 @@ AquariumScreensaver::Pixel AquariumScreensaver::at(float x, float y) const
     return {rounded(_center_x + x * _cos + y * _sin), rounded(_center_y + x * _sin - y * _cos)};
 }
 
-float AquariumScreensaver::water(float x) const
-{
-    return _aquarium.surface(x);
-}
-
 float AquariumScreensaver::deep(float x) const
 {
-    return -14.0F + 7.0F * std::sin(x * 0.03F + _aquarium.time() * 0.5F);
+    // The waves are smaller below.
+    return -14.0F + 7.0F * std::sin(x * 0.03F + _aquarium.time() * 0.5F) +
+           0.4F * (_aquarium.surface(x) - _aquarium.surface(0.0F));
 }
 
 float AquariumScreensaver::sand(float x) const
@@ -168,9 +167,11 @@ void AquariumScreensaver::drawWeed(lgfx::LGFX_Sprite& canvas, float x, float hei
     Pixel from          = at(x, sand(x) - 4.0F);
     for (int part = 1; part <= Parts; ++part) {
         const float up   = static_cast<float>(part) / Parts;
+        const float flow = _aquarium.current(x, sand(x) + height * up).x;
         const float sway = up * (5.0F * std::sin(_aquarium.time() * 1.3F + x * 0.1F + up * 2.5F) +
-                                 std::clamp(_aquarium.flow() * 9.0F, -22.0F, 22.0F));
-        const Pixel to   = at(x + sway, sand(x) + height * up);
+                                 std::clamp(flow * 0.35F, -26.0F, 26.0F));
+        // Bent ones are not longer.
+        const Pixel to   = at(x + sway, sand(x) + height * up - 0.4F * std::abs(sway) * up);
         const float wide = 5.0F - 3.0F * up;
         canvas.drawWedgeLine(from.x, from.y, to.x, to.y, wide + 0.6F, wide, lit(color));
         from = to;
@@ -277,9 +278,33 @@ void AquariumScreensaver::drawSky(lgfx::LGFX_Sprite& canvas) const
     }
 }
 
+void AquariumScreensaver::drawWaterBody(lgfx::LGFX_Sprite& canvas) const
+{
+    aquarium::WaterLine line;
+    line.sine   = _sin;
+    line.cosine = _cos;
+    for (std::size_t index = 0; index < line.heights.size(); ++index) {
+        line.heights[index] = _aquarium.surface(static_cast<float>(2 * static_cast<int>(index) - line.Reach));
+    }
+    const auto [lowest, highest] = std::minmax_element(line.heights.begin(), line.heights.end());
+    line.lowest                  = *lowest;
+    line.highest                 = *highest;
+    aquarium::drawWater(canvas, line, _sky.water, lit(White));
+    for (const auto& drop : _aquarium.drops()) {
+        if (drop.radius > 0.0F) {
+            const Pixel place = at(drop.place.x, drop.place.y);
+            const int radius  = std::max(1, rounded(drop.radius));
+            canvas.fillSmoothCircle(place.x, place.y, radius + 1, lit(White));
+            canvas.fillSmoothCircle(place.x, place.y, radius - 1, _sky.water);
+        }
+    }
+}
+
 void AquariumScreensaver::draw(lgfx::LGFX_Sprite& canvas) const
 {
-    canvas.fillScreen(_sky.water);
+    canvas.fillScreen(_sky.air);
+    drawSky(canvas);
+    drawWaterBody(canvas);
     drawBand(canvas, &AquariumScreensaver::deep, -Far, _sky.deep);
     for (const auto& weed : Weeds) {
         drawWeed(canvas, weed.x, weed.height, weed.color);
@@ -294,16 +319,6 @@ void AquariumScreensaver::draw(lgfx::LGFX_Sprite& canvas) const
     }
     for (const auto& fish : _aquarium.fish()) {
         drawFish(canvas, fish);
-    }
-    drawBand(canvas, &AquariumScreensaver::water, Far, _sky.air);
-    drawSky(canvas);
-    // The edge of the water.
-    Pixel from = at(-Far, water(-Far));
-    for (int piece = 1; piece <= Pieces; ++piece) {
-        const float x  = -Far + 2.0F * Far * static_cast<float>(piece) / Pieces;
-        const Pixel to = at(x, water(x));
-        canvas.drawWedgeLine(from.x, from.y, to.x, to.y, 2.0F, 2.0F, lit(White));
-        from = to;
     }
     drawBand(canvas, &AquariumScreensaver::sand, -Far, lit(Sand));
     for (int index = 0; index < 9; ++index) {

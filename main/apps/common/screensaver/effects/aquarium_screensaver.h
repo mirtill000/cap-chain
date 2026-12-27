@@ -13,7 +13,7 @@
 
 namespace screensaver {
 
-// Fish in a glass box: the water stays level while the device turns.
+// Fish in a glass box: the water stays level while the device turns, and splashes when it is moved.
 class AquariumScreensaver final : public Screensaver {
 public:
     void init(int width, int height, std::uint32_t now) override;
@@ -29,12 +29,13 @@ private:
     Pixel at(float x, float y) const;
     void drawBand(lgfx::LGFX_Sprite& canvas, float (AquariumScreensaver::*edge)(float x) const, float away,
                   std::uint32_t color) const;
-    float water(float x) const;
     float deep(float x) const;
     float sand(float x) const;
     void drawWeed(lgfx::LGFX_Sprite& canvas, float x, float height, std::uint32_t color) const;
     void drawFish(lgfx::LGFX_Sprite& canvas, const aquarium::Fish& fish) const;
     void drawCrab(lgfx::LGFX_Sprite& canvas) const;
+    // With its surface and the drops above it.
+    void drawWaterBody(lgfx::LGFX_Sprite& canvas) const;
     // Sun, moon and stars.
     void drawSky(lgfx::LGFX_Sprite& canvas) const;
     // Darker at night.

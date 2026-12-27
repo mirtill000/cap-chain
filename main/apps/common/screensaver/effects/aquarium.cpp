@@ -22,14 +22,21 @@ constexpr float UprightForce = 0.35F;
 constexpr float UprightRate = 7.0F;
 constexpr float FlatRate    = 0.6F;
 
-constexpr float SlopeSpring   = 38.0F;
-constexpr float SlopeDamping  = 1.5F;
-constexpr float SlopeForTurn  = 0.035F;
-constexpr float LargestSlope  = 0.45F;
-constexpr float RippleForTurn = 0.05F;
-constexpr float RippleForJolt = 30.0F;
-constexpr float MostRipples   = 7.0F;
-constexpr float CalmRipples   = 1.2F;
+// The glass drags the water along when it turns.
+constexpr float SlopeForTurn = 0.0009F;
+// Lying flat, little of the gravity keeps the surface down.
+constexpr float LeastWeight = 0.6F;
+constexpr float Breeze      = 9.0F;
+constexpr float TurnShake   = 0.05F;
+constexpr float JoltShake   = 60.0F;
+
+// Speed of the surface that throws drops, and what brings them back.
+constexpr float SplashSpeed = 135.0F;
+constexpr float DropWeight  = 620.0F;
+constexpr float DropsRate   = 12.0F;
+
+// Fish are heavier than bubbles: the water carries them less.
+constexpr float FishDrift = 0.8F;
 
 constexpr float FrightForce = 0.55F;
 constexpr float FrightTurn  = 260.0F;
@@ -47,15 +54,15 @@ constexpr float LowFin = 1.25F;
 constexpr float CrabReach = 62.0F;
 constexpr float CrabSpeed = 16.0F;
 
+// From 0, lying on a table that is never quite level, to 1.
+float uprightness(const Vector& up)
+{
+    return std::clamp((std::hypot(up.x, up.y) - FlatForce) / (UprightForce - FlatForce), 0.0F, 1.0F);
+}
+
 float turned(float degrees)
 {
     return degrees - 360.0F * std::floor((degrees + 180.0F) / 360.0F);
-}
-
-// Between the sand and the surface.
-float depth(const Fish& fish, float y)
-{
-    return std::clamp(y, Floor + 8.0F + LowFin * fish.size, Surface - 4.0F - TopFin * fish.size);
 }
 
 float follow(float value, float target, float rate, float seconds)
@@ -89,8 +96,7 @@ Aquarium::Aquarium(std::uint32_t seed, const std::vector<Guest>& guests) : _rand
 
 float Aquarium::surface(float x) const
 {
-    return Surface + _slope * x +
-           _ripples * (0.6F * std::sin(x * 0.07F + _time * 3.1F) + 0.4F * std::sin(x * 0.12F - _time * 4.3F));
+    return _level + _water.height(x * _narrowness);
 }
 
 float Aquarium::floor(float x) const
@@ -102,6 +108,8 @@ void Aquarium::step(float seconds, const Motion& motion)
 {
     _time += seconds;
     turn(seconds, motion);
+    moveWater(seconds, motion);
+    splash(seconds);
     const bool fright = std::abs(motion.force - 1.0F) > FrightForce || std::abs(motion.turn) > FrightTurn;
     for (auto& fish : _fish) {
         if (fright && fish.fear < 0.5F) {
@@ -118,28 +126,81 @@ void Aquarium::step(float seconds, const Motion& motion)
     for (auto& bubble : _bubbles) {
         rise(bubble, seconds);
     }
+    for (auto& drop : _drops) {
+        fly(drop, seconds);
+    }
     walk(seconds);
+}
+
+// Between the sand and the surface, which can come down on the fish.
+float Aquarium::depth(const Fish& fish) const
+{
+    const float lowest  = Floor + 8.0F + LowFin * fish.size;
+    const float highest = std::min(Surface, surface(fish.place.x)) - 4.0F - TopFin * fish.size;
+    return std::clamp(fish.place.y, lowest, std::max(lowest, highest));
 }
 
 void Aquarium::turn(float seconds, const Motion& motion)
 {
     // The water stays still while the glass turns around it, then gravity brings it down.
     _angle -= motion.turn * seconds;
-    const float flat   = std::hypot(motion.up.x, motion.up.y);
-    const float weight = std::clamp((flat - FlatForce) / (UprightForce - FlatForce), 0.0F, 1.0F);
+    const float weight = uprightness(motion.up);
     // Lying flat it slowly turns towards who looks at it.
     const float target = weight > 0.0F ? std::atan2(motion.up.x, -motion.up.y) * Degrees : 0.0F;
     const float rate   = FlatRate + (UprightRate - FlatRate) * weight;
     _angle             = turned(_angle + turned(target - _angle) * (1.0F - std::exp(-rate * seconds)));
+    _level             = levelAt(_angle, Surface);
+    _narrowness        = std::max(std::abs(std::sin(_angle / Degrees)), std::abs(std::cos(_angle / Degrees)));
+}
 
-    // The glass turns around the water and makes waves.
-    const float push = std::clamp(motion.turn, -300.0F, 300.0F);
-    _slope_speed += (push * SlopeForTurn - SlopeSpring * _slope - SlopeDamping * _slope_speed) * seconds;
-    _slope = std::clamp(_slope + _slope_speed * seconds, -LargestSlope, LargestSlope);
+void Aquarium::moveWater(float seconds, const Motion& motion)
+{
+    // The surface lies across everything that pulls, gravity and the hand, seen from the world.
+    const float sine   = std::sin(_angle / Degrees);
+    const float cosine = std::cos(_angle / Degrees);
+    const float held   = uprightness(motion.up);
+    const Vector pull  = {motion.up.x * held + motion.push.x, motion.up.y * held + motion.push.y};
+    const float side   = pull.x * cosine + pull.y * sine;
+    const float weight = std::max(LeastWeight, pull.x * sine - pull.y * cosine);
+    const float turn   = std::clamp(motion.turn, -300.0F, 300.0F);
+    _water.step(seconds, turn * SlopeForTurn - side / weight);
 
     const float jolt = std::max(0.0F, std::abs(motion.force - 1.0F) - 0.1F);
-    _ripples += (std::abs(motion.turn) * RippleForTurn + jolt * RippleForJolt) * seconds;
-    _ripples = std::min(MostRipples, follow(_ripples, CalmRipples, 0.8F, seconds));
+    _water.shake(Breeze + std::min(300.0F, std::abs(turn)) * TurnShake + std::min(1.5F, jolt) * JoltShake, seconds,
+                 _random);
+}
+
+void Aquarium::splash(float seconds)
+{
+    for (auto& drop : _drops) {
+        if (drop.radius > 0.0F) {
+            continue;
+        }
+        // One place for each free drop: more waves, more drops.
+        const float x     = _random.between(-Water::Width / 2.0F, Water::Width / 2.0F);
+        const float speed = _water.rise(x * _narrowness);
+        if (speed > SplashSpeed && _random.part() < DropsRate * seconds) {
+            drop.place  = {x, surface(x) + 1.0F};
+            drop.speed  = {_random.between(-34.0F, 34.0F) + current(x, Surface).x * 0.5F,
+                           speed * _random.between(0.7F, 1.1F)};
+            drop.radius = _random.between(1.8F, 3.4F);
+        }
+        // The others wait for the next frame.
+    }
+}
+
+void Aquarium::fly(Drop& drop, float seconds)
+{
+    if (drop.radius <= 0.0F) {
+        return;
+    }
+    drop.speed.y -= DropWeight * seconds;
+    drop.place.x += drop.speed.x * seconds;
+    drop.place.y += drop.speed.y * seconds;
+    if (drop.speed.y < 0.0F && drop.place.y <= surface(drop.place.x)) {
+        _water.disturb(drop.place.x * _narrowness, -9.0F * drop.radius, 6.0F);
+        drop.radius = 0.0F;
+    }
 }
 
 void Aquarium::chooseGoal(Fish& fish)
@@ -173,17 +234,25 @@ void Aquarium::swim(Fish& fish, float seconds)
     const float agility = 1.4F + 5.0F * fish.fear;
     fish.speed.x        = follow(fish.speed.x, way.x * wanted, agility, seconds);
     fish.speed.y        = follow(fish.speed.y, way.y * wanted * 0.7F, agility, seconds);
-    fish.place.x += (fish.speed.x + _slope_speed * 6.0F) * seconds;
-    fish.place.y += fish.speed.y * seconds;
+    const Vector drift  = current(fish.place.x, fish.place.y);
+    fish.place.x += (fish.speed.x + drift.x * FishDrift) * seconds;
+    fish.place.y += (fish.speed.y + drift.y * FishDrift) * seconds;
     fish.place.x = std::clamp(fish.place.x, -92.0F, 92.0F);
-    fish.place.y = depth(fish, fish.place.y);
+    fish.place.y = depth(fish);
+    // One that hurries just below the surface lifts it.
+    const float pace_now = std::hypot(fish.speed.x, fish.speed.y);
+    const float below    = surface(fish.place.x) - fish.place.y - TopFin * fish.size;
+    if (pace_now > 1.6F * CalmSpeed && below < 14.0F) {
+        _water.disturb(fish.place.x * _narrowness,
+                       pace_now * fish.size * 0.12F * seconds * (1.0F - below / 14.0F) * 10.0F, fish.size * 0.6F);
+    }
     if (std::abs(fish.speed.x) > 3.0F) {
         fish.facing = follow(fish.facing, fish.speed.x > 0.0F ? 1.0F : -1.0F, 6.0F, seconds);
     }
     fish.swing = std::fmod(fish.swing + (4.0F + 0.12F * std::hypot(fish.speed.x, fish.speed.y)) * seconds, 6.2831853F);
 }
 
-void Aquarium::makeRoom(Fish& first, Fish& second, float seconds)
+void Aquarium::makeRoom(Fish& first, Fish& second, float seconds) const
 {
     const Vector way     = {second.place.x - first.place.x, second.place.y - first.place.y};
     const float distance = std::max(1.0F, std::hypot(way.x, way.y));
@@ -196,7 +265,8 @@ void Aquarium::makeRoom(Fish& first, Fish& second, float seconds)
     const Vector move = {way.x / distance * push * 0.7F, (way.y >= 0.0F ? 1.0F : -1.0F) * push};
     for (auto& [fish, sign] : {std::pair<Fish&, float>{first, -1.0F}, {second, 1.0F}}) {
         fish.place.x = std::clamp(fish.place.x + sign * move.x, -92.0F, 92.0F);
-        fish.place.y = depth(fish, fish.place.y + sign * move.y);
+        fish.place.y += sign * move.y;
+        fish.place.y = depth(fish);
     }
 }
 
@@ -213,9 +283,19 @@ void Aquarium::place(Bubble& bubble, bool anywhere)
 
 void Aquarium::rise(Bubble& bubble, float seconds)
 {
-    bubble.place.y += (14.0F + bubble.radius * 5.0F) * seconds;
-    bubble.place.x += (std::sin(_time * 2.0F + bubble.phase) * 5.0F + _slope_speed * 9.0F) * seconds;
+    // Large ones are faster, all sway a little and go with the water.
+    const float speed  = 19.0F * std::sqrt(bubble.radius);
+    const Vector drift = bubble.place.y > Floor ? current(bubble.place.x, bubble.place.y) : Vector{};
+    const float up     = (speed + drift.y) * seconds;
+    bubble.place.x += (std::cos(_time * 5.0F + bubble.phase) * (4.0F + 2.0F * bubble.radius) + drift.x) * seconds;
+    bubble.place.x = std::clamp(bubble.place.x, -Water::Width / 2.0F, Water::Width / 2.0F);
+    bubble.place.y += up;
+    // Less water above, less pressure.
+    if (bubble.place.y > Floor) {
+        bubble.radius *= 1.0F + 0.0016F * up;
+    }
     if (bubble.place.y > surface(bubble.place.x) - bubble.radius) {
+        _water.disturb(bubble.place.x * _narrowness, 7.0F * bubble.radius, 5.0F);
         place(bubble, false);
     }
 }

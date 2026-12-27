@@ -65,6 +65,8 @@ set_source_files_properties(
     "apps/common/gfx/polygon.cpp"
     "apps/common/rotated_picture/rotated_picture.cpp"
     "apps/common/screensaver/effects/fish_picture.cpp"
+    "apps/common/screensaver/effects/water.cpp"
+    "apps/common/screensaver/effects/water_picture.cpp"
     PROPERTIES COMPILE_OPTIONS "-O2"
 )
 

@@ -26,8 +26,12 @@ void checkLife(const Aquarium& tank)
     for (const auto& bubble : tank.bubbles()) {
         CHECK(std::abs(bubble.place.x) < 200.0F && std::abs(bubble.place.y) < 220.0F);
     }
-    CHECK(std::abs(tank.surface(0.0F) - Surface) < 10.0F);
-    CHECK(std::abs(tank.surface(120.0F) - Surface) < 70.0F);
+    for (float x = -170.0F; x <= 170.0F; x += 10.0F) {
+        CHECK(std::abs(tank.surface(x) - Surface) < 46.0F);
+    }
+    for (const auto& drop : tank.drops()) {
+        CHECK(drop.radius >= 0.0F && std::abs(drop.place.x) < 220.0F && drop.place.y < 220.0F);
+    }
 }
 
 // Upright and turned clockwise by some degrees.
@@ -39,10 +43,152 @@ Motion held(float degrees, float turn = 0.0F)
     return motion;
 }
 
+float volume(const Water& water)
+{
+    float sum = 0.0F;
+    for (int x = -120; x < 120; ++x) {
+        sum += water.height(static_cast<float>(x) + 0.5F);
+    }
+    return sum;
+}
+
+void testWater()
+{
+    // Still until something moves it.
+    Water water;
+    water.step(1.0F, 0.0F);
+    CHECK(water.height(30.0F) == 0.0F);
+
+    // Pushed for long, it lies on a slope and stays so. The same water, whatever happens.
+    for (int step = 0; step < 900; ++step) {
+        water.step(Step, 0.2F);
+        CHECK(std::abs(volume(water)) < 2.0F);
+    }
+    CHECK_NEAR(water.height(90.0F), 18.0, 1.0);
+    CHECK_NEAR(water.height(-90.0F), -18.0, 1.0);
+
+    // Let go, it swings to the other side in half a period of the longest wave, 1.1 seconds, then calms down.
+    int crossing = 0;
+    for (int step = 1; step <= 60 && crossing == 0; ++step) {
+        water.step(0.01F, 0.0F);
+        crossing = water.height(100.0F) < 0.0F ? step : 0;
+    }
+    CHECK(crossing > 20 && crossing < 36);
+    for (int step = 0; step < 900; ++step) {
+        water.step(Step, 0.0F);
+    }
+    CHECK(std::abs(water.height(100.0F)) < 0.1F);
+
+    // The length of the steps does not matter.
+    Water fine;
+    Water coarse;
+    fine.disturb(-60.0F, 40.0F, 6.0F);
+    coarse.disturb(-60.0F, 40.0F, 6.0F);
+    for (int step = 0; step < 100; ++step) {
+        fine.step(0.005F, 0.0F);
+    }
+    for (int step = 0; step < 5; ++step) {
+        coarse.step(0.1F, 0.0F);
+    }
+    for (float x = -110.0F; x <= 110.0F; x += 20.0F) {
+        CHECK_NEAR(fine.height(x), coarse.height(x), 0.05);
+    }
+
+    // A ring arrives far away later.
+    Water ring;
+    ring.disturb(-100.0F, 60.0F, 6.0F);
+    ring.step(0.02F, 0.0F);
+    CHECK(ring.height(-100.0F) > 0.4F && std::abs(ring.height(90.0F)) < 0.15F);
+    float arrived = 0.0F;
+    for (int step = 0; step < 50; ++step) {
+        ring.step(0.02F, 0.0F);
+        arrived = std::max(arrived, std::abs(ring.height(90.0F)));
+    }
+    CHECK(arrived > 0.15F);
+
+    // Water goes neither through the glass nor through the bottom, and moves less below.
+    Water swing;
+    swing.step(0.2F, 0.3F);
+    CHECK_NEAR(swing.current(-120.0F, 100.0F).x, 0.0, 0.01);
+    CHECK_NEAR(swing.current(120.0F, 100.0F).x, 0.0, 0.01);
+    CHECK_NEAR(swing.current(50.0F, 0.0F).y, 0.0, 0.01);
+    CHECK(swing.current(0.0F, 144.0F).x > 1.3F * swing.current(0.0F, 10.0F).x && swing.current(0.0F, 10.0F).x > 0.0F);
+    CHECK(swing.current(80.0F, 100.0F).y > 0.0F && swing.current(-80.0F, 100.0F).y < 0.0F);
+}
+
+void testLevel()
+{
+    // Counted on the pixels of a turned square.
+    for (int degrees = -180; degrees <= 180; degrees += 9) {
+        const float level   = levelAt(static_cast<float>(degrees), Surface);
+        const float radians = static_cast<float>(degrees) / 57.29578F;
+        int air             = 0;
+        for (int row = -120; row < 120; ++row) {
+            for (int column = -120; column < 120; ++column) {
+                air += (static_cast<float>(column) + 0.5F) * std::sin(radians) -
+                                   (static_cast<float>(row) + 0.5F) * std::cos(radians) >
+                               level
+                           ? 1
+                           : 0;
+            }
+        }
+        CHECK_NEAR(air, 240.0 * 54.0, 260.0);
+    }
+}
+
+// The hand moves to the right: the water climbs on the left, throws drops when it is strong, and is still after a
+// while.
+void testPush()
+{
+    for (const float strength : {0.06F, 0.8F}) {
+        Aquarium tank(11);
+        Motion motion;
+        motion.push = {strength, 0.0F};
+        int drops   = 0;
+        for (int step = 0; step < 10; ++step) {
+            tank.step(Step, motion);
+        }
+        CHECK(tank.surface(-110.0F) > tank.surface(110.0F) + 80.0F * std::min(strength, 0.3F));
+        for (int step = 0; step < 120; ++step) {
+            motion.push.x = step < 40 && step % 16 < 8 ? strength : (step < 40 ? -strength : 0.0F);
+            tank.step(Step, motion);
+            checkLife(tank);
+            for (const auto& drop : tank.drops()) {
+                drops += drop.radius > 0.0F ? 1 : 0;
+            }
+        }
+        CHECK(strength > 0.5F ? drops > 5 : drops == 0);
+        for (int step = 0; step < 300; ++step) {
+            tank.step(Step, {});
+        }
+        CHECK(std::abs(tank.surface(-110.0F) - tank.surface(110.0F)) < 5.0F);
+    }
+    // On a table that is not quite level it still looks level.
+    Aquarium table(13);
+    for (int step = 0; step < 300; ++step) {
+        table.step(Step, {{0.1F, 0.0F}, 0.0F, {}, 1.0F});
+    }
+    CHECK(std::abs(table.surface(-110.0F) - table.surface(110.0F)) < 5.0F);
+    // It never stops moving, but only a little.
+    Aquarium calm(12);
+    float highest = 0.0F;
+    double sum    = 0.0;
+    for (int step = 0; step < 3000; ++step) {
+        calm.step(Step, {});
+        highest = std::max(highest, std::abs(calm.surface(40.0F) - Surface));
+        sum += std::pow(calm.surface(40.0F) - Surface, 2.0);
+    }
+    std::printf("calm: highest %.2f, usual %.2f\n", static_cast<double>(highest), std::sqrt(sum / 3000.0));
+    CHECK(highest > 1.0F && highest < 5.0F);
+}
+
 }  // namespace
 
 int main()
 {
+    testWater();
+    testLevel();
+    testPush();
     for (std::uint32_t seed = 1; seed <= 6; ++seed) {
         Aquarium tank(seed);
         float moved = 0.0F;
@@ -128,7 +274,7 @@ int main()
             checkLife(tank);
         }
         CHECK(tank.fish()[0].fear == 0.0F);
-        CHECK(std::abs(tank.surface(100.0F) - Surface) < 2.5F);
+        CHECK(std::abs(tank.surface(100.0F) - Surface) < 4.0F);
     }
     return finish();
 }
