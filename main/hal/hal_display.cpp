@@ -9,8 +9,7 @@
 #include "storage_migration.h"
 
 #include <M5GFX.h>
-#include <apps/common/common.h>
-#include <apps/common/gfx/image.h>
+#include <apps/common/splash/splash.h>
 #include <assets/assets.h>
 #include <M5IOE1.h>
 #include <driver/gpio.h>
@@ -466,15 +465,15 @@ void Hal::migrateOldStorage()
             setBackLightBrightness(_device_settings.backlightBrightness);
         }
         auto& canvas = gfxCanvas();
+        splash::draw(canvas, 0.0F, {}, false);
         const lgfx::LVGLFont font{&font_noto_sans_semibold_14};
-        canvas.fillRect(0, 160, 240, 50, TFT_BLACK);
         canvas.setTextDatum(lgfx::textdatum_t::middle_center);
-        canvas.setBaseColor(TFT_BLACK);
-        canvas.setTextColor(0xC8C5C5U);
+        canvas.setBaseColor(splash::PanelColor);
+        canvas.setTextColor(splash::PanelText);
         canvas.setFont(&font);
-        canvas.drawString("Moving your data, keep it on", 120, 170);
-        canvas.fillSmoothRoundRect(40, 188, 160, 10, 5, 0x3A3A3AU);
-        canvas.fillSmoothRoundRect(40, 188, std::max(10, 160 * percent / 100), 10, 5, 0xC8C5C5U);
+        canvas.drawString("Moving your data, keep it on", 120, 200);
+        canvas.fillSmoothRoundRect(40, 216, 160, 10, 5, 0x899BB9U);
+        canvas.fillSmoothRoundRect(40, 216, std::max(10, 160 * percent / 100), 10, 5, splash::PanelText);
         presentGfx();
     });
     if (shown) {
@@ -490,20 +489,6 @@ void Hal::showBootSplash()
         return;
     }
 
-    auto& canvas = gfxCanvas();
-    canvas.fillScreen(TFT_BLACK);
-
-    constexpr int LogoX = 25;
-    constexpr int LogoY = 72;
-    gfx::drawImage(canvas, image_boot_chain_captain_logo, LogoX, LogoY);
-
-    const lgfx::LVGLFont version_font{&font_noto_sans_semibold_14};
-    canvas.setTextSize(1);
-    canvas.setTextDatum(lgfx::textdatum_t::bottom_right);
-    canvas.setBaseColor(TFT_BLACK);
-    canvas.setTextColor(0xC8C5C5U);
-    canvas.setFont(&version_font);
-    canvas.drawString(common::FirmwareVersion.data(), 230, 231);
-
+    splash::draw(gfxCanvas(), 0.0F, otaCurrentVersion());
     presentGfx();
 }

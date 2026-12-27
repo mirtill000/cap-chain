@@ -12,6 +12,7 @@
 #include <M5GFX.h>
 #include <SDL2/SDL.h>
 #include <array>
+#include <apps/common/splash/splash.h>
 #include <cassert>
 #include <cstdlib>
 #include <memory>
@@ -131,6 +132,17 @@ void Hal::init()
     }
     setSpeakerVolume(_device_settings.speakerVolume);
     setSpeakerMuted(false);
+
+    // Seconds. The device always shows it.
+    if (const char* seconds = std::getenv("CHAIN_CAPTAIN_SIMU_SPLASH"); seconds != nullptr) {
+        const auto start = millis();
+        const auto end   = start + static_cast<std::uint32_t>(std::atoi(seconds)) * 1000U;
+        while (millis() < end) {
+            splash::draw(*gfx_canvas, static_cast<float>(millis() - start) / 1000.0F, otaCurrentVersion());
+            presentGfx();
+            delay(20);
+        }
+    }
 }
 
 void Hal::delay(std::uint32_t ms)

@@ -55,7 +55,7 @@ set(CHAIN_CAPTAIN_ASSET_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_wifi_guard.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_wifi_scan.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_wifi_signal.c"
-    "${CMAKE_CURRENT_LIST_DIR}/res_c/image_boot_chain_captain_logo.c"
+    "${CMAKE_CURRENT_LIST_DIR}/res_c/image_boot_captain.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_fish_blossom.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_fish_minty.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_fish_moonfin.c"

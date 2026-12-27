@@ -7,6 +7,7 @@
 
 #ifdef ESP_PLATFORM
 #include <cmath>
+#include <apps/common/splash/splash.h>
 #endif
 #include <apps/common/audio/audio.h>
 #include <apps/common/screen_off/screen_off.h>
@@ -213,6 +214,11 @@ void AppLauncher::onLauncherRunning()
     // It has its own screensaver.
     screen_off::stayOn();
 #ifdef ESP_PLATFORM
+    if (_boot_fading || _boot_holding) {
+        const float seconds = static_cast<float>(GetHAL().millis() - _boot_fade_start) / 1000.0F;
+        splash::draw(GetHAL().gfxCanvas(), seconds, GetHAL().otaCurrentVersion());
+        GetHAL().presentGfx();
+    }
     if (_boot_fading) {
         constexpr std::uint32_t BootFadeDurationMs = 500;
         const auto now                             = GetHAL().millis();
@@ -229,7 +235,7 @@ void AppLauncher::onLauncherRunning()
                 static_cast<int>(std::lround(eased * static_cast<float>(_boot_fade_target))));
         }
     } else if (_boot_holding) {
-        constexpr std::uint32_t BootSplashHoldMs = 800;
+        constexpr std::uint32_t BootSplashHoldMs = 1000;
         if (GetHAL().millis() - _boot_hold_start >= BootSplashHoldMs) {
             _boot_holding = false;
             _create_screen();

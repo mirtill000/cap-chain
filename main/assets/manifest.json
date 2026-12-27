@@ -2,11 +2,11 @@
     "version": 1,
     "images": [
         {
-            "source": "images/boot/chain_captain_logo.svg",
-            "symbol": "image_boot_chain_captain_logo",
+            "source": "images/boot/captain.svg",
+            "symbol": "image_boot_captain",
             "format": "GFX_INDEXED_RUNS",
-            "width": 189,
-            "height": 72
+            "width": 132,
+            "height": 140
         },
         { "source": "images/screensaver/rps/rock.svg", "symbol": "image_rps_rock", "format": "GFX_RGB565_SWAPPED", "width": 18, "height": 18 },
         { "source": "images/screensaver/rps/scissors.svg", "symbol": "image_rps_scissors", "format": "GFX_RGB565_SWAPPED", "width": 18, "height": 18 },
