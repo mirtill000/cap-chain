@@ -28,6 +28,11 @@ constexpr int I2cTimeoutMs                  = 100;
 constexpr std::size_t MaximumTimezoneLength = 63;
 
 i2c_master_dev_handle_t rtc_device = nullptr;
+// The last reading. In a deep rest the time goes on from it, because each message on the bus wakes the power chip.
+std::time_t read_time               = 0;
+std::uint32_t read_at               = 0;
+bool read_is_good                   = false;
+constexpr std::uint32_t ReadAgainMs = 10000;
 
 std::uint8_t bcdToDecimal(std::uint8_t value)
 {
@@ -193,13 +198,21 @@ esp_err_t readDateTime(DateTime& dateTime, std::array<std::uint8_t, 7>* raw_data
     if (!value.isValid()) {
         return ESP_ERR_INVALID_RESPONSE;
     }
-    dateTime = value;
+    dateTime     = value;
+    read_time    = timestamp;
+    read_at      = GetHAL().millis();
+    read_is_good = true;
     return ESP_OK;
 }
 
 }  // namespace
 
 namespace hal::internal {
+
+void forgetTime()
+{
+    read_is_good = false;
+}
 
 esp_err_t rtcInit()
 {
@@ -307,6 +320,16 @@ bool Hal::setTimezone(std::string_view timezone)
 
 bool Hal::getDateTime(DateTime& dateTime)
 {
+    const std::uint32_t elapsed = millis() - read_at;
+    if (hal::internal::isDeepResting() && read_is_good && elapsed < ReadAgainMs) {
+        // Never ahead: the parts of a second are missing from both.
+        const std::time_t timestamp = read_time + elapsed / 1000;
+        std::tm local_time          = {};
+        if (localtime_r(&timestamp, &local_time) != nullptr) {
+            dateTime = dateTimeFromTm(local_time);
+            return true;
+        }
+    }
     return readDateTime(dateTime) == ESP_OK;
 }
 

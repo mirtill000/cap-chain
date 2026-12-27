@@ -390,7 +390,7 @@ void AppLauncher::onLauncherRunning()
 {
     // The screensaver comes first.
     if (GetHAL().millis() - _used_at < screensaverTime()) {
-        screen_off::stayOn();
+        screen_off::stayReadable();
     } else if (screen_off::isOff()) {
         // Nothing to draw, but the buttons must be read to wake it.
         _key_manager.update();

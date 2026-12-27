@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <apps/common/night/night.h>
+#include <apps/common/power_save/power_save.h>
 #include <hal/hal.h>
 #include <mooncake_log.h>
 #include <utility>
@@ -19,23 +20,32 @@ constexpr char Tag[]        = "Screen";
 constexpr int DimBrightness = 10;
 
 screen_off::IdleTimer timer;
-screen_off::Level shown  = screen_off::Level::Full;
-int full_brightness      = 0;
-float fade_time          = 0.0F;
+screen_off::IdleTimer soft_timer;
+screen_off::Level shown = screen_off::Level::Full;
+int full_brightness     = 0;
+float fade_time         = 0.0F;
+// On battery, without buttons, half of the light is enough. The next press gives it back and is used.
+float softness           = 0.0F;
 bool waiting_for_release = false;
 bool uses_waking_press   = false;
 bool used_waking_press   = false;
 bool keeps_light         = false;
 
+// The light is the one that the apps and Settings chose.
+bool isUsual()
+{
+    return shown == screen_off::Level::Full && fade_time <= 0.0F && softness <= 0.0F;
+}
+
 // The usual brightness is read when the light starts to change, because the apps and Settings choose it.
-void apply(screen_off::Level level, float time)
+void apply(screen_off::Level level, float time, float soft)
 {
     using screen_off::Level;
-    if (level == shown && time == fade_time) {
+    if (level == shown && time == fade_time && soft == softness) {
         return;
     }
     auto& hal = GetHAL();
-    if (shown == Level::Full && fade_time <= 0.0F) {
+    if (isUsual()) {
         full_brightness = hal.getBackLightBrightness();
     }
     if (level != shown) {
@@ -46,7 +56,10 @@ void apply(screen_off::Level level, float time)
     }
     shown          = level;
     fade_time      = time;
-    int brightness = screen_off::fadedBrightness(full_brightness, DimBrightness, time);
+    softness       = soft;
+    const int half = std::max(full_brightness / 2, DimBrightness);
+    int brightness = std::min(screen_off::fadedBrightness(full_brightness, DimBrightness, time),
+                              screen_off::fadedBrightness(full_brightness, half, soft));
     if (level != Level::Full) {
         brightness = level == Level::Dim ? std::min(brightness, DimBrightness) : 0;
     }
@@ -62,15 +75,9 @@ void followNight()
     const int usual    = hal.deviceSettings().backlightBrightness;
     const int wanted   = night::light(usual);
     const int previous = wanted == usual ? night::nightLight(usual) : usual;
-    if (shown == screen_off::Level::Full && fade_time <= 0.0F && wanted != previous &&
-        hal.getBackLightBrightness() == previous) {
+    if (isUsual() && wanted != previous && hal.getBackLightBrightness() == previous) {
         hal.setBackLightBrightness(wanted);
     }
-}
-
-void show(screen_off::Level level)
-{
-    apply(level, fade_time);
 }
 
 }  // namespace
@@ -80,7 +87,14 @@ namespace screen_off {
 void stayOn()
 {
     timer.active(GetHAL().millis());
-    show(Level::Full);
+    soft_timer.active(GetHAL().millis());
+    apply(Level::Full, fade_time, 0.0F);
+}
+
+void stayReadable()
+{
+    timer.active(GetHAL().millis());
+    apply(Level::Full, fade_time, softness);
 }
 
 bool isOff()
@@ -100,17 +114,17 @@ bool isWakingPressUsed()
 
 int usualLight()
 {
-    return shown == Level::Full && fade_time <= 0.0F ? GetHAL().getBackLightBrightness() : full_brightness;
+    return isUsual() ? GetHAL().getBackLightBrightness() : full_brightness;
 }
 
 void fade(float time)
 {
-    apply(shown, std::clamp(time, 0.0F, 1.0F));
+    apply(shown, std::clamp(time, 0.0F, 1.0F), softness);
 }
 
 void endFade()
 {
-    apply(shown, 0.0F);
+    apply(shown, 0.0F, softness);
 }
 
 void useWakingPress()
@@ -139,10 +153,12 @@ void update(std::uint32_t now)
         // A dim display can still be read, but its first press only lights it too.
         waiting_for_release = waiting_for_release || (shown != Level::Full && !used);
         timer.active(now);
+        soft_timer.active(now);
     } else {
         waiting_for_release = false;
     }
-    show(timer.level(now, static_cast<std::uint32_t>(hal.deviceSettings().screenOffSeconds) * 1000U));
+    apply(timer.level(now, static_cast<std::uint32_t>(hal.deviceSettings().screenOffSeconds) * 1000U), fade_time,
+          power_save::active() ? soft_timer.softness(now) : 0.0F);
     // Held back before the press, so that the app never sees it.
     hal.holdBackButtons(waiting_for_release || (shown != Level::Full && !used));
     night::update(now);

@@ -54,6 +54,19 @@ bool imuIsAwake();
 bool isResting();
 // The driver is not there.
 bool wifiIsReleased();
+// After some minutes of rest the panel and the codec have no current, and the two chips that control them sleep.
+bool isDeepResting();
+void endDeepRest();
+// Lets the power chip and the pin expander sleep after a second without messages. pmic() and ioe() wake them.
+bool chipsSetIdle(bool idle);
+// During a deep rest the source is the one read by this.
+void refreshPowerSource();
+// During a deep rest the clock is not read again until this.
+void forgetTime();
+// The display must be asleep. Off, its content is lost.
+bool displaySetPower(bool on);
+// The audio must be resting. Whoever sets the codec turns it on.
+bool audioSetPower(bool on);
 // The red button was pressed while the processor was sleeping.
 void powerButtonWoke();
 void buttonsEnableWake();

@@ -50,7 +50,7 @@ States: `to do`, `in progress`, `compiled`, `seen in the simulator`, `tried on t
 | B | Fixes 1-6, consumption (slow loop, motion sensor off, labels in flash) and an aquarium that can be shaken (0.28.0) | compiled and seen in the simulator | `docs/review-0.28.0.md`, `docs/system.md`, `docs/ui/aquarium/` |
 | K | Shortcuts (0.29.0): holding PREV, OK or NEXT opens Voice Memos, Assistant, Light, in standby too; Settings, Shortcuts | compiled and seen in the simulator | `docs/shortcuts.md`, `docs/ui/shortcuts/` |
 | F | Menu (0.30.0): Control folder, Games with Motion, Flying and Classics inside, Update and hardware tests in Settings, OK held for Favorites | compiled and seen in the simulator | `docs/system.md`, `docs/ui/menu/`; proposals for 1.0 in `docs/version-1.0.md` |
-| B2 | Battery (0.31.0, green LED off in standby in 0.31.1): the panel sleeps, longer sleep of the processor, 240/80 MHz, amplifier off in silence, forgotten radios closed, Power Off, page Battery in Settings | compiled and seen in the simulator, no current measured | `docs/battery.md`, `docs/ui/battery/` |
+| B2 | Battery (0.31.0, green LED off in standby in 0.31.1, deep rest and half light in 0.32.0): the panel sleeps, longer sleep of the processor, 240/80 MHz, amplifier off in silence, forgotten radios closed, Power Off, page Battery in Settings | compiled and seen in the simulator, no current measured | `docs/battery.md`, `docs/ui/battery/` |
 
 ### Resuming
 
@@ -61,7 +61,7 @@ Update this section before every interruption: what is halfway, what blocks, nex
 - **AI assistant:** steps 1-3 done in 0.25.0, tests in `docs/ai-assistant.md`. Next, on request: Note taker and voice.
   The user enters the key from the phone: never in chat, in the repository or in the logs.
 - **Towards 1.0:** the user has to choose among the proposals of `docs/version-1.0.md`.
-- **Next step:** the user was installing 0.24.0, outcome not reported; ok asked for the flash of 0.31.1 (0.26.0 to
+- **Next step:** the user was installing 0.24.0, outcome not reported; ok asked for the flash of 0.32.0 (0.26.0 to
   0.29.0 not reported). Tests of 0.30.0 in `docs/system.md`, Menu. Tests of 0.29.0 in `docs/shortcuts.md`. Tests of 0.28.0 in `docs/review-0.28.0.md`. Tests of Water and Pet
   in row Q. Tests of `docs/lan-ports.md` and `docs/phase-11.md`, first of all Power Save (the sleep of the processor cannot be
   tried in the simulator; if it gives trouble it is turned off in Settings, Display). Then those of `docs/system.md` and
@@ -106,6 +106,9 @@ Update this section before every interruption: what is halfway, what blocks, nex
   changed in 0.31.0 (`CONFIG_PM_ENABLE`): delete `sdkconfig.capitano`. Never below 80 MHz.
 - New work in its own task, or hardware that does not stand sleep, must be added to the conditions of `Hal::rest()`
   (`main/hal/hal_rest.cpp`); a new pin to keep driven, to `keepPins()`.
+- Deep rest (0.32.0): after 5 minutes in the dark the panel and the codec have no current and the bus must stay silent. A new
+  reading that goes on in the dark must keep its last value while `isDeepResting()`. `pmic()` and `ioe()` wake their chips: call them
+  each time, do not keep the pointer. Next on request: deep sleep after 30 minutes (point 4 of the proposals, 0.33.0).
 - Dashboard tiles: `app_launcher/shortcut.h`; macros are sent with `remotes::MacroPlayer`.
 - The OTA public key is on `origin/capitano`, created by the user on their computer: do not generate it again or change it.
   `tools/release.py`, run by the user, compiles, signs and publishes the release. Without a key Update is disabled.

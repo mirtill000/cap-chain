@@ -1,4 +1,4 @@
-# Battery life, version 0.31.0
+# Battery life, versions 0.31.0 to 0.32.0
 
 Requested by the user: use the battery as little as possible. Status: compiled and seen in the simulator, which measures no
 current. How much longer the battery lasts can only be told by the device: Settings, Battery, "Last standby" measures it.
@@ -20,7 +20,30 @@ current. How much longer the battery lasts can only be told by the device: Setti
 - **Power Off**: after one day the device turns itself off, and the red button turns it on. Settings, Battery: Never, 1 hour,
   8 hours, 1 day. Never while an alarm, a reminder or a timer is waiting, nor with those apps.
 
+## Deep rest, 0.32.0
+
+After 5 minutes in the dark, on battery with Power Save on, everything that can be off is off (`main/hal/hal_rest.cpp`):
+
+- **Panel and codec without current.** The panel is started again from the beginning when the display wakes, about 0.1 seconds
+  later than before; the codec when a sound, an alarm or the volume needs it. Their pins are disconnected while the processor
+  sleeps.
+- **The power chip and the pin expander sleep** (`setI2cSleepTime(1)`). M5Stack measured 0.66 mA with the power chip awake and
+  0.09 mA with it asleep. It needs a second without messages on the bus, so the battery, the source and the clock are read
+  every 3 seconds at most: in between the time goes on from the last reading.
+- **The processor wakes once per second** instead of four times.
+- **The red button takes up to 3 seconds** to wake the display, only in this phase. PREV, OK and NEXT are still immediate, held
+  for a shortcut too. An interrupt from the power chip would be faster, but its manual says that the green LED then blinks.
+- Never while the motion sensor is read (Motion Guard), nor with a radio, a sound or the infrared on.
+
+Also in 0.32.0: the screensaver is no longer drawn with the display off, the RGB LED at zero has no PWM (M5Stack measured
+0.15 mA or more), and the pin expander is no longer asked for interrupts that nobody uses.
+
+Reference: <https://github.com/m5stack/M5Chain-Captain-PowerDemo>, measured by M5Stack on this device, not by us.
+
 ## With the display on
+
+- **Half of the light after 15 seconds without buttons** (0.32.0), on battery with Power Save on. The first press gives it back
+  and does its work too. Not during a game, nor in the apps that keep the display on (`screen_off::stayOn()`).
 
 - **Lower frequency**: 240 MHz to work, 80 MHz while it waits (`CONFIG_PM_ENABLE`). Not less, because the clock of the display
   would change too.
@@ -48,6 +71,14 @@ and Night Mode help more than any change in the code.
 | A game | at least 30 fps |
 | Alarm in 5 minutes, display off | it rings at the right time |
 | Display off, on battery and on USB | the green LED is off, and on again with the display |
+| On battery, 20 seconds without buttons in the menu, then NEXT | the light goes down, then it is full again and the menu moves |
+| A game for one minute on battery | the light does not change |
+| Display off for 6 minutes, then OK | right picture and light; the sound of the buttons works |
+| The same, then the red button | the display wakes within 3 seconds |
+| The same, then PREV held for one second | the shortcut opens |
+| Alarm in 8 minutes, display off | it rings at the right time, at the right volume |
+| Display off for 6 minutes, then plug USB | nothing strange; the buttons wake it |
+| Light app and Settings, LED test | same colors as before |
 | One night on battery | note "Last standby" in Settings, Battery |
 | Power Off at 1 hour, no alarms | it turns off; the red button turns it on |
 

@@ -433,6 +433,10 @@ void Hal::setWifiSignalFromDebugger(WifiSignal signal)
 bool Hal::setBackLightBrightness(int brightness)
 {
     _backlight_brightness = brightness < 0 ? 0 : (brightness > 100 ? 100 : brightness);
+    // The window does not show it.
+    if (std::getenv("CHAIN_CAPTAIN_SIMU_REST") != nullptr) {
+        mclog::tagInfo("HAL", "light {}", _backlight_brightness);
+    }
     return true;
 }
 

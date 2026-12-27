@@ -52,6 +52,14 @@ constexpr std::uint32_t PanelCommandMs = 5;
 constexpr std::size_t FrameBufferBytes = FrameBufferPixels * sizeof(std::uint16_t);
 
 class Jd9853Panel final : public lgfx::Panel_LCD {
+public:
+    void restart()
+    {
+        startWrite(true);
+        command_list(getInitCommands(0));
+        endWrite();
+    }
+
 protected:
     const std::uint8_t* getInitCommands(std::uint8_t list_number) const override
     {
@@ -243,6 +251,14 @@ public:
         _panel.setSleep(asleep);
     }
 
+    // The registers again, after the panel was without current. The bus is still there.
+    void restart()
+    {
+        _panel.restart();
+        invertDisplay(getInvert());
+        setRotation(getRotation());
+    }
+
     ChainCaptainDisplay()
     {
         auto bus_config       = _bus.config();
@@ -312,6 +328,7 @@ private:
 ChainCaptainDisplay LcdDisplay;
 lgfx::LGFX_Sprite LcdCanvas{&LcdDisplay};
 void* LcdFrameBuffer = nullptr;
+bool panel_powered   = true;
 
 bool setIoeOutput(M5IOE1* device, std::uint8_t pin, bool enabled)
 {
@@ -360,11 +377,53 @@ esp_err_t displayBlankBacklight()
 {
     auto* ioe_device = ioe();
     if (ioe_device == nullptr || !setIoeOutput(ioe_device, BacklightPin, false) ||
-        ioe_device->setPwmDuty(BacklightPwm, 0) != M5IOE1_OK) {
+        ioe_device->setPwmDuty(BacklightPwm, 0, false, false) != M5IOE1_OK) {
         ESP_LOGE(Tag, "failed to blank backlight before display init");
         return ESP_FAIL;
     }
     return ESP_OK;
+}
+
+static bool panelPowerOn(M5IOE1* device)
+{
+    vTaskDelay(pdMS_TO_TICKS(10));
+    if (!setIoeOutput(device, LcdPowerPin, true)) {
+        ESP_LOGE(Tag, "failed to enable LCD power");
+        return false;
+    }
+    vTaskDelay(pdMS_TO_TICKS(10));
+    if (!setIoeOutput(device, LcdResetPin, true)) {
+        ESP_LOGE(Tag, "failed to release LCD reset");
+        return false;
+    }
+    vTaskDelay(pdMS_TO_TICKS(20));
+    return true;
+}
+
+bool displaySetPower(bool on)
+{
+    if (on == panel_powered) {
+        return true;
+    }
+    auto* device = ioe();
+    if (device == nullptr) {
+        return false;
+    }
+    if (!on) {
+        // Low, or the pins would give current to a panel that has none.
+        gpio_set_level(LcdChipSelectPin, 0);
+        gpio_set_level(LcdDataCommandPin, 0);
+        panel_powered = false;
+        return setIoeOutput(device, LcdResetPin, false) && setIoeOutput(device, LcdPowerPin, false);
+    }
+    gpio_set_level(LcdChipSelectPin, 1);
+    gpio_set_level(LcdDataCommandPin, 1);
+    if (!panelPowerOn(device)) {
+        return false;
+    }
+    LcdDisplay.restart();
+    panel_powered = true;
+    return true;
 }
 
 esp_err_t displayInit()
@@ -375,17 +434,9 @@ esp_err_t displayInit()
         ESP_LOGE(Tag, "failed to prepare LCD rails");
         return ESP_FAIL;
     }
-    vTaskDelay(pdMS_TO_TICKS(10));
-    if (!setIoeOutput(ioe_device, LcdPowerPin, true)) {
-        ESP_LOGE(Tag, "failed to enable LCD power");
+    if (!panelPowerOn(ioe_device)) {
         return ESP_FAIL;
     }
-    vTaskDelay(pdMS_TO_TICKS(10));
-    if (!setIoeOutput(ioe_device, LcdResetPin, true)) {
-        ESP_LOGE(Tag, "failed to release LCD reset");
-        return ESP_FAIL;
-    }
-    vTaskDelay(pdMS_TO_TICKS(20));
 
     if (!LcdDisplay.init_without_reset(true)) {
         ESP_LOGE(Tag, "failed to initialize JD9853 through M5GFX");
@@ -457,8 +508,9 @@ bool Hal::setBackLightBrightness(int brightness)
 bool Hal::applyBackLight()
 {
     auto* device = hal::internal::ioe();
-    return device != nullptr &&
-           device->setPwmDuty(BacklightPwm, static_cast<std::uint8_t>(_backlight_brightness)) == M5IOE1_OK;
+    // Without PWM the pin stays low, and the pin expander can sleep.
+    return device != nullptr && device->setPwmDuty(BacklightPwm, static_cast<std::uint8_t>(_backlight_brightness),
+                                                   false, _backlight_brightness > 0) == M5IOE1_OK;
 }
 
 void Hal::setDisplayAsleep(bool asleep)
@@ -466,6 +518,7 @@ void Hal::setDisplayAsleep(bool asleep)
     if (!_display_initialized || asleep == _display_asleep) {
         return;
     }
+    hal::internal::endDeepRest();
     _display_asleep = asleep;
     // The green LED near the USB port would be seen in the dark.
     if (auto* power = hal::internal::pmic(); power == nullptr || power->setLedEnLevel(!asleep) != M5PM1_OK) {
@@ -480,13 +533,22 @@ void Hal::setDisplayAsleep(bool asleep)
         _display_slept_at = millis();
         return;
     }
-    if (const std::uint32_t slept = millis() - _display_slept_at; slept < PanelSleepMs) {
-        vTaskDelay(pdMS_TO_TICKS(PanelSleepMs - slept));
+    if (!panel_powered) {
+        if (!hal::internal::displaySetPower(true) && !hal::internal::displaySetPower(true)) {
+            ESP_LOGE(Tag, "the panel did not come back");
+        }
+        // It has already waited, and its picture is lost.
+        _display_woke_at = millis() - PanelSleepMs;
+        _picture_waiting = true;
+    } else {
+        if (const std::uint32_t slept = millis() - _display_slept_at; slept < PanelSleepMs) {
+            vTaskDelay(pdMS_TO_TICKS(PanelSleepMs - slept));
+        }
+        LcdDisplay.setSleep(false);
+        vTaskDelay(pdMS_TO_TICKS(PanelCommandMs));
+        _display_woke_at = millis();
     }
-    LcdDisplay.setSleep(false);
-    vTaskDelay(pdMS_TO_TICKS(PanelCommandMs));
-    _display_woke_at = millis();
-    _light_waiting   = true;
+    _light_waiting = true;
     if (_picture_waiting) {
         _picture_waiting = false;
         presentGfx();

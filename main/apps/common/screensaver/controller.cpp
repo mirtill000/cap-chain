@@ -95,6 +95,10 @@ bool Controller::update(std::uint32_t now, bool inputActive)
     if (!active()) {
         return false;
     }
+    if (screen_off::isOff()) {
+        // Nobody sees it.
+        return true;
+    }
     if (!_preview_mode) {
         const bool saving = power_save::active();
         if (saving && !redraw && now - _updated_at < BatteryFrameMs) {

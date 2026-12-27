@@ -27,7 +27,8 @@ bool configureOutput(M5IOE1* device, std::uint8_t pin)
     if (error != M5IOE1_OK || device->setDriveMode(pin, M5IOE1_DRIVE_PUSHPULL) != M5IOE1_OK) {
         return false;
     }
-    device->digitalWriteWithRes(pin, HIGH, &error);
+    // What it gives without PWM.
+    device->digitalWriteWithRes(pin, LOW, &error);
     return error == M5IOE1_OK;
 }
 
@@ -36,11 +37,16 @@ std::uint8_t toDuty(std::uint8_t value)
     return static_cast<std::uint8_t>((static_cast<std::uint16_t>(value) * 100U + 127U) / 255U);
 }
 
+// A channel at zero still takes current: without PWM the pin stays low.
+bool setDuty(M5IOE1* device, std::uint8_t channel, std::uint8_t value)
+{
+    return device->setPwmDuty(channel, toDuty(value), false, value > 0) == M5IOE1_OK;
+}
+
 bool setDuties(M5IOE1* device, std::uint8_t red, std::uint8_t green, std::uint8_t blue)
 {
-    return device->setPwmDuty(RedChannel, toDuty(red)) == M5IOE1_OK &&
-           device->setPwmDuty(GreenChannel, toDuty(green)) == M5IOE1_OK &&
-           device->setPwmDuty(BlueChannel, toDuty(blue)) == M5IOE1_OK;
+    return setDuty(device, RedChannel, red) && setDuty(device, GreenChannel, green) &&
+           setDuty(device, BlueChannel, blue);
 }
 
 }  // namespace

@@ -83,7 +83,10 @@ bool Button::pressedFor(std::uint32_t ms) const
 void Hal::updateButtonStates()
 {
     const std::uint32_t now = millis();
-    if (now - last_pwr_poll >= PwrPollMs) {
+    if (hal::internal::isDeepResting()) {
+        // rest() looks at the red button, and lets the power chip sleep in the meantime.
+        pwr_pressed = false;
+    } else if (now - last_pwr_poll >= PwrPollMs) {
         last_pwr_poll      = now;
         bool current_state = pwr_pressed;
         auto* device       = hal::internal::pmic();

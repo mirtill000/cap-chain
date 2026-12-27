@@ -12,6 +12,8 @@ namespace screen_off {
 
 // Call it at each frame that needs the display, such as those of a game. It also wakes the display.
 void stayOn();
+// The same, but on battery the light may go down to half when no button is pressed.
+void stayReadable();
 // Call it at each frame whose buttons work without looking: the press that wakes the display is used too.
 void useWakingPress();
 // The buttons look released until all of them are.

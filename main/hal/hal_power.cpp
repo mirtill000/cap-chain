@@ -40,6 +40,21 @@ M5PM1 pmic_device;
 M5IOE1 ioe_device;
 bool pmic_ready = false;
 bool ioe_ready  = false;
+bool chips_idle = false;
+// What the chip said before a deep rest.
+PowerSource power_source   = PowerSource::Unknown;
+std::uint16_t battery_volt = 0;
+
+// The first message only wakes them. The libraries would do it alone, but they count the time in ticks, that stop while
+// the processor sleeps.
+template <typename Chip>
+void wakeChip(Chip& chip)
+{
+    if (chips_idle) {
+        chip.sendWakeSignal();
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
+}
 
 bool setIoeOutput(std::uint8_t pin, bool enabled, bool verify)
 {
@@ -102,7 +117,7 @@ esp_err_t powerInit()
         return ESP_FAIL;
     }
 
-    if (ioe_device.begin(i2c_bus, IoeAddress, M5IOE1_I2C_FREQ_100K, M5IOE1_INT_MODE_POLLING) != M5IOE1_OK) {
+    if (ioe_device.begin(i2c_bus, IoeAddress, M5IOE1_I2C_FREQ_100K, M5IOE1_INT_MODE_DISABLED) != M5IOE1_OK) {
         ESP_LOGE(Tag, "M5IOE1 initialization failed");
         return ESP_FAIL;
     }
@@ -132,21 +147,70 @@ i2c_master_bus_handle_t i2cBus()
 
 M5PM1* pmic()
 {
-    return pmic_ready ? &pmic_device : nullptr;
+    if (!pmic_ready) {
+        return nullptr;
+    }
+    wakeChip(pmic_device);
+    return &pmic_device;
 }
 
 M5IOE1* ioe()
 {
-    return ioe_ready ? &ioe_device : nullptr;
+    if (!ioe_ready) {
+        return nullptr;
+    }
+    wakeChip(ioe_device);
+    return &ioe_device;
+}
+
+bool chipsSetIdle(bool idle)
+{
+    auto* power    = pmic();
+    auto* expander = ioe();
+    if (power == nullptr || expander == nullptr) {
+        return false;
+    }
+    const std::uint8_t seconds = idle ? 1 : 0;
+    const bool power_done      = power->setI2cSleepTime(seconds) == M5PM1_OK;
+    const bool expander_done   = expander->setI2cSleepTime(seconds) == M5IOE1_OK;
+    chips_idle                 = idle;
+    return power_done && expander_done;
+}
+
+void refreshPowerSource()
+{
+    auto* device           = pmic();
+    m5pm1_pwr_src_t source = M5PM1_PWR_SRC_UNKNOWN;
+    power_source           = PowerSource::Unknown;
+    if (device == nullptr || device->getPowerSource(&source) != M5PM1_OK) {
+        return;
+    }
+    switch (source) {
+        case M5PM1_PWR_SRC_BAT:
+            power_source = PowerSource::Battery;
+            break;
+        case M5PM1_PWR_SRC_5VIN:
+            power_source = PowerSource::TypeC;
+            break;
+        case M5PM1_PWR_SRC_5VINOUT:
+            power_source = PowerSource::Chain;
+            break;
+        default:
+            break;
+    }
 }
 
 }  // namespace hal::internal
 
 std::uint16_t Hal::getBatteryVoltage()
 {
+    if (hal::internal::isDeepResting()) {
+        return battery_volt;
+    }
     std::uint16_t millivolts = 0;
     auto* device             = hal::internal::pmic();
-    return device != nullptr && device->readVbat(&millivolts) == M5PM1_OK ? millivolts : 0;
+    battery_volt             = device != nullptr && device->readVbat(&millivolts) == M5PM1_OK ? millivolts : 0;
+    return battery_volt;
 }
 
 int Hal::getBatteryLevel()
@@ -157,21 +221,10 @@ int Hal::getBatteryLevel()
 
 PowerSource Hal::getPowerSource()
 {
-    auto* device           = hal::internal::pmic();
-    m5pm1_pwr_src_t source = M5PM1_PWR_SRC_UNKNOWN;
-    if (device == nullptr || device->getPowerSource(&source) != M5PM1_OK) {
-        return PowerSource::Unknown;
+    if (!hal::internal::isDeepResting()) {
+        hal::internal::refreshPowerSource();
     }
-    switch (source) {
-        case M5PM1_PWR_SRC_BAT:
-            return PowerSource::Battery;
-        case M5PM1_PWR_SRC_5VIN:
-            return PowerSource::TypeC;
-        case M5PM1_PWR_SRC_5VINOUT:
-            return PowerSource::Chain;
-        default:
-            return PowerSource::Unknown;
-    }
+    return power_source;
 }
 
 std::uint16_t Hal::getInputVoltage()

@@ -44,8 +44,20 @@ public:
         return idle < offAfterMs ? Level::Dim : Level::Off;
     }
 
+    // How much of the way to the softer light has been done: from 0 to 1, in one second.
+    float softness(std::uint32_t now) const
+    {
+        const std::uint32_t idle = now - _last_activity;
+        if (idle <= SoftAfterMs) {
+            return 0.0F;
+        }
+        return idle >= SoftAfterMs + SoftenMs ? 1.0F : static_cast<float>(idle - SoftAfterMs) / SoftenMs;
+    }
+
 private:
-    std::uint32_t _last_activity = 0;
+    static constexpr std::uint32_t SoftAfterMs = 15000;
+    static constexpr std::uint32_t SoftenMs    = 1000;
+    std::uint32_t _last_activity               = 0;
 };
 
 }  // namespace screen_off

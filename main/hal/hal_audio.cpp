@@ -45,6 +45,9 @@ i2s_chan_handle_t tx_channel               = nullptr;
 i2s_chan_handle_t rx_channel               = nullptr;
 const audio_codec_data_if_t* audio_data_if = nullptr;
 esp_codec_dev_handle_t codec_device        = nullptr;
+const audio_codec_if_t* codec_interface    = nullptr;
+es8311_codec_cfg_t codec_config            = {};
+bool codec_powered                         = true;
 std::mutex codec_output_mutex;
 std::atomic<bool> capture_path{false};
 std::atomic<bool> output_resting{false};
@@ -271,27 +274,26 @@ static esp_err_t codecInit()
         return ESP_FAIL;
     }
 
-    esp_codec_dev_hw_gain_t gain     = {};
-    gain.pa_voltage                  = 5.0f;
-    gain.codec_dac_voltage           = 3.3f;
-    es8311_codec_cfg_t codec_config  = {};
-    codec_config.ctrl_if             = control_if;
-    codec_config.gpio_if             = gpio_if;
-    codec_config.codec_mode          = ESP_CODEC_DEV_WORK_MODE_BOTH;
-    codec_config.pa_pin              = AudioPaPin;
-    codec_config.pa_reverted         = false;
-    codec_config.master_mode         = false;
-    codec_config.use_mclk            = true;
-    codec_config.digital_mic         = false;
-    codec_config.hw_gain             = gain;
-    const audio_codec_if_t* codec_if = es8311_codec_new(&codec_config);
-    if (codec_if == nullptr) {
+    esp_codec_dev_hw_gain_t gain = {};
+    gain.pa_voltage              = 5.0f;
+    gain.codec_dac_voltage       = 3.3f;
+    codec_config.ctrl_if         = control_if;
+    codec_config.gpio_if         = gpio_if;
+    codec_config.codec_mode      = ESP_CODEC_DEV_WORK_MODE_BOTH;
+    codec_config.pa_pin          = AudioPaPin;
+    codec_config.pa_reverted     = false;
+    codec_config.master_mode     = false;
+    codec_config.use_mclk        = true;
+    codec_config.digital_mic     = false;
+    codec_config.hw_gain         = gain;
+    codec_interface              = es8311_codec_new(&codec_config);
+    if (codec_interface == nullptr) {
         return ESP_FAIL;
     }
 
     esp_codec_dev_cfg_t device_config = {};
     device_config.dev_type            = ESP_CODEC_DEV_TYPE_IN_OUT;
-    device_config.codec_if            = codec_if;
+    device_config.codec_if            = codec_interface;
     device_config.data_if             = audio_data_if;
     codec_device                      = esp_codec_dev_new(&device_config);
     if (codec_device == nullptr || !GetHAL().setAudioSampleRate(GetHAL().getAudioSampleRate()) ||
@@ -331,7 +333,7 @@ bool audioIsReady()
 
 bool audioSetCapturePath(bool capturing)
 {
-    if (codec_device == nullptr) {
+    if (codec_device == nullptr || !audioSetPower(true)) {
         return false;
     }
 
@@ -367,6 +369,8 @@ bool audioIsCapturing()
 bool audioSetResting(bool resting)
 {
     if (!resting) {
+        // Before the stream goes on.
+        audioSetPower(true);
         output_resting = false;
         return audioSetCapturePath(false);
     }
@@ -381,11 +385,37 @@ bool audioSetResting(bool resting)
     return true;
 }
 
+bool audioSetPower(bool on)
+{
+    if (codec_device == nullptr || on == codec_powered) {
+        return true;
+    }
+    auto& hal = GetHAL();
+    // Before the settings below, that come here again.
+    codec_powered = on;
+    if (!on) {
+        std::lock_guard<std::mutex> lock(codec_output_mutex);
+        return esp_codec_dev_close(codec_device) == ESP_CODEC_DEV_OK && setAudioPower(false);
+    }
+    bool done = setAudioPower(true);
+    // The current settles, and the amplifier learns its mode again.
+    vTaskDelay(pdMS_TO_TICKS(AmplifierMs));
+    setPaMode();
+    // The codec forgot everything: the steps of codecInit().
+    done = codec_interface->open(codec_interface, &codec_config, sizeof(codec_config)) == ESP_CODEC_DEV_OK && done;
+    done = hal.setAudioSampleRate(hal.getAudioSampleRate()) && done;
+    done = hal.setSpeakerVolume(hal.getSpeakerVolume()) && done;
+    if (!done) {
+        ESP_LOGE(Tag, "the codec did not come back");
+    }
+    return done;
+}
+
 }  // namespace hal::internal
 
 bool Hal::setAudioSampleRate(std::uint32_t sampleRate)
 {
-    if (codec_device == nullptr || sampleRate < 8000 || sampleRate > 48000) {
+    if (codec_device == nullptr || sampleRate < 8000 || sampleRate > 48000 || !hal::internal::audioSetPower(true)) {
         return false;
     }
     esp_codec_dev_sample_info_t format = {};
@@ -404,7 +434,7 @@ bool Hal::setAudioSampleRate(std::uint32_t sampleRate)
 
 bool Hal::setSpeakerVolume(int volume)
 {
-    if (codec_device == nullptr) {
+    if (codec_device == nullptr || !hal::internal::audioSetPower(true)) {
         return false;
     }
     volume = std::clamp(volume, 0, 100);
@@ -417,7 +447,8 @@ bool Hal::setSpeakerVolume(int volume)
 
 bool Hal::setSpeakerMuted(bool muted)
 {
-    if (codec_device == nullptr || esp_codec_dev_set_out_mute(codec_device, muted) != ESP_CODEC_DEV_OK) {
+    if (codec_device == nullptr || !hal::internal::audioSetPower(true) ||
+        esp_codec_dev_set_out_mute(codec_device, muted) != ESP_CODEC_DEV_OK) {
         return false;
     }
     _speaker_muted = muted;

@@ -27,6 +27,13 @@ int main()
     timer.active(0xFFFFFF00U);
     CHECK(timer.level(0x00000100U, 60000) == Level::Full);
     CHECK(timer.level(60000, 60000) == Level::Off);
+    // The softer light on battery.
+    timer.active(1000);
+    CHECK(timer.softness(1000) <= 0.0F && timer.softness(16000) <= 0.0F);
+    CHECK(timer.softness(16500) > 0.4F && timer.softness(16500) < 0.6F);
+    CHECK(timer.softness(17000) >= 1.0F && timer.softness(1000000) >= 1.0F);
+    timer.active(20000);
+    CHECK(timer.softness(20000) <= 0.0F);
     // The light of the screensaver.
     using screen_off::fadedBrightness;
     CHECK(fadedBrightness(80, 10, 0.0F) == 80 && fadedBrightness(80, 10, 1.0F) == 10 &&
