@@ -1,10 +1,71 @@
 # Proposte
 
-Presentate all'utente dopo la 0.18.0. Niente è deciso: si fa solo ciò che sceglie. (E) evolutiva, (N) app nuova.
+Niente è deciso: si fa solo ciò che l'utente sceglie. (E) evolutiva, (N) app nuova.
+
+## Seconda serie, dopo la 0.23.0
+
+Le sigle servono a scegliere: D Daily, L Lab, T Tools, G Games, S sistema.
+
+- D1 (N) Morning: fermata la sveglia, una pagina con meteo, impegni e promemoria.
+- D2 (E) Alarm: risveglio graduale, con luce e volume che crescono.
+- D3 (E) Alarm: per spegnerla bisogna scuoterlo o tenerlo in piano.
+- D4 (N) Sleep Sounds: pioggia, onde e vento generati, con spegnimento a tempo.
+- D5 (N) Medicine: promemoria con conferma e storico.
+- D6 (N) Flashcards: carte caricate dal telefono, ripetute quando si stanno dimenticando.
+- D7 (N) Air: qualità dell'aria e pollini, da Open-Meteo.
+- D8 (N) Mood: umore del giorno con un tasto e grafico del mese.
+- D9 (N) Water: bicchieri d'acqua e promemoria.
+- D10 (E) Pomodoro: storico della settimana e obiettivo del giorno.
+- L1 (N) Wi-Fi Log: segnale e cadute della propria rete per ore, in un grafico.
+- L2 (N) Speed Test: velocità di Internet e tempi di risposta.
+- L3 (E) Remotes: gli stessi pulsanti su una pagina del telefono, e Capitano invia l'infrarosso.
+- L4 (E) BLE Remote: Presenter, slide con timer e avviso negli ultimi minuti.
+- L5 (E) BLE Remote: scatto della fotocamera con conto alla rovescia.
+- L6 (N) Beacon Reader: spiega che cosa trasmettono i beacon BLE vicini.
+- L7 (N) Who's Home: avvisa quando il proprio telefono entra o esce dalla rete.
+- L8 (N) Web Buttons: pulsanti che chiamano un indirizzo della rete locale.
+- L9 (N) IR Link: due Capitano si scambiano record e testi brevi con l'infrarosso.
+- L10 (E) Wi-Fi Guard: storico degli avvisi con data e ora.
+- T1 (N) Battery: consumo nel tempo e autonomia stimata.
+- T2 (N) Turntable: velocità del giradischi col giroscopio, 33 e 45 giri.
+- T3 (N) Steps: contapassi con obiettivo.
+- T4 (N) Motion Guard: suona se qualcuno sposta il dispositivo.
+- T5 (N) Sound Alert: avvisa quando un rumore supera una soglia.
+- T6 (N) Tone: generatore di suoni e prova degli altoparlanti.
+- T7 (N) Morse: testo in suono e luce, ed esercizi coi tasti.
+- T8 (N) Intervals: timer per allenamenti, lavoro e riposo.
+- T9 (N) Converter: misure, temperature e valute.
+- T10 (N) Jump: altezza del salto dal tempo in volo.
+- G1 (N) Space Patrol: astronave inclinata contro ondate di invasori.
+- G2 (N) Ski Slalom: discesa fra le porte, inclinando.
+- G3 (N) Tower: blocchi da impilare al momento giusto; la torre oscilla col dispositivo.
+- G4 (N) Bee Garden: un'ape raccoglie polline e fa fiorire il giardino.
+- G5 (N) Minefield: campo minato coi tasti.
+- G6 (N) Picture Cross: disegni nascosti da scoprire coi numeri.
+- G7 (N) Sea Battle: battaglia navale fra due Capitano con l'infrarosso.
+- G8 (E) Marble Maze: labirinti sempre nuovi e livelli difficili.
+- G9 (E) Giochi di volo: il fantasma del proprio volo migliore.
+- G10 (E) Pet: cresce coi passi, ha oggetti e piccoli giochi.
+- S1 (E) Risparmio: processore a riposo a schermo spento, per durare di più.
+- S2 (E) LED per gli avvisi, con luminosità e silenzio di notte (vedi sotto).
+- S3 (E) Dashboard: più riquadri, da scegliere e scorrere.
+- S4 (E) Favorites: le app preferite in una cartella propria.
+- S5 (E) Gesti: a faccia in giù tace o rimanda la sveglia.
+- S6 (E) Night mode: colori scuri e luce più bassa di sera.
+- S7 (E) Aquarium: giorno, tramonto e notte con l'ora vera.
+- S8 (E) Aquarium: decorazioni da sbloccare coi trofei.
+- S9 (N) Salvaschermo Snow Globe: palla di neve da scuotere.
+- S10 (E) Quick Notes: promemoria a un orario su una nota vocale.
+
+Limiti: L9 e G7 richiedono due dispositivi. L2, T9 (valute) e D7 richiedono Internet. S1 e T10 dipendono da prove sul
+dispositivo. T5 e D3 tengono occupati microfono o sensore. L'hardware non ha GPS né bussola.
+
+## Prima serie, dopo la 0.18.0
+
 Fatte nella 0.20.0: Night Clock, Stopwatch, Tuner, Spectrum, Light, il goniometro e in Games 1, 2, 3, 4, 9 e 10
 (`docs/phase-10.md`).
 
-## Daily
+### Daily
 
 1. (N) Agenda: i prossimi impegni da un calendario ICS, anche sulla dashboard.
 2. (N) Lists: spesa e cose da fare, scritte dal telefono e spuntate coi tasti.
@@ -17,7 +78,7 @@ Fatte nella 0.20.0: Night Clock, Stopwatch, Tuner, Spectrum, Light, il goniometr
 9. (E) Weather: pioggia ora per ora e avviso "ombrello" sulla dashboard.
 10. (E) Alarm & Timer: sveglie diverse per giorno e snooze capovolgendo il dispositivo.
 
-## Lab
+### Lab
 
 1. (N) Sensors: temperatura e umidità dai termometri BLE BTHome vicini, solo in ascolto.
 2. (E) Universal: climatizzatori con temperatura, modo e ventola.
@@ -30,7 +91,7 @@ Fatte nella 0.20.0: Night Clock, Stopwatch, Tuner, Spectrum, Light, il goniometr
 9. (E) BLE Finder: suono sempre più rapido avvicinandosi.
 10. (E) IR Analyzer: confronto fra due segnali.
 
-## Tools
+### Tools
 
 1. (N) Backup: segnali, note, record e impostazioni su telefono, e ritorno.
 2. (N) Stopwatch: cronometro con giri.
@@ -43,7 +104,7 @@ Fatte nella 0.20.0: Night Clock, Stopwatch, Tuner, Spectrum, Light, il goniometr
 9. (N) Counter: contatore a più voci.
 10. (E) Bubble Level: goniometro, con angolo relativo a uno zero scelto.
 
-## Games
+### Games
 
 1. (E) Gone Fishing e Aquarium: i pesci pescati vivono nel salvaschermo.
 2. (E) Tiny Planet: lune, anelli e pianeti da sbloccare.

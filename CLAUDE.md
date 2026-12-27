@@ -51,7 +51,7 @@ Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa bloc
 - **Prossimo passo:** prove di `docs/system.md` e `docs/phase-10.md` con la 0.23.0 (nessun esito riferito per 0.19.0 e 0.20.0).
   Se l'utente dice che la sveglia non accende il dispositivo da spento, vedi i limiti in `docs/alarm.md`: provare a spegnere
   dal firmware (doppio clic letto dal software, timer, poi `shutdown()`);
-  l'utente sceglie fra le proposte per il LED e le altre di `docs/ideas.md`. Dopo il flash della 0.18.0 ha detto "Tiny planet è
+  l'utente sceglie fra le proposte di `docs/ideas.md` (seconda serie con sigle D, L, T, G, S; poi LED e prima serie). Dopo il flash della 0.18.0 ha detto "Tiny planet è
   un piccolo capolavoro": non cambiare `planet_rules`. Mancano giudizi sui singoli giochi e fps: restano da chiedere. Ogni
   gioco di movimento è un `motion_game::MotionGame` (`common/motion_game`); quelli di volo usano `common/flight`.
 - Un gioco nuovo con record va aggiunto a `scores::AllGames`, prima di Daily Challenge: cambia l'ordine delle sfide.
