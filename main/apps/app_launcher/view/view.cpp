@@ -5,6 +5,8 @@
  */
 #include "view.h"
 
+#include "../held_key.h"
+
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/gfx/image.h>
@@ -50,24 +52,26 @@ constexpr int IndicatorStep       = 16;
 
 constexpr std::uint32_t DefaultThemeColor = 0x63717D;
 
-constexpr float SelectorPositionVisualDuration   = 0.4F;
-constexpr float SelectorShapeVisualDuration      = 0.5F;
-constexpr float SelectorBounce                   = 0.3F;
-constexpr float CameraVisualDuration             = 0.6F;
-constexpr float CameraBounce                     = 0.2F;
-constexpr float PressVisualDuration              = 0.18F;
-constexpr float PressBounce                      = 0.1F;
-constexpr float PressRestDelta                   = 0.5F;
-constexpr float PressRestSpeed                   = 5.0F;
-constexpr float OpenVisualDuration               = 0.35F;
-constexpr float OpenBounce                       = 0.15F;
-constexpr float OpenRestDelta                    = 2.0F;
-constexpr float OpenRestSpeed                    = 15.0F;
-constexpr float ColorDuration                    = 0.35F;
-constexpr float PanelShowDuration                = 0.4F;
-constexpr float PanelHideDuration                = 0.2F;
-constexpr float PanelInitialDelay                = 0.3F;
-constexpr std::uint32_t PanelReturnDelayMs       = 400;
+constexpr float SelectorPositionVisualDuration = 0.4F;
+constexpr float SelectorShapeVisualDuration    = 0.5F;
+constexpr float SelectorBounce                 = 0.3F;
+constexpr float CameraVisualDuration           = 0.6F;
+constexpr float CameraBounce                   = 0.2F;
+constexpr float PressVisualDuration            = 0.18F;
+constexpr float PressBounce                    = 0.1F;
+constexpr float PressRestDelta                 = 0.5F;
+constexpr float PressRestSpeed                 = 5.0F;
+constexpr float OpenVisualDuration             = 0.35F;
+constexpr float OpenBounce                     = 0.15F;
+constexpr float OpenRestDelta                  = 2.0F;
+constexpr float OpenRestSpeed                  = 15.0F;
+constexpr float ColorDuration                  = 0.35F;
+constexpr float PanelShowDuration              = 0.4F;
+constexpr float PanelHideDuration              = 0.2F;
+constexpr float PanelInitialDelay              = 0.3F;
+constexpr std::uint32_t PanelReturnDelayMs     = 400;
+// OK is held, as for the shortcuts of the dashboard.
+constexpr std::int32_t HoldMs                    = launcher::HeldKey::FireMs;
 constexpr float LoopArrivalTolerance             = 12.0F;
 constexpr std::uint8_t NeutralInputPollsRequired = 2;
 constexpr float MotionEaseDuration               = 0.08F;
@@ -415,6 +419,7 @@ void LauncherView::handleInput(input::KeyEvent event)
             break;
         case input::KeyEvent::OkPressed: {
             audio::play_ui_sfx(audio::UiSfx::Confirm);
+            _pressed_at = GetHAL().millis();
             setSpringResponse(getSelectorPostion(), PressVisualDuration, PressBounce, PressRestDelta, PressRestSpeed);
             setSpringResponse(getSelectorShape(), PressVisualDuration, PressBounce, PressRestDelta, PressRestSpeed);
             const auto& selected = getSelectedKeyframe();
@@ -430,6 +435,25 @@ void LauncherView::handleInput(input::KeyEvent event)
         default:
             break;
     }
+}
+
+void LauncherView::updateHold(std::uint32_t currentTime)
+{
+    // The press can be a little later than the time of this update.
+    const auto held = static_cast<std::int32_t>(currentTime - _pressed_at);
+    if (!onAppHeld || !isPressing() || _data.was_released || held < HoldMs) {
+        return;
+    }
+    const auto& app = _app_props[static_cast<std::size_t>(getSelectedOptionIndex())];
+    if (app.appID < 0 || app.info.name == "Settings") {
+        return;
+    }
+    // The selector goes back in place, and letting the button go does nothing.
+    _data.is_pressing = false;
+    _data.is_changed  = true;
+    setSpringResponse(getSelectorPostion(), SelectorPositionVisualDuration, SelectorBounce);
+    setSpringResponse(getSelectorShape(), SelectorShapeVisualDuration, SelectorBounce);
+    onAppHeld(app.appID);
 }
 
 void LauncherView::onRender()
@@ -511,6 +535,7 @@ void LauncherView::onUpdate(std::uint32_t currentTime)
     }
     _selector_color.update();
     updatePanel(currentTime);
+    updateHold(currentTime);
 
     if (_is_restoring && !_data.is_changed && getSelectorPostion().done() && getSelectorShape().done()) {
         _is_restoring = false;

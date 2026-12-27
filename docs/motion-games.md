@@ -226,7 +226,7 @@ The island seen from above, all on the screen. Seven houses in ever new places.
 cmake -S tests -B tests/build && cmake --build tests/build -j && ctest --test-dir tests/build --output-on-failure
 ```
 
-## Test 1: Motion Test (Tools)
+## Test 1: Motion Test (Settings, Hardware Test)
 
 PREV/NEXT change page. At the top right there are the frames per second.
 

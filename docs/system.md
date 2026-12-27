@@ -68,17 +68,32 @@ Likely cause, to be confirmed on the device. Compiled and seen in the simulator;
 
 ## Menu
 
-Version 0.21.0, requested by the user. Screenshots in `docs/ui/menu/`. The main menu and the content of the folders are still
-those chosen by the user.
+Versions 0.21.0 and 0.30.0, requested by the user. Compiled and seen in the simulator, to be tried on the device. Screenshots in
+`docs/ui/menu/`.
 
-- Order: Games starts with Daily Challenge and Trophies, then the games with movement, flight, rhythm and buttons, and the
-  pastimes. In Tools everyday use comes first, and I2C Scan, Motion Test and Update are at the end. In Daily Pomodoro comes
-  before Night Clock, and in Lab Wi-Fi Signal before Wi-Fi Channels.
+| Folder | Apps, in order (0.30.0) |
+|---|---|
+| Daily | Weather, Alarm & Timer, Assistant, Lists, Pomodoro, Night Clock, Voice Memos, QR Codes |
+| Control | Remotes, Universal Remote, BLE Remote, IR Copy, IR Analyzer |
+| Lab | Wi-Fi Scan, Wi-Fi Signal, Wi-Fi Channels, Wi-Fi Guard, LAN Devices, LAN Ports, BLE Scan, BLE Finder, BLE Trackers, Beacon Reader |
+| Tools | Light, Stopwatch, Bubble Level, Motion Guard, Tuner, Spectrum, Noise |
+| Games | Motion, Flying, Classics, Pet, Daily Challenge, Trophies |
+| Games, Motion | Tiny Planet, Gone Fishing, Moon Lander, Ski Slalom, Safe Cracker, Gyro Pong, Lighthouse, Tea Time, Marble Maze, Sand Art |
+| Games, Flying | Flight School, Paper Pilot, Sky Glider, Mail Plane, Final Approach |
+| Games, Classics | Snake, Bricks, 2048, Beat Tap, Sequence, Reflex, Dice |
+| Settings | Update, Motion Test and I2C Scan are opened from here and come back here |
+
+- 0.30.0: no list has more than 10 items (Games had 25). From the dashboard, with the folders never opened before, an app takes
+  8.2 presses on average instead of 9.8, and 12 at most instead of 17; the count is made on the lists, it is not a measurement
+  of use. IR Copy, Daily Challenge, 2048, Dice and Pet take two presses more.
+- **OK held on an app** adds it to Favorites, or removes it. In Favorites a removed app stays until the folder is left, so doing
+  it again puts it back. Not for folders and Settings. The page in Settings remains.
+- Settings: "Menu" section with Dashboard, Favorites and Shortcuts.
 - Names: Bubble Level (was IMU Bubble Level), Pomodoro (Pomodoro Timer), BLE Remote (Remote), Universal Remote (Universal), QR
   Codes (QR). `app_launcher/shortcut.cpp` recognizes the old names in the saved choice of the dashboard: whoever renames an app
   should add a line. The names of the games must not change: medals, challenges and lessons use them.
 - Each folder opens again where it was left, until the device is powered off.
-- The dots are 13 at most and scroll: with 24 games they went off the screen. A smaller one tells that there is more.
+- The dots are 13 at most and scroll: with 24 games they went off the screen. A smaller one tells that there is more. Since 0.30.0 only Favorites can need it.
 
 ## Tests on the device
 
@@ -92,3 +107,6 @@ those chosen by the user.
 | Repeat with the display rotated in Settings | as above |
 | Games: leave halfway and come back | it opens on the same game; the dots stay on the screen |
 | Press a button | the dashboard returns, without opening anything |
+| Hold OK on an app, then on another one, and open Favorites | both are there; a short press still opens the app |
+| Games, Motion, a game, then the red button three times | Motion, Games, then the menu |
+| Settings, Update, then the red button | back in Settings |

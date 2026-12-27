@@ -1,6 +1,6 @@
 # Remotes
 
-Extends IR Copy: remotes with a name, buttons with a name and macros. It is in the Lab folder. IR Copy stays identical: its
+Extends IR Copy: remotes with a name, buttons with a name and macros. It is in the Control folder. IR Copy stays identical: its
 signals appear in Remotes as the "IR Copy" remote and can be used in macros.
 
 Status: tried on the device; "working" reported by the user, without details on appliances and macros.

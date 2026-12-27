@@ -89,7 +89,9 @@ private:
     std::vector<std::string> _shortcut_labels;
     std::vector<std::string> _app_names;
     std::vector<std::optional<launcher::Shortcut>> _tiles;
-    bool _open_rgb_test_requested                = false;
+    bool _open_rgb_test_requested = false;
+    // An app that has its place here instead of in the menu.
+    const char* _open_app_requested              = nullptr;
     bool _power_button_double_click_was_enabled  = true;
     bool _power_button_double_click_guard_active = false;
     bool _preview_screensaver_requested          = false;

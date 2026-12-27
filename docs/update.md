@@ -1,6 +1,6 @@
 # Signed updates
 
-The Update app (Tools folder) downloads `capitano.ota` from the latest GitHub release of `mirtill000/cap-chain`. It looks for it
+The Update app (Settings, System) downloads `capitano.ota` from the latest GitHub release of `mirtill000/cap-chain`. It looks for it
 only when Check is pressed, using the Wi-Fi network already saved.
 
 Status: installed on the device and tried in QEMU ESP32-S3 emulation (see below). An update downloaded from a real release and

@@ -95,9 +95,10 @@ std::vector<mooncake::AppProps_t> AppLauncher::_items()
     items.erase(std::remove_if(items.begin(), items.end(),
                                [this](const auto& item) { return launcher::folderOf(item.appID) != _folder; }),
                 items.end());
+    const auto folders = launcher::folderItems(_folder);
+    // Inside a folder they come first: they hold most of the apps.
+    items.insert(_folder ? items.begin() : items.end(), folders.begin(), folders.end());
     if (!_folder) {
-        const auto folders = launcher::folderItems();
-        items.insert(items.end(), folders.begin(), folders.end());
         // Settings is the last one.
         std::stable_partition(items.begin(), items.end(),
                               [](const auto& item) { return item.info.name != "Settings"; });
@@ -115,9 +116,14 @@ void AppLauncher::_create_view(std::optional<std::uint32_t> transitionColor)
 {
     _view.reset();
     view::getToastManager().clear();
+    if (_folder && _items().empty()) {
+        // The last favorite was removed.
+        _folder.reset();
+    }
     _view = std::make_unique<view::LauncherView>();
     _view->init(_items(), _index(), transitionColor);
     _view->onAppClicked = [this](int appId) { _handle_click(appId); };
+    _view->onAppHeld    = [this](int appId) { _toggle_favorite(appId); };
     _view->onHome       = [this]() { (_folder ? _folder_to_leave : _dashboard_to_open) = true; };
 }
 
@@ -320,6 +326,27 @@ void AppLauncher::_handle_click(int appId)
     }
 }
 
+// In Favorites a removed app stays until the folder is left, so that doing it again puts it back.
+void AppLauncher::_toggle_favorite(int appId)
+{
+    for (const auto& item : getAppProps()) {
+        if (item.appID != appId) {
+            continue;
+        }
+        const auto names = launcher::loadFavorites();
+        const bool added = std::find(names.begin(), names.end(), item.info.name) == names.end();
+        if (!launcher::setFavorite(item.info.name, added)) {
+            audio::play_ui_sfx(audio::UiSfx::Boundary);
+            view::pop_a_toast("Not saved", view::ToastType::Error);
+            return;
+        }
+        audio::play_ui_sfx(added ? audio::UiSfx::Confirm : audio::UiSfx::Back);
+        view::pop_a_toast(added ? "Added to Favorites" : "Not a favorite now",
+                          added ? view::ToastType::Success : view::ToastType::Info);
+        return;
+    }
+}
+
 void AppLauncher::_update_folder()
 {
     if (_folder_to_open) {
@@ -333,12 +360,12 @@ void AppLauncher::_update_folder()
         _create_view(launcher::folderColor(folder));
         if (!filled) {
             audio::play_ui_sfx(audio::UiSfx::Boundary);
-            view::pop_a_toast(folder == launcher::Folder::Favorites ? "Choose them in Settings" : "No apps yet");
+            view::pop_a_toast(folder == launcher::Folder::Favorites ? "Hold OK on an app" : "No apps yet");
         }
     } else if (_folder_to_leave) {
         const auto color = launcher::folderColor(*_folder);
         _index()         = _view->getSelectedOptionIndex();
-        _folder.reset();
+        _folder          = launcher::parentOf(*_folder);
         _create_view(color);
     }
     _folder_to_leave = false;

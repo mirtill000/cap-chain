@@ -102,7 +102,7 @@ def publish(version: str, package: Path) -> None:
     gh = shutil.which("gh")
     if gh and subprocess.run([gh, "auth", "status"], capture_output=True).returncode == 0:
         subprocess.run([gh, "release", "create", tag, str(package), "--repo", REPOSITORY, "--target", commit,
-                        "--title", title, "--notes", "Install it from Tools, Update.", "--latest"], check=True)
+                        "--title", title, "--notes", "Install it from Settings, Update.", "--latest"], check=True)
         return
     page = f"https://github.com/{REPOSITORY}/releases/new?tag={tag}&target={BRANCH}&title=Capitano+{version}"
     print(f"\nGitHub opens in the browser. Drop this file in the page, then press Publish release:\n  {package}\n  {page}")

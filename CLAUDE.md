@@ -49,6 +49,7 @@ States: `to do`, `in progress`, `compiled`, `seen in the simulator`, `tried on t
 | Q | Aquarium water with real waves, splashes and current; Pet that feels movement (0.27.0) | compiled and seen in the simulator | `docs/system.md`, `docs/phase-8.md`, `docs/ui/aquarium/`, `docs/ui/pet/` |
 | B | Fixes 1-6, consumption (slow loop, motion sensor off, labels in flash) and an aquarium that can be shaken (0.28.0) | compiled and seen in the simulator | `docs/review-0.28.0.md`, `docs/system.md`, `docs/ui/aquarium/` |
 | K | Shortcuts (0.29.0): holding PREV, OK or NEXT opens Voice Memos, Assistant, Light, in standby too; Settings, Shortcuts | compiled and seen in the simulator | `docs/shortcuts.md`, `docs/ui/shortcuts/` |
+| F | Menu (0.30.0): Control folder, Games with Motion, Flying and Classics inside, Update and hardware tests in Settings, OK held for Favorites | compiled and seen in the simulator | `docs/system.md`, `docs/ui/menu/`; proposals for 1.0 in `docs/version-1.0.md` |
 
 ### Resuming
 
@@ -58,8 +59,9 @@ Update this section before every interruption: what is halfway, what blocks, nex
   English; screenshots with sample data in English.
 - **AI assistant:** steps 1-3 done in 0.25.0, tests in `docs/ai-assistant.md`. Next, on request: Note taker and voice.
   The user enters the key from the phone: never in chat, in the repository or in the logs.
-- **Next step:** the user was installing 0.24.0, outcome not reported; ok asked for the flash of 0.29.0 (0.26.0, 0.27.0 and
-  0.28.0 not reported). Tests of 0.29.0 in `docs/shortcuts.md`. Tests of 0.28.0 in `docs/review-0.28.0.md`. Tests of Water and Pet
+- **Towards 1.0:** the user has to choose among the proposals of `docs/version-1.0.md`.
+- **Next step:** the user was installing 0.24.0, outcome not reported; ok asked for the flash of 0.30.0 (0.26.0 to
+  0.29.0 not reported). Tests of 0.30.0 in `docs/system.md`, Menu. Tests of 0.29.0 in `docs/shortcuts.md`. Tests of 0.28.0 in `docs/review-0.28.0.md`. Tests of Water and Pet
   in row Q. Tests of `docs/lan-ports.md` and `docs/phase-11.md`, first of all Power Save (the sleep of the processor cannot be
   tried in the simulator; if it gives trouble it is turned off in Settings, Display). Then those of `docs/system.md` and
   `docs/phase-10.md` (no outcome reported for 0.19.0, 0.20.0 and 0.23.0).
@@ -93,7 +95,7 @@ Update this section before every interruption: what is halfway, what blocks, nex
   `_GUARD`, `_BLE_REMOTE`, `_UPLOAD`, `_MEMO`, `_JOIN`, `_IRDB`, `_IR`, `_NOISE`, `_I2C`, `_LAN_NEW`, `_WAKE_LOG`, `_REST` (=1: on
   battery, the log tells when it rests), `_SCREEN_OFF` and `_SPLASH` (seconds), `_CLOCK` (startup time, seconds since 1970); the
   step `wifi:high` of `tools/simu_shot.py`, after the app opens, simulates the connection. `SIMU_SHOT_STORAGE` gives a starting
-  memory. It starts on the dashboard: `ok` opens the menu, where `prev` goes to Settings, Games, Tools, Lab, Daily, Favorites.
+  memory. It starts on the dashboard: `ok` opens the menu, where `prev` goes to Settings, Games, Tools, Lab, Control, Daily, Favorites.
 - The main loop is `common/main_loop`: alarms (`alarms::service()`), then app, then display. An app that must not be interrupted
   calls at each cycle `screen_off::stayOn()` (display on) and `alarms::service().hold()` (microphone or installation).
 - The loop slows down to 8 ms when nothing changes: whoever must be read more often without pictures, buttons, movement, sound or
@@ -110,7 +112,7 @@ Update this section before every interruption: what is halfway, what blocks, nex
   In the simulator `CHAIN_CAPTAIN_SIMU_OTA` chooses the outcome. The real key is generated only on the computer of the user.
 - About still shows "V0.2" (original screen); the version of Capitano is `PROJECT_VER`, visible at startup, in Update and in
   Settings, where five presses on the line open About.
-- Folders: they are registered with `launcher::installInFolder()` in `main/main.cpp` and `simu/main.cpp`. Empty folders show
+- Folders, also inside another one (`parentOf()`): the apps are registered with `launcher::installInFolder()` in `main/main.cpp` and `simu/main.cpp`. Empty folders show
   "No apps yet". Icons: SVG in `main/assets/images/` with outline `#FFFDEA` and background `#F4F4F5`.
 - PlatformIO does not notice new source files in a build already configured: after adding some, delete `.pio`.
 - The build of the firmware needs `dl.espressif.com`, `components.espressif.com` and `components-file.espressif.com`,
@@ -144,9 +146,9 @@ Update this section before every interruption: what is halfway, what blocks, nex
   `main/apps/app_settings/view/menu/`).
 - PREV/NEXT scroll, OK confirms, a short press of the red button = Home. Nothing else on the red button.
 - First screen: the dashboard (`main/apps/app_launcher/view/dashboard.cpp`). The red button in the menu returns there.
-- Menu, in the order asked by the user: Quick Notes (the original Recorder), Favorites, the folders Daily, Lab, Tools and Games,
-  which open the same carousel with their own apps, and Settings last. Pomodoro is in Daily, IR Copy and Bubble Level in Tools,
-  Remotes, Universal Remote and BLE Remote in Lab. Whoever renames an app should update `RenamedApps` in `shortcut.cpp`. Chain IoT
+- Menu, in the order asked by the user: Quick Notes (the original Recorder), Favorites, the folders Daily, Control (since 0.30.0),
+  Lab, Tools and Games, which open the same carousel with their own apps, and Settings last. The content of each one is in
+  `docs/system.md`; no more than about 10 items in a list. Whoever renames an app should update `RenamedApps` in `shortcut.cpp`. Chain IoT
   was removed (last commit: `e322145`).
 
 ## Features

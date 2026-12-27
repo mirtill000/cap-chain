@@ -36,10 +36,13 @@ void setup()
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppNightClock>());
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppVoiceMemos>());
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppQr>());
-    // Remote controls, then Wi-Fi, the local network, Bluetooth and infrared.
-    launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppRemotes>());
-    launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppUniversal>());
-    launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppBleRemote>());
+    // Everything that commands other devices.
+    launcher::installInFolder(launcher::Folder::Control, std::make_unique<AppRemotes>());
+    launcher::installInFolder(launcher::Folder::Control, std::make_unique<AppUniversal>());
+    launcher::installInFolder(launcher::Folder::Control, std::make_unique<AppBleRemote>());
+    launcher::installInFolder(launcher::Folder::Control, std::make_unique<AppIrCopy>());
+    launcher::installInFolder(launcher::Folder::Control, std::make_unique<AppIrAnalyzer>());
+    // Wi-Fi, the local network, then Bluetooth.
     launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppWifiScan>());
     launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppWifiSignal>());
     launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppWifiChannels>());
@@ -50,45 +53,43 @@ void setup()
     launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppBleFinder>());
     launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppBleTrackers>());
     launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppBeacons>());
-    launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppIrAnalyzer>());
-    // Those of every day first, those for the device itself last.
-    launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppIrCopy>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppLight>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppStopwatch>());
-    launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppMotionGuard>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppImuBubbleLevel>());
+    launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppMotionGuard>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppTuner>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppSpectrum>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppNoise>());
-    launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppI2cScan>());
-    launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppMotionTest>());
-    launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppUpdate>());
-    // What gathers the others, then movement, flying, rhythm and buttons, and the pastimes.
+    // What gathers the others. The folders of the games come before these.
+    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppPet>());
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppDailyChallenge>());
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppTrophies>());
-    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppTinyPlanet>());
-    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppGoneFishing>());
-    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppMoonLander>());
-    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppSkiSlalom>());
-    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppSafeCracker>());
-    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppGyroPong>());
-    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppLighthouse>());
-    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppTeaTime>());
-    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppMarbleMaze>());
-    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppSandArt>());
-    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppFlightSchool>());
-    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppPaperPilot>());
-    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppSkyGlider>());
-    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppMailPlane>());
-    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppFinalApproach>());
-    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppBeatTap>());
-    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppSequence>());
-    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppReflex>());
-    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppSnake>());
-    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppBricks>());
-    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppTiles>());
-    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppDice>());
-    launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppPet>());
+    launcher::installInFolder(launcher::Folder::Motion, std::make_unique<AppTinyPlanet>());
+    launcher::installInFolder(launcher::Folder::Motion, std::make_unique<AppGoneFishing>());
+    launcher::installInFolder(launcher::Folder::Motion, std::make_unique<AppMoonLander>());
+    launcher::installInFolder(launcher::Folder::Motion, std::make_unique<AppSkiSlalom>());
+    launcher::installInFolder(launcher::Folder::Motion, std::make_unique<AppSafeCracker>());
+    launcher::installInFolder(launcher::Folder::Motion, std::make_unique<AppGyroPong>());
+    launcher::installInFolder(launcher::Folder::Motion, std::make_unique<AppLighthouse>());
+    launcher::installInFolder(launcher::Folder::Motion, std::make_unique<AppTeaTime>());
+    launcher::installInFolder(launcher::Folder::Motion, std::make_unique<AppMarbleMaze>());
+    launcher::installInFolder(launcher::Folder::Motion, std::make_unique<AppSandArt>());
+    launcher::installInFolder(launcher::Folder::Flying, std::make_unique<AppFlightSchool>());
+    launcher::installInFolder(launcher::Folder::Flying, std::make_unique<AppPaperPilot>());
+    launcher::installInFolder(launcher::Folder::Flying, std::make_unique<AppSkyGlider>());
+    launcher::installInFolder(launcher::Folder::Flying, std::make_unique<AppMailPlane>());
+    launcher::installInFolder(launcher::Folder::Flying, std::make_unique<AppFinalApproach>());
+    launcher::installInFolder(launcher::Folder::Classics, std::make_unique<AppSnake>());
+    launcher::installInFolder(launcher::Folder::Classics, std::make_unique<AppBricks>());
+    launcher::installInFolder(launcher::Folder::Classics, std::make_unique<AppTiles>());
+    launcher::installInFolder(launcher::Folder::Classics, std::make_unique<AppBeatTap>());
+    launcher::installInFolder(launcher::Folder::Classics, std::make_unique<AppSequence>());
+    launcher::installInFolder(launcher::Folder::Classics, std::make_unique<AppReflex>());
+    launcher::installInFolder(launcher::Folder::Classics, std::make_unique<AppDice>());
+    // Opened from the pages of Settings.
+    launcher::installInFolder(launcher::Folder::Settings, std::make_unique<AppUpdate>());
+    launcher::installInFolder(launcher::Folder::Settings, std::make_unique<AppMotionTest>());
+    launcher::installInFolder(launcher::Folder::Settings, std::make_unique<AppI2cScan>());
 }
 
 void loop()

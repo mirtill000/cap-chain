@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <apps/app_launcher/favorites.h>
 #include <apps/app_launcher/folders.h>
+#include <apps/app_launcher/next_app.h>
 #include <apps/app_launcher/held_apps.h>
 #include <apps/app_remotes/remote_book.h>
 #include <array>
@@ -228,6 +229,12 @@ void AppSettings::onRunning()
     } else if (_open_about_requested) {
         openAboutPage();
     }
+    if (_open_app_requested != nullptr) {
+        // It comes back here.
+        launcher::openNext(std::exchange(_open_app_requested, nullptr), getAppInfo().name);
+        close();
+        return;
+    }
     if (_open_rgb_test_requested) {
         openRgbTestPage();
     }
@@ -249,6 +256,7 @@ void AppSettings::onClose()
     _active_page_initialized         = false;
     _open_date_time_editor_requested = false;
     _open_about_requested            = false;
+    _open_app_requested              = nullptr;
     _open_rgb_test_requested         = false;
     if (_power_button_double_click_guard_active) {
         if (!GetHAL().setPowerButtonDoubleClickEnabled(_power_button_double_click_was_enabled)) {
@@ -268,10 +276,12 @@ void AppSettings::openRootMenu()
     auto& device = sections.emplace_back("Device");
     device.addItem<ActionItem>("Display", [this]() { requestDevicePage(DevicePage::Display); });
     device.addItem<ActionItem>("Sound", [this]() { requestDevicePage(DevicePage::Sound); });
-    device.addItem<ActionItem>("Dashboard", [this]() { requestDevicePage(DevicePage::Dashboard); });
-    device.addItem<ActionItem>("Shortcuts", [this]() { requestDevicePage(DevicePage::Shortcuts); });
-    device.addItem<ActionItem>("Favorites", [this]() { requestDevicePage(DevicePage::Favorites); });
     device.addItem<ActionItem>("Date & Time", [this]() { requestDevicePage(DevicePage::DateTime); });
+
+    auto& menu = sections.emplace_back("Menu");
+    menu.addItem<ActionItem>("Dashboard", [this]() { requestDevicePage(DevicePage::Dashboard); });
+    menu.addItem<ActionItem>("Favorites", [this]() { requestDevicePage(DevicePage::Favorites); });
+    menu.addItem<ActionItem>("Shortcuts", [this]() { requestDevicePage(DevicePage::Shortcuts); });
 
     auto& wifi = sections.emplace_back("Wi-Fi");
     wifi.addItem<ActionItem>("Configure Wi-Fi", [this]() { requestNetworkPage(NetworkPage::Wifi); });
@@ -280,9 +290,12 @@ void AppSettings::openRootMenu()
 
     auto& hardware = sections.emplace_back("Hardware Test");
     hardware.addItem<ActionItem>("RGB Test", [this]() { _open_rgb_test_requested = true; });
+    hardware.addItem<ActionItem>("Motion Test", [this]() { _open_app_requested = "Motion Test"; });
+    hardware.addItem<ActionItem>("I2C Scan", [this]() { _open_app_requested = "I2C Scan"; });
 
     auto& system      = sections.emplace_back("System");
     _capitano_version = "Capitano " + GetHAL().otaCurrentVersion();
+    system.addItem<ActionItem>("Update", [this]() { _open_app_requested = "Update"; });
     system.addItem<ActionItem>(_capitano_version, [this]() {
         const auto now = GetHAL().millis();
         if (now - _version_clicked_at > 900) _version_clicks = 0;
@@ -643,8 +656,11 @@ void AppSettings::openDevicePage(DevicePage page)
         case DevicePage::Favorites: {
             const auto favorites = launcher::loadFavorites();
             _app_names.clear();
-            std::vector<std::pair<std::string_view, std::vector<std::string>>> groups = {
-                {"Favorites", {}}, {"Daily", {}}, {"Lab", {}}, {"Tools", {}}, {"Games", {}}};
+            // Those of the main carousel come first, those of Settings last.
+            std::vector<std::pair<std::string_view, std::vector<std::string>>> groups;
+            for (std::size_t folder = 0; folder <= launcher::FolderCount; ++folder) {
+                groups.push_back({launcher::folderName(static_cast<launcher::Folder>(folder)), {}});
+            }
             for (const auto& app : mooncake::GetMooncake().getAllAppProps()) {
                 if (app.info.icon != nullptr && app.info.name != getAppInfo().name) {
                     const auto folder = launcher::folderOf(app.appID);

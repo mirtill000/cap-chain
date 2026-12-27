@@ -45,6 +45,7 @@ private:
     std::vector<view::ShortcutTile> _shortcut_tiles();
     std::uint32_t _app_color(int appId);
     void _update_folder();
+    void _toggle_favorite(int appId);
     std::vector<mooncake::AppProps_t> _items();
 
     std::unique_ptr<view::LauncherView> _view;

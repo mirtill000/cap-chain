@@ -1,6 +1,6 @@
 # Universal
 
-Universal remote, in Lab. It works like that of the Unleashed firmware for Flipper Zero, with the graphics of Capitano: it sends
+Universal remote, in Control. It works like that of the Unleashed firmware for Flipper Zero, with the graphics of Capitano: it sends
 all the known codes of a button one after the other until the appliance answers.
 
 ## Use

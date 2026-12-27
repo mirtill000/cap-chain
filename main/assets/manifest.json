@@ -534,6 +534,34 @@
             "height": 100
         },
         {
+            "source": "images/folders/control.svg",
+            "symbol": "image_folder_control",
+            "format": "GFX_INDEXED_RUNS",
+            "width": 100,
+            "height": 100
+        },
+        {
+            "source": "images/folders/motion.svg",
+            "symbol": "image_folder_motion",
+            "format": "GFX_INDEXED_RUNS",
+            "width": 100,
+            "height": 100
+        },
+        {
+            "source": "images/folders/flying.svg",
+            "symbol": "image_folder_flying",
+            "format": "GFX_INDEXED_RUNS",
+            "width": 100,
+            "height": 100
+        },
+        {
+            "source": "images/folders/classics.svg",
+            "symbol": "image_folder_classics",
+            "format": "GFX_INDEXED_RUNS",
+            "width": 100,
+            "height": 100
+        },
+        {
             "source": "images/status/no_sound.svg",
             "symbol": "image_status_no_sound",
             "format": "LVGL_A8",

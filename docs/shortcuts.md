@@ -15,7 +15,8 @@ They are changed in Settings, Shortcuts: for each button any app or "Nothing". T
 - **Dashboard**: the bar at the bottom fills up with the name of the app. Releasing the button before the end cancels.
 - **In standby** (display off, dimmed or with the screensaver): wherever you are, also inside an app, which closes as with the
   red button. A short press only wakes the display, as before.
-- **With the menu or an app in use** they do not work: there, held buttons are already used to scroll, write and speak.
+- **With the menu or an app in use** they do not work: there, held buttons are already used to scroll, write and speak. In the menu
+  OK held on an app adds it to Favorites (0.30.0).
 
 "In standby", at the end of the page, turns them off while the display is off: useful if the buttons get pressed by themselves
 in a pocket, because that of Assistant sends what it hears to Gemini.

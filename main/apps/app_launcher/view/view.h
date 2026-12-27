@@ -22,6 +22,8 @@ public:
     ~LauncherView() override;
 
     std::function<void(int appId)> onAppClicked;
+    // OK stays down on an app, which then does not open. Not for folders and Settings.
+    std::function<void(int appId)> onAppHeld;
     // When set, Home leaves this carousel instead of returning to its first item.
     std::function<void()> onHome;
 
@@ -78,6 +80,7 @@ private:
     StatusBar _status_bar;
     PanelPhase _panel_phase                      = PanelPhase::Showing;
     std::uint32_t _return_at                     = 0;
+    std::uint32_t _pressed_at                    = 0;
     std::uint32_t _last_motion_tick              = 0;
     int _panel_selected_index                    = 0;
     float _last_selector_x                       = 0.0F;
@@ -94,6 +97,7 @@ private:
     bool _render_requested   = true;
 
     void configureAnimations();
+    void updateHold(std::uint32_t currentTime);
     void beginPanelHide();
     void beginPanelReturn();
     void updatePanel(std::uint32_t currentTime);
