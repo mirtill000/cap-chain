@@ -181,7 +181,7 @@ void AquariumScreensaver::drawWeed(lgfx::LGFX_Sprite& canvas, float x, float hei
 void AquariumScreensaver::drawFish(lgfx::LGFX_Sprite& canvas, const aquarium::Fish& fish) const
 {
     // It turns by getting shorter, never thinner than its face.
-    const float side  = fish.facing >= 0.0F ? std::max(fish.facing, 0.25F) : std::min(fish.facing, -0.25F);
+    const float side  = fish.facing >= 0.0F ? std::max(fish.facing, 0.42F) : std::min(fish.facing, -0.42F);
     const float nose  = std::clamp(fish.speed.y * 0.012F, -0.5F, 0.5F);
     const float x     = fish.place.x;
     const float y     = fish.place.y;
@@ -190,11 +190,19 @@ void AquariumScreensaver::drawFish(lgfx::LGFX_Sprite& canvas, const aquarium::Fi
 
     aquarium::FishPose pose;
     pose.center = {_center_x + x * _cos + y * _sin, _center_y + x * _sin - y * _cos};
-    pose.along  = {ahead * _cos + rise * _sin, ahead * _sin - rise * _cos};
-    pose.up     = {fish.size * _sin, -fish.size * _cos};
-    pose.size   = fish.size;
-    pose.swing  = fish.swing;
-    pose.fear   = fish.fear;
+    // Turned by the water, counterclockwise.
+    const float roll_sin = std::sin(fish.roll);
+    const float roll_cos = std::cos(fish.roll);
+    const auto turned    = [&](float right, float above) -> gfx::Point {
+        const float to_right = right * roll_cos - above * roll_sin;
+        const float to_top   = right * roll_sin + above * roll_cos;
+        return {to_right * _cos + to_top * _sin, to_right * _sin - to_top * _cos};
+    };
+    pose.along = turned(ahead, rise);
+    pose.up    = turned(0.0F, fish.size);
+    pose.size  = fish.size;
+    pose.swing = fish.swing;
+    pose.fear  = fish.fear;
     // They stay easier to see than the rest.
     pose.shade = _sky.shade * 0.6F;
     aquarium::drawFish(canvas, fish.kind, pose);
@@ -300,11 +308,33 @@ void AquariumScreensaver::drawWaterBody(lgfx::LGFX_Sprite& canvas) const
     }
 }
 
+void AquariumScreensaver::drawRays(lgfx::LGFX_Sprite& canvas) const
+{
+    if (_sky.sun < 0.0F) {
+        return;
+    }
+    // They come from where the sun is.
+    const float lean          = 34.0F * (0.5F - _sky.sun);
+    const std::uint32_t color = aquarium::mix(_sky.water, White, 0.20F * (1.0F - _sky.shade));
+    for (int index = 0; index < 3; ++index) {
+        const float order = static_cast<float>(index);
+        const float x     = -62.0F + 58.0F * order + 9.0F * std::sin(_aquarium.time() * 0.31F + order * 2.1F);
+        const float wide  = 9.0F + 4.0F * std::sin(_aquarium.time() * 0.47F + order * 1.7F);
+        const Pixel left  = at(x - wide, _aquarium.surface(x - wide) - 2.0F);
+        const Pixel right = at(x + wide, _aquarium.surface(x + wide) - 2.0F);
+        const Pixel down  = at(x - lean - 1.7F * wide, -24.0F);
+        const Pixel end   = at(x - lean + 1.7F * wide, -24.0F);
+        canvas.fillTriangle(left.x, left.y, right.x, right.y, down.x, down.y, color);
+        canvas.fillTriangle(right.x, right.y, down.x, down.y, end.x, end.y, color);
+    }
+}
+
 void AquariumScreensaver::draw(lgfx::LGFX_Sprite& canvas) const
 {
     canvas.fillScreen(_sky.air);
     drawSky(canvas);
     drawWaterBody(canvas);
+    drawRays(canvas);
     drawBand(canvas, &AquariumScreensaver::deep, -Far, _sky.deep);
     for (const auto& weed : Weeds) {
         drawWeed(canvas, weed.x, weed.height, weed.color);
@@ -317,8 +347,21 @@ void AquariumScreensaver::draw(lgfx::LGFX_Sprite& canvas) const
             canvas.fillSmoothCircle(place.x, place.y, radius - 2, _sky.water);
         }
     }
+    for (const auto& fizz : _aquarium.fizz()) {
+        if (fizz.radius > 0.0F) {
+            const Pixel place = at(fizz.place.x, fizz.place.y);
+            canvas.fillSmoothCircle(place.x, place.y, rounded(fizz.radius), lit(White));
+        }
+    }
     for (const auto& fish : _aquarium.fish()) {
         drawFish(canvas, fish);
+    }
+    for (std::size_t index = 0; index < _aquarium.grains().size(); ++index) {
+        const auto& grain = _aquarium.grains()[index];
+        if (grain.afloat) {
+            const Pixel place = at(grain.place.x, grain.place.y);
+            canvas.fillSmoothCircle(place.x, place.y, index % 3 == 0 ? 2 : 1, lit(index % 2 == 0 ? Sand : Pebble));
+        }
     }
     drawBand(canvas, &AquariumScreensaver::sand, -Far, lit(Sand));
     for (int index = 0; index < 9; ++index) {

@@ -36,6 +36,8 @@ private:
     void drawCrab(lgfx::LGFX_Sprite& canvas) const;
     // With its surface and the drops above it.
     void drawWaterBody(lgfx::LGFX_Sprite& canvas) const;
+    // Of the sun, down to the deep water.
+    void drawRays(lgfx::LGFX_Sprite& canvas) const;
     // Sun, moon and stars.
     void drawSky(lgfx::LGFX_Sprite& canvas) const;
     // Darker at night.

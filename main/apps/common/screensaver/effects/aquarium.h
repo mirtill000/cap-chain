@@ -38,6 +38,13 @@ struct Fish {
     float swing = 0.0F;
     // From 1 to 0 after a fright.
     float fear = 0.0F;
+    // What the water does to it, besides its own speed.
+    Vector carried;
+    // Radians, counterclockwise. It rights itself.
+    float roll       = 0.0F;
+    float roll_speed = 0.0F;
+    // They swim with strokes, and glide in between.
+    float stroke = 0.0F;
 };
 
 struct Bubble {
@@ -52,6 +59,20 @@ struct Drop {
     Vector speed;
     // 0 when there is none.
     float radius = 0.0F;
+};
+
+// Air beaten into the water by the waves.
+struct Fizz {
+    Vector place;
+    // 0 when there is none.
+    float radius = 0.0F;
+};
+
+// Of the sand, lifted by a shake.
+struct Grain {
+    Vector place;
+    Vector speed;
+    bool afloat = false;
 };
 
 struct Crab {
@@ -116,6 +137,14 @@ public:
     {
         return _drops;
     }
+    const std::array<Fizz, 18>& fizz() const
+    {
+        return _fizz;
+    }
+    const std::array<Grain, 24>& grains() const
+    {
+        return _grains;
+    }
     const Crab& crab() const
     {
         return _crab;
@@ -126,8 +155,11 @@ private:
     void swim(Fish& fish, float seconds);
     void moveWater(float seconds, const Motion& motion);
     void splash(float seconds);
+    void foam(Fizz& fizz, float seconds);
+    void sink(Grain& grain, float seconds);
     void fly(Drop& drop, float seconds);
-    float depth(const Fish& fish) const;
+    float depth(const Fish& fish, float seconds) const;
+    void tumble(Fish& fish, float seconds) const;
     void makeRoom(Fish& first, Fish& second, float seconds) const;
     void rise(Bubble& bubble, float seconds);
     void walk(float seconds);
@@ -137,6 +169,13 @@ private:
     motion_game::Random _random;
     float _time  = 0.0F;
     float _angle = 0.0F;
+    // Degrees per second: how fast the glass turns, with its direction and without. They differ when it is shaken.
+    float _turning = 0.0F;
+    float _shaking = 0.0F;
+    // How much faster than the water the glass turns.
+    float _drag = 0.0F;
+    // From 0, calm, to 1. It takes a while to end.
+    float _stir = 0.0F;
     // Height of the surface at rest.
     float _level = Surface;
     // The glass is wider when it stands on a corner: the waves reach its sides. From 0.7 to 1.
@@ -145,6 +184,8 @@ private:
     std::vector<Fish> _fish;
     std::array<Bubble, 12> _bubbles{};
     std::array<Drop, 14> _drops{};
+    std::array<Fizz, 18> _fizz{};
+    std::array<Grain, 24> _grains{};
     Crab _crab;
 };
 

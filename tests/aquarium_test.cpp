@@ -182,6 +182,63 @@ void testPush()
     CHECK(highest > 1.0F && highest < 5.0F);
 }
 
+// Shaken by hand, everything can still be followed with the eyes. It used to jump by more than 90 pixels.
+void testShake()
+{
+    for (const float hertz : {3.0F, 5.0F, 7.0F}) {
+        for (const float degrees : {30.0F, 60.0F, 90.0F}) {
+            Aquarium tank(3);
+            std::vector<Vector> places(tank.fish().size());
+            double way          = 0.0;
+            float longest       = 0.0F;
+            bool foam           = false;
+            bool sand           = false;
+            constexpr int Steps = 200;
+            for (int step = 0; step < Steps; ++step) {
+                const float phase = 6.2831853F * hertz * Step * static_cast<float>(step);
+                // The gyroscope measures no more than 1000.
+                const float rate = 6.2831853F * hertz * degrees * std::cos(phase);
+                Motion motion    = held(degrees * std::sin(phase), std::clamp(rate, -1000.0F, 1000.0F));
+                motion.push      = {2.5F * std::sin(phase + 1.0F), 0.0F};
+                motion.force     = 1.0F + 2.0F * std::abs(std::sin(phase + 1.0F));
+                tank.step(Step, motion);
+                checkLife(tank);
+                const float sine   = std::sin(tank.angle() / 57.29578F);
+                const float cosine = std::cos(tank.angle() / 57.29578F);
+                for (std::size_t index = 0; index < places.size(); ++index) {
+                    const Vector& place = tank.fish()[index].place;
+                    const Vector screen = {place.x * cosine + place.y * sine, place.x * sine - place.y * cosine};
+                    CHECK(std::abs(screen.x) < 105.0F && std::abs(screen.y) < 105.0F);
+                    CHECK(std::abs(tank.fish()[index].roll) <= 1.0F);
+                    if (step > 0) {
+                        const float jump = std::hypot(screen.x - places[index].x, screen.y - places[index].y);
+                        longest          = std::max(longest, jump);
+                        way += static_cast<double>(jump);
+                    }
+                    places[index] = screen;
+                }
+                foam = foam || std::any_of(tank.fizz().begin(), tank.fizz().end(),
+                                           [](const Fizz& fizz) { return fizz.radius > 0.0F; });
+                sand = sand || std::any_of(tank.grains().begin(), tank.grains().end(),
+                                           [](const Grain& grain) { return grain.afloat; });
+            }
+            CHECK(longest < 24.0F);
+            CHECK(way / (Steps * static_cast<double>(places.size())) < 6.0);
+            CHECK(foam && sand);
+            // Then all is quiet again.
+            for (int step = 0; step < 900; ++step) {
+                tank.step(Step, {});
+            }
+            CHECK_NEAR(tank.angle(), 0.0, 1.0);
+            for (const auto& fish : tank.fish()) {
+                CHECK(fish.fear == 0.0F && std::abs(fish.roll) < 0.1F);
+            }
+            CHECK(std::none_of(tank.grains().begin(), tank.grains().end(),
+                               [](const Grain& grain) { return grain.afloat; }));
+        }
+    }
+}
+
 }  // namespace
 
 int main()
@@ -189,6 +246,7 @@ int main()
     testWater();
     testLevel();
     testPush();
+    testShake();
     for (std::uint32_t seed = 1; seed <= 6; ++seed) {
         Aquarium tank(seed);
         float moved = 0.0F;
