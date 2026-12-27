@@ -48,6 +48,7 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 | P | LAN Ports con fingerprint di servizi e dispositivo, nuova icona di Assistant (0.26.0) | compilato e visto nel simulatore | `docs/lan-ports.md`, `docs/ui/lan-ports/` |
 | Q | Acqua dell'acquario con onde vere, spruzzi e corrente; Pet che sente i movimenti (0.27.0) | compilato e visto nel simulatore | `docs/system.md`, `docs/phase-8.md`, `docs/ui/aquarium/`, `docs/ui/pet/` |
 | B | Correzioni 1-6, consumi (ciclo lento, sensore di movimento spento, etichette in flash) e acquario che si può scuotere (0.28.0) | compilato e visto nel simulatore | `docs/review-0.28.0.md`, `docs/system.md`, `docs/ui/aquarium/` |
+| K | Scorciatoie (0.29.0): tenere PREV, OK o NEXT apre Voice Memos, Assistant, Light, anche in standby; Settings, Shortcuts | compilato e visto nel simulatore | `docs/shortcuts.md`, `docs/ui/shortcuts/` |
 
 ### Ripresa
 
@@ -55,7 +56,7 @@ Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa bloc
 
 - **Assistente AI:** passi 1-3 fatti nella 0.25.0, prove in `docs/ai-assistant.md`. Prossimi, su richiesta: Note taker e voce.
   La chiave la mette l'utente dal telefono: mai in chat, nel repository o nei log.
-- **Prossimo passo:** la 0.24.0 la stava installando l'utente, esito non riferito; ok al flash della 0.28.0 (0.26.0 e 0.27.0 non riferite). Prove della 0.28.0 in `docs/review-0.28.0.md`. Prove di Acqua e Pet nella riga Q. Prove di `docs/lan-ports.md` e di `docs/phase-11.md`, prima di tutto Power Save (il sonno del
+- **Prossimo passo:** la 0.24.0 la stava installando l'utente, esito non riferito; chiesto l'ok al flash della 0.29.0 (0.26.0, 0.27.0 e 0.28.0 non riferite). Prove della 0.29.0 in `docs/shortcuts.md`. Prove della 0.28.0 in `docs/review-0.28.0.md`. Prove di Acqua e Pet nella riga Q. Prove di `docs/lan-ports.md` e di `docs/phase-11.md`, prima di tutto Power Save (il sonno del
   processore non si prova nel simulatore; se dà problemi si spegne in Settings, Display). Poi quelle di `docs/system.md` e
   `docs/phase-10.md` (nessun esito riferito per 0.19.0, 0.20.0 e 0.23.0).
   Se l'utente dice che la sveglia non accende il dispositivo da spento, vedi i limiti in `docs/alarm.md`: provare a spegnere
