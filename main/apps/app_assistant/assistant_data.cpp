@@ -293,13 +293,13 @@ const char* problemText(int status, const std::string& answer)
     // A wrong key has the same status as a wrong request.
     if (status == 401 || status == 403 || answer.find("API_KEY_INVALID") != std::string::npos ||
         answer.find("API key") != std::string::npos) {
-        return "Gemini refuses the key. NEXT, then Key and model, to change it.";
+        return "Gemini rejected the key. Press NEXT, then Key and model, to change it.";
     }
     switch (status) {
         case 200:
             return "I did not understand. Try with other words.";
         case 402:
-            return "The credit of the key is over. Add some in Google AI Studio.";
+            return "The key has run out of credit. Add some in Google AI Studio.";
         case 404:
             return "This model is not available any more. Change it in Key and model.";
         case 429:

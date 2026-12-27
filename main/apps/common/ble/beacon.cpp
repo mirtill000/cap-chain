@@ -201,7 +201,7 @@ std::string explain(const Beacon& beacon)
     } else if (beacon.idSize > 0) {
         text = "It repeats a number, so that an app can tell where you are. It only talks: it does not see you.";
     } else {
-        text = "It tells how it is.";
+        text = "It reports its own status.";
     }
     if (beacon.telemetry) {
         char part[64]     = {};

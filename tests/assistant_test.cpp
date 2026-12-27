@@ -104,11 +104,11 @@ void testReply()
 {
     Reply reply;
     CHECK(parseReply(R"({"status":"requires_action","steps":[{"type":"thought","signature":"abc"},
-        {"type":"function_call","id":"1","name":"add_to_list","arguments":{"heard":"latte e uova","list":"shopping",
-        "items":["Latte"," ","6 uova"]}},
+        {"type":"function_call","id":"1","name":"add_to_list","arguments":{"heard":"milk and eggs","list":"shopping",
+        "items":["Milk"," ","6 eggs"]}},
         {"type":"function_call","name":"start_timer","arguments":{"heard":"x","minutes":10}}]})",
                      reply));
-    CHECK(reply.heard == "latte e uova");
+    CHECK(reply.heard == "milk and eggs");
     CHECK(reply.commands.size() == 2);
     CHECK(reply.commands[0].kind == Command::Kind::AddItems && reply.commands[0].items.size() == 2);
     CHECK(reply.commands[1].kind == Command::Kind::StartTimer && reply.commands[1].minutes == 10);
@@ -164,19 +164,19 @@ void testLists()
     bool changed = false;
     Command add;
     add.kind  = Command::Kind::AddItems;
-    add.items = {"Latte", "Uova"};
-    CHECK(applyToLists(add, lists, changed) == "Added to Shopping:\nLatte\nUova");
+    add.items = {"Milk", "Eggs"};
+    CHECK(applyToLists(add, lists, changed) == "Added to Shopping:\nMilk\nEggs");
     CHECK(changed);
     changed   = false;
-    add.items = {"latte"};
-    CHECK(applyToLists(add, lists, changed) == "Already in Shopping:\nlatte");
+    add.items = {"milk"};
+    CHECK(applyToLists(add, lists, changed) == "Already in Shopping:\nmilk");
     CHECK(!changed);
     add.kind  = Command::Kind::CheckOff;
-    add.items = {"latte", "pane"};
-    CHECK(applyToLists(add, lists, changed) == "Done in Shopping:\nLatte\nNot found in Shopping:\npane");
+    add.items = {"milk", "bread"};
+    CHECK(applyToLists(add, lists, changed) == "Done in Shopping:\nMilk\nNot found in Shopping:\nbread");
     CHECK(changed);
     add.kind = Command::Kind::ShowList;
-    CHECK(applyToLists(add, lists, changed) == "Shopping:\nUova");
+    CHECK(applyToLists(add, lists, changed) == "Shopping:\nEggs");
     add.list = lists::Kind::ToDo;
     CHECK(applyToLists(add, lists, changed) == "To do: nothing");
     add.kind = Command::Kind::TakeNote;
