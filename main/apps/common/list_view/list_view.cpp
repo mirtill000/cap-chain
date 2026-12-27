@@ -8,6 +8,7 @@
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
+#include <apps/common/text_view/plain_text.h>
 #include <apps/common/toast/toast.h>
 #include <assets/assets.h>
 #include <cmath>
@@ -27,9 +28,11 @@ constexpr int SelectorInset = 4;
 constexpr int TextInset     = 14;
 constexpr int BarsWidth     = 27;
 constexpr int BottomMargin  = 16;
+constexpr int MarkRadius    = 11;
 
 const lgfx::LVGLFont HeaderFont{&font_noto_sans_semibold_16};
 const lgfx::LVGLFont TitleFont{&font_noto_sans_semibold_20};
+const lgfx::LVGLFont MarkedFont{&font_noto_sans_semibold_18};
 const lgfx::LVGLFont SubtitleFont{&font_noto_sans_semibold_14};
 
 int rowY(std::size_t index)
@@ -42,6 +45,17 @@ void configureSpring(uitk::AnimateValue& animation, float visualDuration, float 
     auto& options          = animation.springOptions();
     options.visualDuration = visualDuration;
     options.bounce         = bounce;
+}
+
+void drawMark(lgfx::LGFX_Sprite& canvas, int x, int y, bool done, const view::ListTheme& theme)
+{
+    canvas.fillSmoothCircle(x, y, MarkRadius, done ? theme.accent : theme.track);
+    if (done) {
+        canvas.drawWideLine(x - 5, y, x - 1, y + 4, 1.5F, theme.surface);
+        canvas.drawWideLine(x - 1, y + 4, x + 5, y - 4, 1.5F, theme.surface);
+    } else {
+        canvas.fillSmoothCircle(x, y, MarkRadius - 3, theme.surface);
+    }
 }
 
 }  // namespace
@@ -188,12 +202,31 @@ void ListView::draw(std::uint32_t now)
 void ListView::drawRow(lgfx::LGFX_Sprite& canvas, const ListRow& row, int y) const
 {
     canvas.fillSmoothRoundRect(RowX, y, RowWidth, RowHeight, RowRadius, _theme.surface);
+    if (row.mark != ListMark::None) {
+        const bool done      = row.mark == ListMark::Done;
+        constexpr int Middle = RowHeight / 2;
+        constexpr int TitleX = RowX + TextInset + MarkRadius * 2 + 10;
+        drawMark(canvas, RowX + TextInset + MarkRadius, y + Middle, done, _theme);
+        canvas.setTextDatum(lgfx::textdatum_t::middle_left);
+        canvas.setBaseColor(_theme.surface);
+        canvas.setFont(&MarkedFont);
+        canvas.setTextColor(done ? _theme.secondary : _theme.text);
+        // This font has the accents.
+        std::string title = row.title;
+        for (std::size_t size = title.size();
+             size > 0 && canvas.textWidth(title.c_str()) > RowX + RowWidth - TextInset - TitleX;) {
+            title = common::shortened(row.title, --size) + "...";
+        }
+        canvas.drawString(title.c_str(), TitleX, y + Middle + 1);
+        return;
+    }
     const int text_width = RowWidth - TextInset * 2 - (row.bars >= 0 ? TextInset + BarsWidth : 0);
     canvas.setTextDatum(lgfx::textdatum_t::middle_left);
     canvas.setBaseColor(_theme.surface);
     canvas.setFont(&TitleFont);
     canvas.setTextColor(_theme.text);
-    canvas.drawString(fitText(canvas, &TitleFont, row.title, text_width).c_str(), RowX + TextInset, y + 19);
+    canvas.drawString(fitText(canvas, &TitleFont, row.title, text_width).c_str(), RowX + TextInset,
+                      y + (row.subtitle.empty() ? RowHeight / 2 : 19));
     canvas.setFont(&SubtitleFont);
     canvas.setTextColor(_theme.secondary);
     canvas.drawString(fitText(canvas, &SubtitleFont, row.subtitle, text_width).c_str(), RowX + TextInset, y + 40);

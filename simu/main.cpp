@@ -30,6 +30,7 @@ void setup()
     GetMooncake().installApp(std::make_unique<AppSettings>());
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppWeather>());
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppAlarms>());
+    launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppLists>());
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppPomodoroTimer>());
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppNightClock>());
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppVoiceMemos>());

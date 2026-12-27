@@ -18,6 +18,7 @@ extern "C" {
 
 /* GFX images */
 extern const gfx_image_dsc_t image_app_alarms;
+extern const gfx_image_dsc_t image_app_assistant;
 extern const gfx_image_dsc_t image_app_beacons;
 extern const gfx_image_dsc_t image_app_beat_tap;
 extern const gfx_image_dsc_t image_app_ble_finder;
@@ -39,6 +40,7 @@ extern const gfx_image_dsc_t image_app_lan_devices;
 extern const gfx_image_dsc_t image_app_lan_ports;
 extern const gfx_image_dsc_t image_app_light;
 extern const gfx_image_dsc_t image_app_lighthouse;
+extern const gfx_image_dsc_t image_app_lists;
 extern const gfx_image_dsc_t image_app_mail_plane;
 extern const gfx_image_dsc_t image_app_marble_maze;
 extern const gfx_image_dsc_t image_app_moon_lander;
@@ -111,6 +113,7 @@ LV_FONT_DECLARE(font_noto_sans_bold_14);
 LV_FONT_DECLARE(font_noto_sans_medium_24);
 LV_FONT_DECLARE(font_noto_sans_semibold_14);
 LV_FONT_DECLARE(font_noto_sans_semibold_16);
+LV_FONT_DECLARE(font_noto_sans_semibold_18);
 LV_FONT_DECLARE(font_noto_sans_semibold_20);
 LV_FONT_DECLARE(font_noto_sans_semibold_24);
 LV_FONT_DECLARE(font_noto_sans_semibold_32);

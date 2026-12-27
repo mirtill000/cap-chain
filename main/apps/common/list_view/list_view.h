@@ -31,15 +31,23 @@ struct ListTheme {
     std::uint32_t track      = 0xD0D0D0;
 };
 
+// For the rows that can be ticked. Those have a title only.
+enum class ListMark : std::uint8_t {
+    None,
+    Open,
+    Done,
+};
+
 struct ListRow {
     std::string title;
     std::string subtitle;
     // Signal bars lit, 0-4. Hidden when negative.
-    int bars = 0;
+    int bars      = 0;
+    ListMark mark = ListMark::None;
 
     bool operator==(const ListRow& other) const
     {
-        return title == other.title && subtitle == other.subtitle && bars == other.bars;
+        return title == other.title && subtitle == other.subtitle && bars == other.bars && mark == other.mark;
     }
 };
 

@@ -128,3 +128,8 @@ capitano_test(guard_rules_test
 capitano_test(slalom_rules_test
     "${ROOT}/main/apps/app_ski_slalom/slalom_rules.cpp"
 )
+capitano_test(lists_test
+    "${ROOT}/main/apps/app_lists/list_data.cpp"
+    "${ROOT}/main/apps/common/text_view/plain_text.cpp"
+    "${ROOT}/main/apps/common/web/web_page.cpp"
+)

@@ -5,6 +5,21 @@
  */
 #include "web_page.h"
 
+#include <algorithm>
+
+namespace {
+
+int hexValue(char digit)
+{
+    if (digit >= '0' && digit <= '9') {
+        return digit - '0';
+    }
+    digit = static_cast<char>(digit | 0x20);
+    return digit >= 'a' && digit <= 'f' ? digit - 'a' + 10 : -1;
+}
+
+}  // namespace
+
 namespace common {
 
 std::string htmlText(std::string_view text)
@@ -30,6 +45,30 @@ std::string htmlText(std::string_view text)
         }
     }
     return result;
+}
+
+bool findFormField(std::string_view body, std::string_view name, std::string& value)
+{
+    while (!body.empty()) {
+        const std::string_view pair = body.substr(0, body.find('&'));
+        body.remove_prefix(std::min(pair.size() + 1, body.size()));
+        if (pair.size() <= name.size() || pair.substr(0, name.size()) != name || pair[name.size()] != '=') {
+            continue;
+        }
+        const std::string_view text = pair.substr(name.size() + 1);
+        value.clear();
+        for (std::size_t index = 0; index < text.size(); ++index) {
+            if (text[index] == '%' && index + 2 < text.size() && hexValue(text[index + 1]) >= 0 &&
+                hexValue(text[index + 2]) >= 0) {
+                value += static_cast<char>(hexValue(text[index + 1]) * 16 + hexValue(text[index + 2]));
+                index += 2;
+            } else {
+                value += text[index] == '+' ? ' ' : text[index];
+            }
+        }
+        return true;
+    }
+    return false;
 }
 
 bool findUploadedFile(std::string_view content_type, std::string_view body, UploadedFile& file)

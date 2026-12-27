@@ -128,6 +128,20 @@
             "height": 100
         },
         {
+            "source": "images/apps/lists.svg",
+            "symbol": "image_app_lists",
+            "format": "GFX_INDEXED_RUNS",
+            "width": 100,
+            "height": 100
+        },
+        {
+            "source": "images/apps/assistant.svg",
+            "symbol": "image_app_assistant",
+            "format": "GFX_INDEXED_RUNS",
+            "width": 100,
+            "height": 100
+        },
+        {
             "source": "images/apps/lan_devices.svg",
             "symbol": "image_app_lan_devices",
             "format": "GFX_INDEXED_RUNS",
@@ -643,6 +657,20 @@
             "ranges": [
                 "0x20-0x7E",
                 "0xB0"
+            ],
+            "args": [
+                "--no-compress"
+            ]
+        },
+        {
+            "source": "fonts/NotoSans/NotoSans-SemiBold.ttf",
+            "symbol": "font_noto_sans_semibold_18",
+            "size": 18,
+            "bpp": 4,
+            "ranges": [
+                "0x20-0x7E",
+                "0xA1-0xFF",
+                "0x20AC"
             ],
             "args": [
                 "--no-compress"
