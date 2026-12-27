@@ -27,6 +27,7 @@
 #include "app_marble_maze/app_marble_maze.h"
 #include "app_moon_lander/app_moon_lander.h"
 #include "app_motion_test/app_motion_test.h"
+#include "app_night_clock/app_night_clock.h"
 #include "app_noise/app_noise.h"
 #include "app_paper_pilot/app_paper_pilot.h"
 #include "app_pet/app_pet.h"
