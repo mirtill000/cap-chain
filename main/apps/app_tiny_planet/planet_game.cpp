@@ -12,6 +12,7 @@
 #include <array>
 #include <assets/assets.h>
 #include <cmath>
+#include <cstdlib>
 #include <hal/hal.h>
 
 using motion_game::write;
@@ -23,13 +24,16 @@ constexpr int Middle        = ScreenSize / 2;
 constexpr int PlanetY       = Middle + 8;
 constexpr float PlanetSize  = 24.0F;
 constexpr float LastSeconds = 10.0F;
+constexpr char LookKey[]    = "planet_look";
+constexpr char RecordKey[]  = "rec_planet";
 
 constexpr std::uint32_t Space                 = 0x6D67A8;
 constexpr std::uint32_t Star                  = 0xA7A1DA;
 constexpr std::uint32_t BrightStar            = 0xF3E7B3;
 constexpr std::uint32_t Dark                  = 0x3B3668;
-constexpr std::uint32_t Sea                   = 0x8FC7EA;
-constexpr std::uint32_t Land                  = 0x9BD39A;
+constexpr std::uint32_t Moon                  = 0xF3EFE2;
+constexpr std::uint32_t Crater                = 0xD9D2BF;
+constexpr std::uint32_t Locked                = 0x8781BE;
 constexpr std::uint32_t Ring                  = 0x8A84C6;
 constexpr std::uint32_t White                 = 0xFFFFFF;
 constexpr std::uint32_t Danger                = 0xFFB3BC;
@@ -37,6 +41,8 @@ constexpr std::array<std::uint32_t, 6> Colors = {0xF6C453, 0xF29BAE, 0x7CC7B4, 0
 constexpr std::array<std::uint32_t, 6> Marks  = {0xE3A650, 0xE07A90, 0x5BAE9A, 0xDB8A4C, 0x88B45E, 0xA98FDD};
 
 const lgfx::LVGLFont SmallFont{&font_noto_sans_semibold_16};
+const lgfx::LVGLFont NameFont{&font_noto_sans_semibold_24};
+const lgfx::LVGLFont TitleFont{&font_noto_sans_semibold_32};
 
 int rounded(float value)
 {
@@ -103,10 +109,37 @@ void drawBody(lgfx::LGFX_Sprite& canvas, int x, int y, float radius, int look, b
     drawFace(canvas, x, y, radius, edible, 0.0F);
 }
 
-void drawWorld(lgfx::LGFX_Sprite& canvas, int x, int y, float radius, float turn, bool hurt, float open)
+// Those behind the planet, or those in front of it. They only follow it: nothing can touch them.
+void drawMoons(lgfx::LGFX_Sprite& canvas, int x, int y, float radius, float turn, int count, bool front)
 {
+    for (int moon = 0; moon < count; ++moon) {
+        const float angle = turn * 0.03F + 3.14159F * static_cast<float>(moon);
+        if ((std::sin(angle) > 0.0F) != front) {
+            continue;
+        }
+        const float side = std::cos(angle) * radius * 1.45F;
+        const int moon_x = x + rounded(side);
+        const int moon_y = y + rounded(std::sin(angle) * radius * 0.3F - side * 0.3F);
+        const int size   = std::max(2, rounded(radius * (moon == 0 ? 0.2F : 0.15F)));
+        canvas.fillSmoothCircle(moon_x, moon_y, size + 1, White);
+        canvas.fillSmoothCircle(moon_x, moon_y, size, Moon);
+        canvas.fillSmoothCircle(moon_x + size / 3, moon_y - size / 3, std::max(1, size / 3), Crater);
+    }
+}
+
+void drawWorld(lgfx::LGFX_Sprite& canvas, int x, int y, float radius, float turn, bool hurt, float open,
+               const tiny_planet::Look& look)
+{
+    drawMoons(canvas, x, y, radius, turn, look.moons, false);
+    if (look.ring != 0) {
+        // Like the ring of the other worlds.
+        canvas.drawWideLine(x - rounded(radius * 1.55F), y + rounded(radius * 0.42F), x + rounded(radius * 1.55F),
+                            y - rounded(radius * 0.42F), radius * 0.13F + 2.0F, White);
+        canvas.drawWideLine(x - rounded(radius * 1.55F), y + rounded(radius * 0.42F), x + rounded(radius * 1.55F),
+                            y - rounded(radius * 0.42F), radius * 0.13F, look.ring);
+    }
     canvas.fillSmoothCircle(x, y, rounded(radius) + 3, White);
-    canvas.fillSmoothCircle(x, y, rounded(radius), Sea);
+    canvas.fillSmoothCircle(x, y, rounded(radius), look.sea);
     // They go around with it, always inside.
     for (const auto& [degrees, away, size] : {std::array<float, 3>{0.0F, 0.6F, 0.36F},
                                               {38.0F, 0.68F, 0.26F},
@@ -114,14 +147,34 @@ void drawWorld(lgfx::LGFX_Sprite& canvas, int x, int y, float radius, float turn
                                               {195.0F, 0.72F, 0.2F},
                                               {265.0F, 0.68F, 0.27F}}) {
         const auto place = motion_game::around(degrees + turn, radius * away, x, y);
-        canvas.fillSmoothCircle(place.x, place.y, rounded(radius * size), Land);
+        canvas.fillSmoothCircle(place.x, place.y, rounded(radius * size), look.land);
     }
     drawFace(canvas, x, y, radius, !hurt, open);
+    drawMoons(canvas, x, y, radius, turn, look.moons, true);
 }
 
 }  // namespace
 
 namespace tiny_planet {
+
+PlanetGame::PlanetGame() : _record(std::atoi(GetHAL().loadAppText(RecordKey).c_str()))
+{
+    const int look = std::atoi(GetHAL().loadAppText(LookKey).c_str());
+    if (look > 0 && unlocked(static_cast<std::size_t>(look), _record)) {
+        _look = static_cast<std::size_t>(look);
+    }
+    _saved_look = _look;
+}
+
+void PlanetGame::save()
+{
+    if (_rules.over()) {
+        _record = std::max(_record, _rules.score());
+    }
+    if (_look != _saved_look && GetHAL().saveAppText(LookKey, std::to_string(_look))) {
+        _saved_look = _look;
+    }
+}
 
 void PlanetGame::start()
 {
@@ -171,7 +224,7 @@ void PlanetGame::showEvents(std::uint8_t events)
         _row = 0;
         audio::play_effect({EffectShape::Noise, 900.0F, 200.0F, 0.35F, 0.4F, 0.0F});
         audio::play_effect({EffectShape::Triangle, 330.0F, 110.0F, 0.35F, 0.35F, 0.0F});
-        _dust.burst(x * 0.5F, y * 0.5F, 14, 170.0F, 0.8F, 6.0F, Sea, GetHAL().randomU32());
+        _dust.burst(x * 0.5F, y * 0.5F, 14, 170.0F, 0.8F, 6.0F, Looks[_look].sea, GetHAL().randomU32());
     }
     if ((events & Pulled) != 0) {
         audio::play_effect({EffectShape::Sine, 220.0F, 660.0F, 0.5F, 0.3F, 0.0F});
@@ -231,7 +284,8 @@ void PlanetGame::drawPlanet(lgfx::LGFX_Sprite& canvas) const
     if (_rules.hurt() && static_cast<int>(_time * 10.0F) % 2 == 0) {
         return;
     }
-    drawWorld(canvas, Middle, PlanetY, _rules.radius() * _scale, _time * 25.0F, _rules.hurt(), _mouth_open);
+    drawWorld(canvas, Middle, PlanetY, _rules.radius() * _scale, _time * 25.0F, _rules.hurt(), _mouth_open,
+              Looks[_look]);
 }
 
 void PlanetGame::drawTop(lgfx::LGFX_Sprite& canvas) const
@@ -271,6 +325,35 @@ void PlanetGame::draw(lgfx::LGFX_Sprite& canvas)
     drawTop(canvas);
 }
 
+void PlanetGame::drawTitlePage(lgfx::LGFX_Sprite& canvas, int page)
+{
+    const auto index = static_cast<std::size_t>(page);
+    const auto& look = Looks[index];
+    const bool open  = unlocked(index, _record);
+    if (open) {
+        _look = index;
+    }
+    canvas.fillScreen(Space);
+    for (int star = 0; star < 24; ++star) {
+        const std::uint32_t kind = scatter(star, page + 7);
+        canvas.fillSmoothCircle(static_cast<int>(kind % 240U), static_cast<int>((kind >> 8U) % 160U),
+                                1 + static_cast<int>((kind >> 20U) % 2U), Star);
+    }
+    if (open) {
+        drawWorld(canvas, Middle, 88, 46.0F, 12.0F, false, 0.0F, look);
+    } else {
+        canvas.fillSmoothCircle(Middle, 88, 46, Locked);
+        write(canvas, "?", Middle, 88, TitleFont, Space, Locked);
+    }
+    write(canvas, open ? look.name : "A new world", Middle, 168, NameFont, White, Space);
+    const std::string goal = "Reach " + scoreText(look.record);
+    write(canvas, open ? "OK to play with it" : goal.c_str(), Middle, 194, SmallFont, Theme.background, Space);
+    for (int dot = 0; dot < titlePages(); ++dot) {
+        canvas.fillSmoothCircle(Middle + (2 * dot - titlePages() + 1) * 8, 222, dot == page ? 5 : 3,
+                                unlocked(static_cast<std::size_t>(dot), _record) ? BrightStar : Locked);
+    }
+}
+
 void PlanetGame::drawHint(lgfx::LGFX_Sprite& canvas, float seconds)
 {
     constexpr int Y = 92;
@@ -284,7 +367,7 @@ void PlanetGame::drawHint(lgfx::LGFX_Sprite& canvas, float seconds)
     }
     drawBody(canvas, 176, Y - 26, 29.0F, 3, false);
     drawWorld(canvas, 112 - rounded(8.0F * gone), Y + 10, 21.0F * grow, seconds * 25.0F, false,
-              gone > 0.75F && gone < 1.0F ? 1.0F : 0.0F);
+              gone > 0.75F && gone < 1.0F ? 1.0F : 0.0F, Looks[_look]);
 }
 
 }  // namespace tiny_planet

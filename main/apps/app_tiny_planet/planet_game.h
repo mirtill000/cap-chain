@@ -5,6 +5,7 @@
  */
 #pragma once
 
+#include "planet_look.h"
 #include "planet_rules.h"
 
 #include <apps/common/motion_game/motion_game.h>
@@ -25,6 +26,8 @@ inline constexpr motion_game::Theme Theme = {
 // The planet stays in the middle, and everything looks smaller while it grows.
 class PlanetGame : public motion_game::MotionGame {
 public:
+    PlanetGame();
+
     void start() override;
     void step(const motion_game::Controls& controls) override;
     void draw(lgfx::LGFX_Sprite& canvas) override;
@@ -42,6 +45,13 @@ public:
         return std::to_string(score) + " km";
     }
     std::string summary() const override;
+    // The looks of the planet: the last one seen, when it is not locked, is the one that plays.
+    int titlePages() const override
+    {
+        return static_cast<int>(Looks.size());
+    }
+    void drawTitlePage(lgfx::LGFX_Sprite& canvas, int page) override;
+    void save() override;
 
 private:
     void showEvents(std::uint8_t events);
@@ -51,7 +61,10 @@ private:
     void drawTop(lgfx::LGFX_Sprite& canvas) const;
 
     Rules _rules;
-    float _time = 0.0F;
+    float _time             = 0.0F;
+    int _record             = 0;
+    std::size_t _look       = 0;
+    std::size_t _saved_look = 0;
     // Pixels for each unit of the rules.
     float _scale = 1.0F;
     // Middle of the screen among the stars, in pixels.
