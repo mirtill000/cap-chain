@@ -457,6 +457,13 @@
             "height": 100
         },
         {
+            "source": "images/apps/motion_guard.svg",
+            "symbol": "image_app_motion_guard",
+            "format": "GFX_INDEXED_RUNS",
+            "width": 100,
+            "height": 100
+        },
+        {
             "source": "images/apps/beacons.svg",
             "symbol": "image_app_beacons",
             "format": "GFX_INDEXED_RUNS",

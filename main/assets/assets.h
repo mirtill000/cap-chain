@@ -42,6 +42,7 @@ extern const gfx_image_dsc_t image_app_lighthouse;
 extern const gfx_image_dsc_t image_app_mail_plane;
 extern const gfx_image_dsc_t image_app_marble_maze;
 extern const gfx_image_dsc_t image_app_moon_lander;
+extern const gfx_image_dsc_t image_app_motion_guard;
 extern const gfx_image_dsc_t image_app_motion_test;
 extern const gfx_image_dsc_t image_app_night_clock;
 extern const gfx_image_dsc_t image_app_noise;

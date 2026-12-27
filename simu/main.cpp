@@ -53,6 +53,7 @@ void setup()
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppIrCopy>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppLight>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppStopwatch>());
+    launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppMotionGuard>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppImuBubbleLevel>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppTuner>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppSpectrum>());

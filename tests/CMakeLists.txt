@@ -122,3 +122,6 @@ capitano_test(snow_globe_test
 capitano_test(beacon_test
     "${ROOT}/main/apps/common/ble/beacon.cpp"
 )
+capitano_test(guard_rules_test
+    "${ROOT}/main/apps/app_motion_guard/guard_rules.cpp"
+)

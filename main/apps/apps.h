@@ -30,6 +30,7 @@
 #include "app_mail_plane/app_mail_plane.h"
 #include "app_marble_maze/app_marble_maze.h"
 #include "app_moon_lander/app_moon_lander.h"
+#include "app_motion_guard/app_motion_guard.h"
 #include "app_motion_test/app_motion_test.h"
 #include "app_night_clock/app_night_clock.h"
 #include "app_noise/app_noise.h"
