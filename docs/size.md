@@ -32,6 +32,7 @@ Heap minimo misurato sul dispositivo; il simulatore non lo prova.
 | 0.24.1, nuovo avvio | 2590208 | 5242880 (ota_0 / ota_1) | 49,4% | da misurare | da misurare |
 | 0.25.0, Lists e Assistant (`docs/ai-assistant.md`) | 2666608 | 5242880 (ota_0 / ota_1) | 50,9% | da misurare | da misurare |
 | 0.26.0, fingerprint in LAN Ports (`docs/lan-ports.md`) | 2685472 | 5242880 (ota_0 / ota_1) | 51,2% | da misurare | da misurare |
+| 0.27.0, acqua dell'acquario e movimenti in Pet | 2694272 | 5242880 (ota_0 / ota_1) | 51,4% | da misurare | da misurare |
 
 Dalla Fase 2 il firmware scrive l'heap minimo nel log seriale 15 s dopo l'avvio (`HAL-OTA: running ...`).
 Alla chiusura di Wi-Fi Scan scrive heap interno libero, blocco più grande e minimo (`HAL-WIFI-SCAN: stopped ...`): sono i

@@ -26,6 +26,22 @@ Verifiche sul computer, in `tests/`:
   caso, nessuno scambiato per un messaggio.
 - Noise: confronto con valori calcolati a mano.
 
+## Pet e il movimento, versione 0.27.0
+
+Richiesto dall'utente. Compilato e visto nel simulatore, da provare sul dispositivo. Schermate in `docs/ui/pet/`. Le regole
+sono in `app_pet/pet_body.*`, senza display né sensore, provate da `tests/pet_test.cpp`. La posizione tenuta all'apertura vale
+come piano. Senza sensore si gioca come prima, coi tasti.
+
+| Movimento | Effetto |
+|---|---|
+| Inclinare a destra o a sinistra | si sporge e guarda in basso, oltre un certo punto scivola fino al bordo; in piano torna al suo posto |
+| Inclinare durante Play | rotola la palla: il cucciolo la insegue e la calcia lontano per 12 secondi. Ogni presa dà 2 punti di Fun, fino a 20. OK finisce prima |
+| Cullare, da un lato all'altro circa ogni secondo | dopo cinque oscillazioni si addormenta, se Rest è sotto 85; altrimenti "Not sleepy". L'uovo si scalda a ogni oscillazione |
+| Scuotere o girare in fretta in piano | gli gira la testa per tre secondi, senza danni; se dorme si sveglia |
+
+Prove sul dispositivo: verso dell'inclinazione, scivolata non troppo facile, cullarlo senza sbagliare, scuoterlo; che non gli
+giri la testa giocando normalmente.
+
 ## Dashboard
 
 - È la prima schermata, dentro il launcher. PREV/NEXT scelgono fra Menu, Weather e Pet, OK apre, e la barra in basso dice

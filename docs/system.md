@@ -34,6 +34,25 @@ Richiesti dall'utente. Compilato e visto nel simulatore, da provare sul disposit
   poi lo schermo si spegne come scelto in "Screen Off". Con "Never" resta al 10%. Un tasto o una sveglia ridanno subito la luce
   normale. Tutta la luce passa da `common/screen_off`: `fade()` ed `endFade()`.
 
+### Acqua, versione 0.27.0
+
+Richiesta dall'utente. Compilato e visto nel simulatore, da provare sul dispositivo. Schermate `waves`, `splash` e `corner` in
+`docs/ui/aquarium/`.
+
+- `effects/water.*`: la superficie è la somma di 20 onde stazionarie della vasca, ognuna con la frequenza vera per la sua
+  lunghezza e la profondità dell'acqua. Rimbalzano sui vetri, si smorzano (le corte prima) e non cambiano mai la quantità
+  d'acqua. Il passo è la soluzione esatta: resta stabile anche con fotogrammi lenti.
+- La superficie si dispone di traverso a tutto ciò che tira, gravità e mano: spostando il dispositivo l'acqua sale dalla
+  parte opposta e poi dondola circa ogni 1,1 secondi. Il livello cambia con l'inclinazione, per avere sempre la stessa acqua.
+- La corrente sotto la superficie trascina pesci, bolle e alghe, meno verso il fondo. Le onde forti lanciano gocce, che
+  ricadendo fanno cerchi; li fanno anche le bolle che arrivano su e i pesci che scappano vicino alla superficie.
+- `effects/water_picture.*` disegna l'acqua pixel per pixel, con il bordo sfumato: prima le onde piccole andavano a scatti.
+- `tests/aquarium_test.cpp`: quantità d'acqua costante, livello contato sui pixel a ogni angolo, periodo, smorzamento,
+  stesso risultato con passi corti o lunghi, vetri e fondo che non lasciano passare, scosse estreme.
+
+Prove sul dispositivo: inclinare piano, spostare di lato e fermarsi, scuotere, girare in piano sul tavolo; guardare se
+l'acqua parte dalla parte giusta, se è fluida e se si calma in pochi secondi.
+
 ## Menu
 
 Versione 0.21.0, richiesto dall'utente. Schermate in `docs/ui/menu/`. Il menu principale e il contenuto delle cartelle restano
