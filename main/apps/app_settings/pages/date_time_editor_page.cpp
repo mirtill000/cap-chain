@@ -11,7 +11,6 @@
 #include <array>
 #include <apps/common/audio/audio.h>
 #include <apps/common/toast/toast.h>
-#include <cstdio>
 #include <mooncake_log.h>
 #include <string>
 #include <string_view>
@@ -26,72 +25,57 @@ constexpr int LastYear          = 2099;
 constexpr int ContentOffsetY    = 12;
 constexpr std::size_t YearCount = static_cast<std::size_t>(LastYear - FirstYear + 1);
 
+// Texts made by the compiler: they stay in the flash.
+using Label = std::array<char, 6>;
+
 template <std::size_t Count>
-std::array<std::string, Count> makeNumericLabels(int firstValue, int width)
+constexpr std::array<Label, Count> makeNumericLabels(int firstValue, std::size_t width)
 {
-    std::array<std::string, Count> labels;
+    std::array<Label, Count> labels{};
     for (std::size_t index = 0; index < Count; ++index) {
-        char buffer[8] = {};
-        std::snprintf(buffer, sizeof(buffer), "%0*d", width, firstValue + static_cast<int>(index));
-        labels[index] = buffer;
+        int value = firstValue + static_cast<int>(index);
+        for (std::size_t digit = width; digit-- > 0; value /= 10) {
+            labels[index][digit] = static_cast<char>('0' + value % 10);
+        }
     }
     return labels;
 }
 
-const std::array<std::string, YearCount>& yearLabels()
+constexpr std::array<Label, 24> makeHour12Labels()
 {
-    static const auto Labels = makeNumericLabels<YearCount>(FirstYear, 4);
-    return Labels;
-}
-
-const std::array<std::string, 12>& monthLabels()
-{
-    static const auto Labels = makeNumericLabels<12>(1, 2);
-    return Labels;
-}
-
-const std::array<std::string, 31>& dayLabels()
-{
-    static const auto Labels = makeNumericLabels<31>(1, 2);
-    return Labels;
-}
-
-const std::array<std::string, 24>& hour24Labels()
-{
-    static const auto Labels = makeNumericLabels<24>(0, 2);
-    return Labels;
-}
-
-const std::array<std::string, 24>& hour12Labels()
-{
-    static const auto Labels = [] {
-        std::array<std::string, 24> labels;
-        for (std::size_t index = 0; index < labels.size(); ++index) {
-            const int hour         = static_cast<int>(index);
-            const int display_hour = hour % 12 == 0 ? 12 : hour % 12;
-            char buffer[8]         = {};
-            std::snprintf(buffer, sizeof(buffer), "%d %s", display_hour, hour < 12 ? "AM" : "PM");
-            labels[index] = buffer;
+    std::array<Label, 24> labels{};
+    for (std::size_t hour = 0; hour < labels.size(); ++hour) {
+        const std::size_t shown = hour % 12 == 0 ? 12 : hour % 12;
+        std::size_t length      = 0;
+        if (shown >= 10) {
+            labels[hour][length++] = '1';
         }
-        return labels;
-    }();
-    return Labels;
+        labels[hour][length++] = static_cast<char>('0' + shown % 10);
+        labels[hour][length++] = ' ';
+        labels[hour][length++] = hour < 12 ? 'A' : 'P';
+        labels[hour][length++] = 'M';
+    }
+    return labels;
 }
 
-const std::array<std::string, 60>& minuteLabels()
-{
-    static const auto Labels = makeNumericLabels<60>(0, 2);
-    return Labels;
-}
+constexpr auto YearLabels   = makeNumericLabels<YearCount>(FirstYear, 4);
+constexpr auto MonthLabels  = makeNumericLabels<12>(1, 2);
+constexpr auto DayLabels    = makeNumericLabels<31>(1, 2);
+constexpr auto Hour24Labels = makeNumericLabels<24>(0, 2);
+constexpr auto Hour12Labels = makeHour12Labels();
+constexpr auto MinuteLabels = makeNumericLabels<60>(0, 2);
 
 template <std::size_t Count>
-std::vector<std::string_view> makeViews(const std::array<std::string, Count>& labels, std::size_t count = Count)
+std::vector<std::string_view> makeViews(const std::array<Label, Count>& labels, std::size_t count = Count)
 {
     count = std::min(count, labels.size());
     std::vector<std::string_view> views;
     views.reserve(count);
     for (std::size_t index = 0; index < count; ++index) {
-        views.emplace_back(labels[index]);
+        // The rest is zeros.
+        const Label& label = labels[index];
+        const auto length  = std::find(label.begin(), label.end(), '\0') - label.begin();
+        views.emplace_back(label.data(), static_cast<std::size_t>(length));
     }
     return views;
 }
@@ -179,32 +163,32 @@ void DateTimeEditorPage::buildStage()
         case Stage::Year:
             section_title  = "Set Date";
             field_label    = "Year";
-            options        = makeViews(yearLabels());
+            options        = makeViews(YearLabels);
             selected_index = static_cast<int>(_draft.year) - FirstYear;
             wraps          = false;
             break;
         case Stage::Month:
             section_title  = "Set Date";
             field_label    = "Month";
-            options        = makeViews(monthLabels());
+            options        = makeViews(MonthLabels);
             selected_index = static_cast<int>(_draft.month) - 1;
             break;
         case Stage::Day:
             section_title  = "Set Date";
             field_label    = "Day";
-            options        = makeViews(dayLabels(), static_cast<std::size_t>(daysInMonth(_draft.year, _draft.month)));
+            options        = makeViews(DayLabels, static_cast<std::size_t>(daysInMonth(_draft.year, _draft.month)));
             selected_index = static_cast<int>(_draft.day) - 1;
             break;
         case Stage::Hour:
             section_title = "Set Time";
             field_label   = "Hour";
-            options = GetHAL().deviceSettings().use24HourClock ? makeViews(hour24Labels()) : makeViews(hour12Labels());
+            options = GetHAL().deviceSettings().use24HourClock ? makeViews(Hour24Labels) : makeViews(Hour12Labels);
             selected_index = _draft.hour;
             break;
         case Stage::Minute:
             section_title  = "Set Time";
             field_label    = "Minute";
-            options        = makeViews(minuteLabels());
+            options        = makeViews(MinuteLabels);
             selected_index = _draft.minute;
             break;
     }
