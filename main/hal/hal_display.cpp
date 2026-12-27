@@ -12,6 +12,7 @@
 #include <apps/common/splash/splash.h>
 #include <assets/assets.h>
 #include <M5IOE1.h>
+#include <M5PM1.h>
 #include <driver/gpio.h>
 #include <driver/spi_master.h>
 #include <esp_err.h>
@@ -466,6 +467,10 @@ void Hal::setDisplayAsleep(bool asleep)
         return;
     }
     _display_asleep = asleep;
+    // The green LED near the USB port would be seen in the dark.
+    if (auto* power = hal::internal::pmic(); power == nullptr || power->setLedEnLevel(!asleep) != M5PM1_OK) {
+        ESP_LOGW(Tag, "the status LED did not change");
+    }
     if (asleep) {
         // Dark before the panel loses its picture.
         _light_waiting = false;

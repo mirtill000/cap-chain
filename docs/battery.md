@@ -7,6 +7,10 @@ current. How much longer the battery lasts can only be told by the device: Setti
 
 - **The panel sleeps.** Until 0.30.1 only its light was off. It wakes in 120 ms, before the light. No picture is sent to it in
   the meantime (`Hal::setDisplayAsleep()`).
+- **The green LED near the USB port is off** (0.31.1, requested by the user), on battery and on USB, and comes back with the display.
+  It is the status indicator of the power chip: `setLedEnLevel()`, as in the PowerDemo of M5Stack. Its datasheet also lists blinks
+  that the chip makes by itself, in download mode for example: whether they obey is to be tried. The red one of the charge is not
+  touched.
 - **The processor sleeps longer**: slices of 250 ms instead of 90, and no pause of 8 ms between them. They stay at 90 ms while the
   motion sensor is used, for Motion Guard. PREV, OK and NEXT wake it at once, the red button within a slice.
 - **The Wi-Fi driver is given back from any app**, not only from the launcher: it prevented the sleep.
@@ -43,6 +47,7 @@ and Night Mode help more than any change in the code.
 | Weather, Update, IR Copy, BLE Remote | they work as before: the frequency changes under them |
 | A game | at least 30 fps |
 | Alarm in 5 minutes, display off | it rings at the right time |
+| Display off, on battery and on USB | the green LED is off, and on again with the display |
 | One night on battery | note "Last standby" in Settings, Battery |
 | Power Off at 1 hour, no alarms | it turns off; the red button turns it on |
 

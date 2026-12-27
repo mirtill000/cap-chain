@@ -590,7 +590,7 @@ public:
     bool radioIsOn();
     // Turns the device off, as the red button does. False when it stays on.
     bool powerOff();
-    // Turns off the panel behind the light, and stops sending pictures to it.
+    // Turns off the panel behind the light and the green status LED, and stops sending pictures.
     void setDisplayAsleep(bool asleep);
     bool setPowerButtonDoubleClickEnabled(bool enabled);
     bool isPowerButtonDoubleClickEnabled() const
