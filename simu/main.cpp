@@ -47,6 +47,7 @@ void setup()
     launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppBleScan>());
     launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppBleFinder>());
     launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppBleTrackers>());
+    launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppBeacons>());
     launcher::installInFolder(launcher::Folder::Lab, std::make_unique<AppIrAnalyzer>());
     // Those of every day first, those for the device itself last.
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppIrCopy>());

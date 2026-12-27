@@ -8,6 +8,7 @@
 #include "app_beat_tap/app_beat_tap.h"
 #include "app_ble_finder/app_ble_finder.h"
 #include "app_ble_remote/app_ble_remote.h"
+#include "app_beacons/app_beacons.h"
 #include "app_ble_scan/app_ble_scan.h"
 #include "app_ble_trackers/app_ble_trackers.h"
 #include "app_bricks/app_bricks.h"

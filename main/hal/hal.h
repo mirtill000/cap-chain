@@ -7,6 +7,7 @@
 
 #include <apps/common/debug/display_fps.h>
 #include <apps/common/audio/adpcm_clip.h>
+#include <apps/common/ble/beacon.h>
 #include <array>
 #include <atomic>
 #include <cstddef>
@@ -284,6 +285,7 @@ struct BleDevice {
     std::uint32_t ageMs = 0;
     BleTracker tracker  = BleTracker::None;
     TrackerOwner owner  = TrackerOwner::Unknown;
+    ble::Beacon beacon;
 };
 
 enum class BleStart : std::uint8_t {

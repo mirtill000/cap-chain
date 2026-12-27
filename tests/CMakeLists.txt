@@ -119,3 +119,6 @@ capitano_test(night_test)
 capitano_test(snow_globe_test
     "${ROOT}/main/apps/common/screensaver/effects/snow_globe.cpp"
 )
+capitano_test(beacon_test
+    "${ROOT}/main/apps/common/ble/beacon.cpp"
+)

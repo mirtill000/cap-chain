@@ -6,9 +6,11 @@
 #include "hal.h"
 
 #include <cstdlib>
+#include <initializer_list>
+#include <iterator>
 #include <string_view>
 
-// Invented devices. CHAIN_CAPTAIN_SIMU_BLE_SCAN=empty finds none, =trackers adds some,
+// Invented devices. CHAIN_CAPTAIN_SIMU_BLE_SCAN=empty finds none, =trackers and =beacons add some,
 // =lost loses them after six seconds, =memory and =failed cannot start.
 
 namespace {
@@ -79,6 +81,25 @@ std::vector<BleDevice> Hal::bleDevices()
         track(700, 6, -58, BleTracker::FindMy, TrackerOwner::Away);
         track(1900, 7, -72, BleTracker::Other, TrackerOwner::Near);
         track(2600, 8, -80, BleTracker::Tile, TrackerOwner::Unknown);
+    }
+    if (scenario() == "beacons") {
+        const auto announce = [&devices, &add, elapsed](std::uint32_t after, std::uint8_t id, int rssi,
+                                                        std::initializer_list<std::uint8_t> packet) {
+            add(after, "", id, false, false, rssi, -1);
+            if (elapsed >= after) {
+                ble::readBeacon(std::data(packet), packet.size(), devices.back().beacon);
+            }
+            return elapsed >= after;
+        };
+        announce(700, 9, -66, {0x1A, 0xFF, 0x4C, 0x00, 0x02, 0x15, 0x10, 0x32, 0x54, 0x76, 0x98, 0xBA, 0xDC, 0xFE,
+                               0x10, 0x32, 0x54, 0x76, 0x98, 0xBA, 0xDC, 0xFE, 0x00, 0x0C, 0x01, 0x05, 0xC5});
+        if (announce(1600, 10, -74, {0x03, 0x03, 0xAA, 0xFE, 0x11, 0x16, 0xAA, 0xFE, 0x10, 0xF0, 0x03,
+                                     'e',  'x',  'a',  'm',  'p',  'l',  'e',  0x00, 'm',  'a',  'p'})) {
+            const std::uint8_t state[] = {0x11, 0x16, 0xAA, 0xFE, 0x20, 0x00, 0x0B, 0xB8, 0x15,
+                                          0x80, 0x00, 0x01, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00};
+            ble::readBeacon(state, sizeof(state), devices.back().beacon);
+        }
+        announce(2300, 11, -88, {0x0D, 0x16, 0xAA, 0xFE, 0x30, 0xEE, 1, 2, 3, 4, 5, 6, 7, 8});
     }
     if (scenario() == "lost" && elapsed > 6000) {
         devices.clear();

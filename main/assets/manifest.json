@@ -457,6 +457,13 @@
             "height": 100
         },
         {
+            "source": "images/apps/beacons.svg",
+            "symbol": "image_app_beacons",
+            "format": "GFX_INDEXED_RUNS",
+            "width": 100,
+            "height": 100
+        },
+        {
             "source": "images/apps/ble_scan.svg",
             "symbol": "image_app_ble_scan",
             "format": "GFX_INDEXED_RUNS",

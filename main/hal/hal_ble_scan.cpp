@@ -74,6 +74,7 @@ void addReport(const ble_gap_disc_desc& report)
     if (parsed && fields.mfg_data != nullptr && fields.mfg_data_len >= 2) {
         device.company = fields.mfg_data[0] | (fields.mfg_data[1] << 8U);
     }
+    ble::readBeacon(report.data, report.length_data, device.beacon);
     if (const TrackerInfo info = recognizeTracker(report.data, report.length_data); info.tracker != BleTracker::None) {
         device.tracker = info.tracker;
         device.owner   = info.owner;
