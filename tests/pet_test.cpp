@@ -5,9 +5,14 @@
  */
 #include "check.h"
 
+#include <algorithm>
 #include <apps/app_pet/pet.h>
+#include <apps/app_pet/pet_body.h>
 #include <apps/common/calendar/calendar.h>
+#include <cmath>
+#include <random>
 
+using pet::Body;
 using pet::Mood;
 using pet::Pet;
 using pet::Reply;
@@ -129,10 +134,127 @@ void testSave()
     }
 }
 
+constexpr float Step = 0.033F;
+
+void run(Body& body, float seconds, const pet::Hand& hand, bool walks = true)
+{
+    for (float passed = 0.0F; passed < seconds; passed += Step) {
+        body.step(Step, hand, walks);
+        CHECK(std::abs(body.x()) <= Body::Reach && std::abs(body.lean()) <= 1.0F);
+        CHECK(std::abs(body.ball().x) <= Body::BallReach && body.ball().y >= 0.0F && body.ball().y < 130.0F);
+    }
+}
+
+void testSlide()
+{
+    Body body;
+    // Its feet hold on a small slope, but it leans.
+    run(body, 2.0F, {0.25F, 0.0F, 1.0F});
+    CHECK(body.x() == 0.0F && body.lean() > 0.2F);
+    run(body, 2.5F, {0.9F, 0.0F, 1.0F});
+    CHECK(body.x() > Body::Reach - 6.0F);
+    run(body, 2.5F, {-0.9F, 0.0F, 1.0F});
+    CHECK(body.x() < -Body::Reach + 6.0F);
+    // Then it walks home.
+    run(body, 6.0F, {});
+    CHECK(std::abs(body.x()) < 3.0F);
+    // Asleep it stays where it is.
+    run(body, 2.0F, {0.9F, 0.0F, 1.0F}, false);
+    CHECK(std::abs(body.x()) < 3.0F);
+}
+
+void testGame()
+{
+    // It also has fun when nobody tilts, or without a sensor.
+    Body alone;
+    alone.startGame();
+    run(alone, Body::GameLength + 0.1F, {});
+    CHECK(!alone.playing() && alone.catches() >= 2 && alone.takeCatch() && !alone.takeCatch());
+
+    // Rolling the ball back to it helps.
+    Body helped;
+    helped.startGame();
+    while (helped.playing()) {
+        const float way = helped.x() - helped.ball().x;
+        helped.step(Step, {std::clamp(way * 0.02F, -1.0F, 1.0F), 0.0F, 1.0F}, true);
+    }
+    std::printf("catches: %d alone, %d helped\n", alone.catches(), helped.catches());
+    CHECK(helped.catches() > alone.catches());
+
+    Pet pet = hatched();
+    pet.live(Born + 10 * Hour);
+    const int fun = pet.fun();
+    pet.enjoy(3);
+    CHECK(pet.fun() == fun + 6);
+    pet.enjoy(-5);
+    CHECK(pet.fun() == fun + 6);
+    pet.enjoy(1000000);
+    CHECK(pet.fun() == fun + 26);
+}
+
+void testDizzy()
+{
+    for (const pet::Hand& hand : {pet::Hand{0.0F, 0.0F, 2.4F}, pet::Hand{0.0F, -400.0F, 1.0F}}) {
+        Body body;
+        run(body, 0.2F, hand);
+        CHECK(!body.dizzy());
+        run(body, 0.5F, hand);
+        CHECK(body.dizzy() && body.takeDizzy() && !body.takeDizzy());
+        run(body, 3.5F, {});
+        CHECK(!body.dizzy());
+    }
+    // Neither a tilt nor a slow turn is too much.
+    Body calm;
+    run(calm, 5.0F, {0.8F, 120.0F, 1.3F});
+    CHECK(!calm.dizzy());
+}
+
+void testCradle()
+{
+    // Once each second, from side to side.
+    Body body;
+    int swings = 0;
+    for (int half = 0; half < 6; ++half) {
+        run(body, 1.0F, {half % 2 == 0 ? 0.6F : -0.6F, 0.0F, 1.0F});
+        swings += body.takeSwing() ? 1 : 0;
+    }
+    CHECK(swings == 5 && body.swings() == 5);
+    run(body, 3.0F, {});
+    CHECK(body.swings() == 0);
+    // Too fast is no cradle, and one side only neither.
+    for (int half = 0; half < 20; ++half) {
+        run(body, 0.15F, {half % 2 == 0 ? 0.6F : -0.6F, 0.0F, 1.0F});
+        CHECK(!body.takeSwing());
+    }
+    run(body, 3.0F, {});
+    for (int half = 0; half < 8; ++half) {
+        run(body, 0.7F, {half % 2 == 0 ? 0.6F : 0.0F, 0.0F, 1.0F});
+        CHECK(!body.takeSwing());
+    }
+}
+
+void testAnyHand()
+{
+    std::mt19937 random(5);
+    std::uniform_real_distribution<float> part(-1.0F, 1.0F);
+    Body body;
+    for (int round = 0; round < 3000; ++round) {
+        if (round % 40 == 0) {
+            body.startGame();
+        }
+        run(body, 0.2F, {part(random) * 3.0F, part(random) * 2000.0F, part(random) * 8.0F}, round % 7 != 0);
+    }
+}
+
 }  // namespace
 
 int main()
 {
+    testSlide();
+    testGame();
+    testDizzy();
+    testCradle();
+    testAnyHand();
     testCalendar();
     testTime();
     testClock();

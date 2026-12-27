@@ -23,7 +23,12 @@ struct Pose {
     // Positive is lower and wider.
     float squash = 0.0F;
     // Sideways, for the egg and for the leaves.
-    float sway      = 0.0F;
+    float sway = 0.0F;
+    // To the lower side, from -1 to 1: the body leans, and the eyes look there.
+    float lean = 0.0F;
+    // Radians of its steps. The feet go up in turn when it is not 0.
+    float stride    = 0.0F;
+    bool dizzy      = false;
     bool eyesClosed = false;
     bool mouthOpen  = false;
 };

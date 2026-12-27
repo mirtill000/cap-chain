@@ -36,6 +36,7 @@ capitano_test(ir_protocol_test
 target_include_directories(ir_protocol_test BEFORE PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/stub")
 capitano_test(pet_test
     "${ROOT}/main/apps/app_pet/pet.cpp"
+    "${ROOT}/main/apps/app_pet/pet_body.cpp"
 )
 capitano_test(sound_meter_test)
 capitano_test(image_reader_test)
@@ -97,6 +98,7 @@ capitano_test(glider_rules_test
 )
 capitano_test(aquarium_test
     "${ROOT}/main/apps/common/screensaver/effects/aquarium.cpp"
+    "${ROOT}/main/apps/common/screensaver/effects/water.cpp"
 )
 capitano_test(mail_rules_test
     "${ROOT}/main/apps/app_mail_plane/mail_rules.cpp"

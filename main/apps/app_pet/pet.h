@@ -51,6 +51,8 @@ public:
     bool warm(std::int64_t now);
     Reply feed();
     Reply play();
+    // More fun for each time that it caught the ball, up to a limit.
+    void enjoy(int catches);
     void sleep();
     void wake();
 

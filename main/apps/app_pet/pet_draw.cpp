@@ -86,7 +86,7 @@ constexpr float Outline = 0.045F;
 
 void drawEgg(Painter& painter, int warmth, const pet::Pose& pose)
 {
-    const float lean = pose.sway * 0.12F;
+    const float lean = pose.sway * 0.12F + pose.lean * 0.16F;
     const float y    = pose.hop;
     for (const bool outline : {true, false}) {
         const std::uint32_t color = outline ? EggOutline : EggColor;
@@ -109,10 +109,10 @@ void drawEgg(Painter& painter, int warmth, const pet::Pose& pose)
     }
 }
 
-void drawLeaves(Painter& painter, pet::Stage stage, float top, float sway)
+void drawLeaves(Painter& painter, pet::Stage stage, float top, float root, float sway)
 {
-    const float tip = sway * 0.05F;
-    painter.line(0.0F, top - 0.02F, tip, top + 0.14F, 0.03F, OutlineColor);
+    const float tip = root + sway * 0.05F;
+    painter.line(root, top - 0.02F, tip, top + 0.14F, 0.03F, OutlineColor);
     const auto leaf = [&painter, top, tip](float side) {
         for (const bool outline : {true, false}) {
             painter.wedge(tip + side * 0.05F, top + 0.15F, tip + side * 0.19F, top + 0.22F, 0.03F, 0.07F,
@@ -157,25 +157,34 @@ void draw(lgfx::LGFX_Sprite& canvas, const Pet& pet, int x, int y, int size, con
     const float height = 0.72F * (1.0F - pose.squash);
     const float ground = pose.hop + 0.05F;
     const float top    = ground + height;
+    // The face moves more than the body, as on a ball.
+    const float tilt = pose.lean * 0.05F;
+    const float turn = pose.lean * 0.09F;
 
-    drawLeaves(painter, stage, top, pose.sway + (mood == Mood::Tired || mood == Mood::Asleep ? 1.5F : 0.0F));
+    drawLeaves(painter, stage, top, tilt, pose.sway + (mood == Mood::Tired || mood == Mood::Asleep ? 1.5F : 0.0F));
     for (const bool outline : {true, false}) {
         const std::uint32_t color = outline ? OutlineColor : BodyColor;
         const float extra         = outline ? Outline : 0.0F;
-        painter.blob(-0.2F, pose.hop, 0.2F, 0.13F, 0.06F, color, extra);
-        painter.blob(0.2F, pose.hop, 0.2F, 0.13F, 0.06F, color, extra);
+        const float step          = 0.05F * std::sin(pose.stride);
+        painter.blob(-0.2F, pose.hop + std::max(0.0F, step), 0.2F, 0.13F, 0.06F, color, extra);
+        painter.blob(0.2F, pose.hop + std::max(0.0F, -step), 0.2F, 0.13F, 0.06F, color, extra);
     }
-    painter.blob(0.0F, ground, width, height, 0.36F, OutlineColor, Outline);
-    painter.blob(0.0F, ground, width, height, 0.36F, BodyColor);
-    painter.blob(0.0F, ground + 0.03F, width * 0.56F, height * 0.42F, 0.2F, BellyColor);
+    painter.blob(tilt, ground, width, height, 0.36F, OutlineColor, Outline);
+    painter.blob(tilt, ground, width, height, 0.36F, BodyColor);
+    painter.blob(tilt, ground + 0.03F, width * 0.56F, height * 0.42F, 0.2F, BellyColor);
 
     const float eyes = ground + height * 0.62F;
     for (const float side : {-1.0F, 1.0F}) {
-        const float eye = side * 0.19F;
-        painter.circle(side * 0.32F, eyes - 0.1F, 0.055F, CheekColor);
+        const float eye = side * 0.19F + turn;
+        painter.circle(side * 0.32F + turn, eyes - 0.1F, 0.055F, CheekColor);
         if (pose.eyesClosed || mood == Mood::Asleep) {
             painter.line(eye - 0.06F, eyes, eye, eyes - 0.025F, 0.02F, OutlineColor);
             painter.line(eye, eyes - 0.025F, eye + 0.06F, eyes, 0.02F, OutlineColor);
+            continue;
+        }
+        if (pose.dizzy) {
+            painter.line(eye - 0.05F, eyes - 0.05F, eye + 0.05F, eyes + 0.05F, 0.02F, OutlineColor);
+            painter.line(eye - 0.05F, eyes + 0.05F, eye + 0.05F, eyes - 0.05F, 0.02F, OutlineColor);
             continue;
         }
         painter.circle(eye, eyes, 0.06F, OutlineColor);
@@ -186,15 +195,15 @@ void draw(lgfx::LGFX_Sprite& canvas, const Pet& pet, int x, int y, int size, con
     }
 
     const float mouth = eyes - 0.1F;
-    if (pose.mouthOpen) {
-        painter.circle(0.0F, mouth - 0.01F, 0.06F, OutlineColor);
-        painter.circle(0.0F, mouth - 0.03F, 0.03F, CheekColor);
+    if (pose.mouthOpen || pose.dizzy) {
+        painter.circle(turn, mouth - 0.01F, 0.06F, OutlineColor);
+        painter.circle(turn, mouth - 0.03F, 0.03F, CheekColor);
     } else if (mood == Mood::Hungry || mood == Mood::Bored || mood == Mood::Tired) {
-        painter.line(-0.055F, mouth - 0.03F, 0.0F, mouth, 0.02F, OutlineColor);
-        painter.line(0.0F, mouth, 0.055F, mouth - 0.03F, 0.02F, OutlineColor);
+        painter.line(turn - 0.055F, mouth - 0.03F, turn, mouth, 0.02F, OutlineColor);
+        painter.line(turn, mouth, turn + 0.055F, mouth - 0.03F, 0.02F, OutlineColor);
     } else {
-        painter.line(-0.055F, mouth, 0.0F, mouth - 0.035F, 0.02F, OutlineColor);
-        painter.line(0.0F, mouth - 0.035F, 0.055F, mouth, 0.02F, OutlineColor);
+        painter.line(turn - 0.055F, mouth, turn, mouth - 0.035F, 0.02F, OutlineColor);
+        painter.line(turn, mouth - 0.035F, turn + 0.055F, mouth, 0.02F, OutlineColor);
     }
 }
 

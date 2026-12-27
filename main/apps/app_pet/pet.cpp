@@ -27,6 +27,7 @@ constexpr float Low        = 30.0F;
 constexpr float High       = 60.0F;
 constexpr float TooLow     = 10.0F;
 constexpr float AlmostFull = 95.0F;
+constexpr int MostCatches  = 10;
 constexpr int YoungFromDay = 3;
 constexpr int AdultFromDay = 8;
 
@@ -112,6 +113,11 @@ Reply Pet::play()
     change(_rest, -4.0F);
     change(_food, -3.0F);
     return Reply::Done;
+}
+
+void Pet::enjoy(int catches)
+{
+    change(_fun, 2.0F * static_cast<float>(std::clamp(catches, 0, MostCatches)));
 }
 
 void Pet::sleep()
