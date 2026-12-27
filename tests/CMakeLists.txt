@@ -100,3 +100,14 @@ capitano_test(aquarium_test
 capitano_test(mail_rules_test
     "${ROOT}/main/apps/app_mail_plane/mail_rules.cpp"
 )
+capitano_test(scores_test
+    "${ROOT}/main/apps/common/scores/scores.cpp"
+)
+capitano_test(tools_test)
+capitano_test(sound_test
+    "${ROOT}/main/apps/app_spectrum/spectrum.cpp"
+    "${ROOT}/main/apps/app_tuner/pitch.cpp"
+)
+capitano_test(beat_rules_test
+    "${ROOT}/main/apps/app_beat_tap/beat_rules.cpp"
+)

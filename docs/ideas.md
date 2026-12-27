@@ -1,6 +1,8 @@
 # Proposte
 
 Presentate all'utente dopo la 0.18.0. Niente è deciso: si fa solo ciò che sceglie. (E) evolutiva, (N) app nuova.
+Fatte nella 0.20.0: Night Clock, Stopwatch, Tuner, Spectrum, Light, il goniometro e in Games 1, 2, 3, 4, 9 e 10
+(`docs/phase-10.md`).
 
 ## Daily
 
@@ -53,3 +55,19 @@ Presentate all'utente dopo la 0.18.0. Niente è deciso: si fa solo ciò che sceg
 8. (N) Pinball: PREV/NEXT per le palette, scossa per spingere.
 9. (N) Beat Tap: ritmo coi tre tasti.
 10. (E) Flight School: i quattro giochi di volo in una carriera con brevetti.
+
+## LED
+
+Oggi si accende solo nella prova di Settings e in Light. È un solo LED a colori, comandato via I2C: va bene per colori fissi e
+lampi, non per effetti molto rapidi. Proposte, da scegliere:
+
+1. Avvisi: batteria scarica, carica completa, sveglia o timer che suona, promemoria perso.
+2. Pomodoro: un colore per il lavoro e uno per la pausa, per vederlo da lontano.
+3. Telecomandi e macro: lampo verde a segnale inviato, rosso se fallisce.
+4. Registrazione: rosso fisso finché il microfono registra.
+5. Wi-Fi Guard: rosso quando trova qualcosa. BLE Finder: lampeggia più in fretta avvicinandosi.
+6. Tuner: rosso, giallo e verde mentre ci si avvicina alla nota.
+7. Giochi: a tempo in Beat Tap, lampo a medaglie e record.
+8. Meteo: azzurro al mattino se serve l'ombrello.
+9. Night Clock: luce di cortesia rossa e fioca al posto dello schermo.
+10. Settings: acceso o spento, luminosità e silenzio di notte. Serve prima di tutte le altre.

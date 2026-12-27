@@ -95,6 +95,23 @@ int main()
         CHECK_NEAR(tank.angle(), 0.0, 1.0);
     }
 
+    // The fish that were caught, with others until there are enough. Those too many are left out.
+    for (const std::size_t count : {0U, 2U, 8U, 12U}) {
+        std::vector<Guest> guests;
+        for (std::size_t index = 0; index < count; ++index) {
+            guests.push_back({static_cast<int>(20 + index), 14.0F});
+        }
+        Aquarium tank(9, guests);
+        CHECK(tank.fish().size() == (count < 5 ? 5U : 8U));
+        for (std::size_t index = 0; index < tank.fish().size(); ++index) {
+            CHECK((tank.fish()[index].kind >= 20) == (index < count));
+        }
+        for (int step = 0; step < 3000; ++step) {
+            tank.step(1.0F / 30.0F, {});
+            checkLife(tank);
+        }
+    }
+
     // A shake frightens the fish and makes waves, which end.
     {
         Aquarium tank(5);

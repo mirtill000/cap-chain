@@ -39,15 +39,18 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 | U | Universal (telecomando universale) in Lab | compilato e visto nel simulatore | `docs/universal.md`, `docs/ui/universal/`; il database GPL si scarica, mai nel repository |
 | O | Ottimizzazione 0.16.0: firmware dal 73,0% al 44,6% della partizione | compilato e visto nel simulatore | `docs/optimization.md`; da provare sul dispositivo |
 | S | Avvio "Capitano", salvaschermo Aquarium, IR Copy in Tools (0.19.0) | compilato e visto nel simulatore | `docs/system.md`, `docs/ui/system/` |
+| 10 | Dodici evolutive 0.20.0: Stopwatch, Light, Tuner, Spectrum, goniometro, Night Clock, Trophies, Daily Challenge, Flight School, Beat Tap, aspetti di Tiny Planet, pesci pescati in Aquarium | compilato e visto nel simulatore | `docs/phase-10.md`, `docs/ui/phase10/` |
 
 ### Ripresa
 
 Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa blocca, prossimo passo.
 
-- **Prossimo passo:** prove di `docs/system.md` con la 0.19.0; l'utente sceglie fra le proposte di `docs/ideas.md`. Dopo il
-  flash della 0.18.0 ha detto "Fantastico. Tiny planet è un piccolo capolavoro" (non cambiarlo), senza altri dettagli sui
-  giochi né fps: restano da chiedere. Ogni gioco è un `motion_game::MotionGame` (`common/motion_game`); quelli di volo
-  usano `common/flight`.
+- **Prossimo passo:** prove di `docs/phase-10.md` e `docs/system.md` con la 0.20.0 (nessun esito riferito per la 0.19.0);
+  l'utente sceglie fra le proposte per il LED e le altre di `docs/ideas.md`. Dopo il flash della 0.18.0 ha detto "Tiny planet è
+  un piccolo capolavoro": non cambiare `planet_rules`. Mancano giudizi sui singoli giochi e fps: restano da chiedere. Ogni
+  gioco di movimento è un `motion_game::MotionGame` (`common/motion_game`); quelli di volo usano `common/flight`.
+- Un gioco nuovo con record va aggiunto a `scores::AllGames`, prima di Daily Challenge: cambia l'ordine delle sfide.
+  Un'app ne apre un'altra con `launcher::openNext()`. Il suono del microfono si legge con `Hal::recentSound()`.
 - Codice riletto e provato con tasti a caso: esito e limiti accettati in `docs/review-0.11.1.md`; `tools/simu_monkey.py`
   ripete la prova.
 - LVGL serve solo per i font: niente display, task o widget. Le icone 100x100 sono `GFX_INDEXED_RUNS` (al massimo 256

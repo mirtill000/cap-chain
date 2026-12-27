@@ -112,7 +112,11 @@ def screenshot(path: Path) -> None:
     if box is None:
         raise RuntimeError("the simulator window is not visible")
     if (box[2] - box[0], box[3] - box[1]) != (SIZE, SIZE):
-        raise RuntimeError(f"unexpected window area {box}")
+        # A dark app, such as Night Clock, cannot be told from the root. SDL centers the window.
+        left, top = (image.width - SIZE) // 2, (image.height - SIZE) // 2
+        if box[0] < left or box[1] < top or box[2] > left + SIZE or box[3] > top + SIZE:
+            raise RuntimeError(f"unexpected window area {box}")
+        box = (left, top, left + SIZE, top + SIZE)
     image.crop(box).save(path, optimize=True)
 
 
