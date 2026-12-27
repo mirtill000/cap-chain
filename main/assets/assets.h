@@ -57,6 +57,7 @@ extern const gfx_image_dsc_t image_app_safe_cracker;
 extern const gfx_image_dsc_t image_app_sand_art;
 extern const gfx_image_dsc_t image_app_sequence;
 extern const gfx_image_dsc_t image_app_settings;
+extern const gfx_image_dsc_t image_app_ski_slalom;
 extern const gfx_image_dsc_t image_app_sky_glider;
 extern const gfx_image_dsc_t image_app_snake;
 extern const gfx_image_dsc_t image_app_spectrum;

@@ -125,3 +125,6 @@ capitano_test(beacon_test
 capitano_test(guard_rules_test
     "${ROOT}/main/apps/app_motion_guard/guard_rules.cpp"
 )
+capitano_test(slalom_rules_test
+    "${ROOT}/main/apps/app_ski_slalom/slalom_rules.cpp"
+)

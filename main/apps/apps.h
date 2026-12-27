@@ -45,6 +45,7 @@
 #include "app_sand_art/app_sand_art.h"
 #include "app_sequence/app_sequence.h"
 #include "app_settings/app_settings.h"
+#include "app_ski_slalom/app_ski_slalom.h"
 #include "app_sky_glider/app_sky_glider.h"
 #include "app_snake/app_snake.h"
 #include "app_spectrum/app_spectrum.h"

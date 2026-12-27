@@ -49,6 +49,7 @@ set(CHAIN_CAPTAIN_ASSET_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_sand_art.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_sequence.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_settings.c"
+    "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_ski_slalom.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_sky_glider.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_snake.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_spectrum.c"
