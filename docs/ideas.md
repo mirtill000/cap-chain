@@ -1,5 +1,6 @@
 # Proposals
 
+The proposals for 1.0 are in `docs/version-1.0.md`.
 Nothing is decided: only what the user chooses gets made. (E) improvement, (N) new app.
 
 ## Second series, after 0.23.0
