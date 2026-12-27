@@ -128,6 +128,8 @@ private:
 
     std::uint32_t _started_at = 0;
     std::optional<std::uint32_t> _released_at;
+    // Opened by a button that is still down.
+    bool _held = false;
     // Kept to send it again.
     std::shared_ptr<audio::AdpcmClip> _clip;
     std::shared_ptr<std::atomic<bool>> _cancelled;

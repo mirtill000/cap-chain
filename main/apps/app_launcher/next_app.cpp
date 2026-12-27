@@ -11,6 +11,7 @@ namespace {
 
 std::optional<std::string> next_app;
 std::optional<std::string> back_app;
+std::optional<std::string> opened_by_hold;
 
 }  // namespace
 
@@ -28,6 +29,16 @@ std::optional<std::string> takeNextApp()
         return std::exchange(next_app, std::nullopt);
     }
     return std::exchange(back_app, std::nullopt);
+}
+
+void setOpenedByHold(std::string app)
+{
+    opened_by_hold = std::move(app);
+}
+
+bool takeOpenedByHold(const std::string& app)
+{
+    return std::exchange(opened_by_hold, std::nullopt) == app;
 }
 
 }  // namespace launcher

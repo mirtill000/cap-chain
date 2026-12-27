@@ -117,6 +117,12 @@ void AppAssistant::onOpen()
     }
     _agreed = GetHAL().loadAppText(AgreedKey) == AgreedText;
     show(_agreed ? Page::Talk : Page::Consent);
+    // The button that opened it is still down: speak.
+    _held =
+        launcher::takeOpenedByHold(getAppInfo().name) && _agreed && !_account.key.empty() && GetHAL().anyButtonDown();
+    if (_held) {
+        startListening();
+    }
 }
 
 void AppAssistant::onRunning()
@@ -324,7 +330,10 @@ void AppAssistant::updateListening(std::uint32_t now, input::KeyEvent event)
         show(Page::Talk);
         return;
     }
-    if (event == input::KeyEvent::OkReleased && !_released_at) {
+    // The one that opened the app gives no events.
+    const bool let_go = _held ? !GetHAL().anyButtonDown() : event == input::KeyEvent::OkReleased;
+    if (let_go && !_released_at) {
+        _held        = false;
         _released_at = now;
     }
     if ((_released_at && now - *_released_at >= TailMs) || now - _started_at >= LongestMs ||
@@ -350,8 +359,8 @@ void AppAssistant::drawListening() const
     }
     write(TitleFont, "Listening...", 168, Theme.text);
     const std::uint32_t left = LongestMs - std::min(GetHAL().millis() - _started_at, LongestMs);
-    const std::string hint =
-        left <= 10000 ? std::to_string((left + 999) / 1000) + " seconds left" : std::string("Release OK to send");
+    const std::string hint   = left <= 10000 ? std::to_string((left + 999) / 1000) + " seconds left"
+                                             : std::string(_held ? "Release to send" : "Release OK to send");
     write(SmallFont, hint.c_str(), 204, Theme.secondary);
     GetHAL().presentGfx();
 }

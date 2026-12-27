@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <apps/app_launcher/favorites.h>
 #include <apps/app_launcher/folders.h>
+#include <apps/app_launcher/held_apps.h>
 #include <apps/app_remotes/remote_book.h>
 #include <array>
 #include <apps/common/audio/audio.h>
@@ -268,6 +269,7 @@ void AppSettings::openRootMenu()
     device.addItem<ActionItem>("Display", [this]() { requestDevicePage(DevicePage::Display); });
     device.addItem<ActionItem>("Sound", [this]() { requestDevicePage(DevicePage::Sound); });
     device.addItem<ActionItem>("Dashboard", [this]() { requestDevicePage(DevicePage::Dashboard); });
+    device.addItem<ActionItem>("Shortcuts", [this]() { requestDevicePage(DevicePage::Shortcuts); });
     device.addItem<ActionItem>("Favorites", [this]() { requestDevicePage(DevicePage::Favorites); });
     device.addItem<ActionItem>("Date & Time", [this]() { requestDevicePage(DevicePage::DateTime); });
 
@@ -596,6 +598,46 @@ void AppSettings::openDevicePage(DevicePage page)
                                               RollerItem::ChangedCallback{},
                                               [this, tile](int index) { return saveTile(tile, index); });
             }
+            break;
+        }
+        case DevicePage::Shortcuts: {
+            constexpr std::array<std::string_view, launcher::HeldKeyCount> Labels = {"Hold PREV", "Hold OK",
+                                                                                     "Hold NEXT"};
+
+            auto& shortcuts = sections.emplace_back("Shortcuts");
+            const auto held = launcher::loadHeldApps();
+            _app_names.clear();
+            for (const auto& app : mooncake::GetMooncake().getAllAppProps()) {
+                if (app.info.icon != nullptr) {
+                    _app_names.push_back(app.info.name);
+                }
+            }
+            for (std::size_t key = 0; key < Labels.size(); ++key) {
+                std::vector<std::string_view> labels = {"Nothing"};
+                labels.insert(labels.end(), _app_names.begin(), _app_names.end());
+                const auto found   = std::find(_app_names.begin(), _app_names.end(), held.names[key]);
+                const int selected = found == _app_names.end() ? 0 : static_cast<int>(found - _app_names.begin()) + 1;
+                shortcuts.addItem<RollerItem>(
+                    Labels[key], std::move(labels), selected, true, RollerItem::ChangedCallback{},
+                    [this, key](int index) {
+                        auto apps       = launcher::loadHeldApps();
+                        apps.names[key] = index > 0 ? _app_names[static_cast<std::size_t>(index - 1)] : std::string{};
+                        if (!launcher::saveHeldApps(apps)) {
+                            mclog::tagError(getAppInfo().name, "failed to save the shortcuts");
+                            return false;
+                        }
+                        return true;
+                    });
+            }
+            shortcuts.addItem<SwitchItem>("In standby", held.asleep, [this](bool enabled) {
+                auto apps   = launcher::loadHeldApps();
+                apps.asleep = enabled;
+                if (!launcher::saveHeldApps(apps)) {
+                    mclog::tagError(getAppInfo().name, "failed to save the shortcuts");
+                    return false;
+                }
+                return true;
+            });
             break;
         }
         case DevicePage::Favorites: {

@@ -64,6 +64,7 @@ private:
     void loadList();
     void show(Page page);
     void refresh();
+    void startRecording();
     void updateList(std::uint32_t now, input::KeyEvent event);
     void updateRecording(input::KeyEvent event);
     void updateMemo(std::uint32_t now, input::KeyEvent event);
@@ -90,8 +91,10 @@ private:
     voice_memos::Memo _memo;
     std::string _endpoint;
     std::string _address;
-    Page _page                  = Page::List;
-    bool _loaded                = false;
+    Page _page   = Page::List;
+    bool _loaded = false;
+    // Opened by a button that stays down: as soon as the list is known.
+    bool _record_first          = false;
     bool _dirty                 = true;
     bool _confirming            = false;
     bool _playing               = false;

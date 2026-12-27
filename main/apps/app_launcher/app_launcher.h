@@ -6,6 +6,7 @@
 #pragma once
 
 #include "folders.h"
+#include "held_apps.h"
 #include "shortcut.h"
 #include "view/dashboard.h"
 #include "view/view.h"
@@ -22,6 +23,7 @@ public:
     void onLauncherCreate() override;
     void onLauncherOpen() override;
     void onLauncherRunning() override;
+    void onLauncherSleeping() override;
     void onLauncherClose() override;
     void onLauncherDestroy() override;
 
@@ -33,6 +35,11 @@ private:
     void _create_screen();
     void _handle_click(int appId);
     void _update_dashboard(std::uint32_t now, input::KeyEvent event);
+    // Returns whether a button has been down for long enough. The display can be asleep, or show a screensaver.
+    bool _read_hold(std::uint32_t now, bool fromSleep);
+    void _open_held(const std::string& app);
+    // Opens the app of a button that stays down.
+    void _update_hold(std::uint32_t now);
     int _dashboard_app(view::DashboardView::Item item);
     int _find_app(const std::string& name);
     std::vector<view::ShortcutTile> _shortcut_tiles();
@@ -50,6 +57,14 @@ private:
     bool _on_dashboard      = true;
     bool _dashboard_to_open = false;
     std::optional<view::DashboardView::Item> _dashboard_item;
+    launcher::HeldApps _held_apps;
+    launcher::HeldKey _held_key;
+    // The button went down while the display was asleep.
+    bool _hold_from_sleep = false;
+    bool _was_asleep      = false;
+    int _held_app         = -1;
+    // Of the app opened by a button, to come back from it.
+    std::optional<std::uint32_t> _held_color;
     input::KeyManager _key_manager;
     screensaver::Controller _screensaver;
     std::uint32_t _last_input_poll = 0;

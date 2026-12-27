@@ -52,8 +52,11 @@ void buttonsEnableWake()
 
 }  // namespace hal::internal
 
-void Button::update(std::uint32_t now, bool pressed)
+void Button::update(std::uint32_t now, bool down, bool heldBack)
 {
+    const bool pressed = down && !heldBack;
+
+    _down         = down;
     _last_update  = now;
     _was_pressed  = false;
     _was_released = false;
@@ -99,8 +102,8 @@ void Hal::updateButtonStates()
         _busy_at = millis();
     }
 
-    btnPwr.update(now, pwr_pressed && !_buttons_held_back);
-    btnA.update(now, a && !_buttons_held_back);
-    btnB.update(now, b && !_buttons_held_back);
-    btnC.update(now, c && !_buttons_held_back);
+    btnPwr.update(now, pwr_pressed, _buttons_held_back);
+    btnA.update(now, a, _buttons_held_back);
+    btnB.update(now, b, _buttons_held_back);
+    btnC.update(now, c, _buttons_held_back);
 }

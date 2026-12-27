@@ -8,6 +8,7 @@
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/app_alarms/alarm_service.h>
+#include <apps/app_launcher/next_app.h>
 #include <apps/common/audio/audio.h>
 #include <apps/common/qr_view/qr_view.h>
 #include <apps/common/screen_off/screen_off.h>
@@ -73,12 +74,13 @@ void AppVoiceMemos::onOpen()
     if (!isLocalEndpoint(_endpoint)) {
         _endpoint.clear();
     }
-    _transfer = std::make_shared<Transfer>();
-    _list     = std::make_unique<::view::ListView>(Theme);
-    _loaded   = false;
-    _playing  = false;
-    _reading  = false;
-    _sending  = false;
+    _transfer     = std::make_shared<Transfer>();
+    _list         = std::make_unique<::view::ListView>(Theme);
+    _loaded       = false;
+    _playing      = false;
+    _reading      = false;
+    _sending      = false;
+    _record_first = launcher::takeOpenedByHold(getAppInfo().name);
     show(Page::List);
     loadList();
 }
@@ -144,6 +146,9 @@ void AppVoiceMemos::loadList()
             _memos  = std::move(*memos);
             _loaded = true;
             refresh();
+            if (std::exchange(_record_first, false) && _page == Page::List) {
+                startRecording();
+            }
         });
 }
 
@@ -196,6 +201,18 @@ void AppVoiceMemos::refresh()
     _list->setRows(std::move(rows));
 }
 
+void AppVoiceMemos::startRecording()
+{
+    if (nextNumber(_memos) == 0) {
+        audio::play_ui_sfx(audio::UiSfx::Boundary);
+    } else if (GetHAL().startMemoCapture()) {
+        _page = Page::Record;
+        drawRecording();
+    } else {
+        notify("Cannot record", true);
+    }
+}
+
 void AppVoiceMemos::updateList(std::uint32_t now, input::KeyEvent event)
 {
     if (event == input::KeyEvent::Home) {
@@ -211,14 +228,9 @@ void AppVoiceMemos::updateList(std::uint32_t now, input::KeyEvent event)
             show(Page::Memo);
             return;
         }
-        if (nextNumber(_memos) == 0) {
-            audio::play_ui_sfx(audio::UiSfx::Boundary);
-        } else if (GetHAL().startMemoCapture()) {
-            _page = Page::Record;
-            drawRecording();
+        startRecording();
+        if (_page == Page::Record) {
             return;
-        } else {
-            notify("Cannot record", true);
         }
     } else {
         _list->handleInput(event);

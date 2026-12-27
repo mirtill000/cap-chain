@@ -17,4 +17,9 @@ void openNext(std::string app, std::string back);
 // For the launcher, when an app has closed.
 std::optional<std::string> takeNextApp();
 
+// The launcher opens this app because a button stays down: the app can begin its work at once.
+void setOpenedByHold(std::string app);
+// For the app that opens. True once.
+bool takeOpenedByHold(const std::string& app);
+
 }  // namespace launcher

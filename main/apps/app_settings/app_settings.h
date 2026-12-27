@@ -40,6 +40,7 @@ private:
         Display,
         Sound,
         Dashboard,
+        Shortcuts,
         Favorites,
         DateTime,
     };

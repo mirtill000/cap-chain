@@ -18,6 +18,10 @@ void useWakingPress();
 void waitForRelease();
 
 bool isOff();
+// Off, dim or under a screensaver: the next press only wakes it.
+bool isAsleep();
+// Unless the app also uses that press.
+bool isWakingPressUsed();
 // Lowers the light under a screensaver, as time goes from 0 to 1. The display can still dim more and turn off.
 void fade(float time);
 // The light without fading and dimming.

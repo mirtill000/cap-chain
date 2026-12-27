@@ -54,6 +54,12 @@ void AppLauncher::onLauncherOpen()
     _key_manager     = {};
     _last_input_poll = GetHAL().millis();
     _used_at         = _last_input_poll;
+    _held_key.reset();
+    _held_apps = launcher::loadHeldApps();
+    for (auto& app : _held_apps.names) {
+        // Without the apps that are gone.
+        app = _find_app(app) < 0 ? std::string{} : app;
+    }
 
 #ifdef ESP_PLATFORM
     if (_boot_splash_pending) {
@@ -122,7 +128,7 @@ void AppLauncher::_create_screen()
         _create_view();
         return;
     }
-    std::optional<std::uint32_t> color;
+    std::optional<std::uint32_t> color = std::exchange(_held_color, std::nullopt);
     if (_dashboard_item && *_dashboard_item != view::DashboardView::Menu) {
         color = _app_color(_dashboard_app(*_dashboard_item));
     }
@@ -136,6 +142,7 @@ void AppLauncher::_create_dashboard(view::DashboardView::Item selected, std::opt
     _on_dashboard = true;
     _dashboard    = std::make_unique<view::DashboardView>();
     _dashboard->init(selected, transitionColor, _shortcut_tiles(), _forecast_update);
+    _dashboard->setOkOnRelease(!launcher::heldApp(_held_apps, launcher::Key::Ok).empty());
     _dashboard->onOpen = [this](view::DashboardView::Item item) { _dashboard_item = item; };
 }
 
@@ -207,6 +214,73 @@ std::uint32_t AppLauncher::_app_color(int appId)
     return menuColor();
 }
 
+bool AppLauncher::_read_hold(std::uint32_t now, bool fromSleep)
+{
+    using launcher::Key;
+    auto& hal           = GetHAL();
+    const bool previous = hal.btnB.isDown();
+    const bool ok       = hal.btnA.isDown();
+    const bool next     = hal.btnC.isDown();
+    const bool one      = !hal.btnPwr.isDown() && (previous ? 1 : 0) + (ok ? 1 : 0) + (next ? 1 : 0) == 1;
+    const Key down      = !one ? Key::None : (previous ? Key::Previous : (ok ? Key::Ok : Key::Next));
+    const bool was_free = _held_key.key() == Key::None;
+    const bool arrived  = _held_key.update(down, hal.anyButtonDown(), now);
+    if (was_free) {
+        // The display wakes before the button is seen here.
+        _hold_from_sleep = fromSleep || _was_asleep;
+    }
+    _was_asleep = fromSleep;
+    return arrived;
+}
+
+void AppLauncher::_open_held(const std::string& app)
+{
+    mclog::tagInfo(getAppInfo().name, "held for {}", app);
+    // Letting it go must not do anything else.
+    screen_off::waitForRelease();
+    launcher::setOpenedByHold(app);
+}
+
+void AppLauncher::_update_hold(std::uint32_t now)
+{
+    const bool arrived = _read_hold(now, _screensaver.active() || screen_off::isAsleep());
+    const auto& app    = launcher::heldApp(_held_apps, _held_key.key());
+    // The menu keeps its buttons for itself while it is awake.
+    const bool usable = _hold_from_sleep ? _held_apps.asleep : _dashboard != nullptr;
+    if (_dashboard && _dashboard->canOpen()) {
+        const bool shown = usable && !app.empty() && _held_key.progress() > 0.0F;
+        _dashboard->showHold(shown ? app : std::string{}, shown ? _held_key.progress() : 0.0F);
+    }
+    if (!arrived || app.empty() || !usable || (_dashboard && !_dashboard->canOpen())) {
+        return;
+    }
+    _open_held(app);
+    _held_app = _find_app(app);
+    if (_dashboard) {
+        _dashboard->openHeld(_app_color(_held_app));
+        return;
+    }
+    _index() = _view->getSelectedOptionIndex();
+    openApp(_held_app);
+}
+
+// Another app is open. Its buttons are its own, but not the one that wakes the display.
+void AppLauncher::onLauncherSleeping()
+{
+    if (!isAppRunning()) {
+        return;
+    }
+    const bool arrived = _read_hold(GetHAL().millis(), screen_off::isAsleep() && !screen_off::isWakingPressUsed());
+    const auto& app    = launcher::heldApp(_held_apps, _held_key.key());
+    if (!arrived || app.empty() || !_hold_from_sleep || !_held_apps.asleep) {
+        return;
+    }
+    _open_held(app);
+    // It ends as with the red button, and then the launcher opens the next one.
+    launcher::openNext(app, {});
+    mooncake::GetMooncake().closeApp(getRunningAppId());
+}
+
 void AppLauncher::_update_dashboard(std::uint32_t now, input::KeyEvent event)
 {
     _dashboard_item.reset();
@@ -222,7 +296,12 @@ void AppLauncher::_update_dashboard(std::uint32_t now, input::KeyEvent event)
         _create_view(menuColor());
         return;
     }
-    const int app = _dashboard_app(*_dashboard_item);
+    const bool held = *_dashboard_item == view::DashboardView::Held;
+    const int app   = held ? _held_app : _dashboard_app(*_dashboard_item);
+    if (held) {
+        _dashboard_item = view::DashboardView::Menu;
+        _held_color     = _app_color(app);
+    }
     if (app >= 0) {
         mclog::tagInfo(getAppInfo().name, "open app id: {}", app);
         openApp(app);
@@ -274,6 +353,7 @@ void AppLauncher::onLauncherRunning()
         // Nothing to draw, but the buttons must be read to wake it.
         _key_manager.update();
         if (!GetHAL().anyButtonDown()) {
+            _read_hold(GetHAL().millis(), true);
             if (const auto now = GetHAL().millis(); now - _wifi_checked_at >= 5000U) {
                 _wifi_checked_at = now;
                 GetHAL().releaseWifi();
@@ -335,12 +415,22 @@ void AppLauncher::onLauncherRunning()
         _night = night::active();
         _view ? _view->redraw() : _dashboard->redraw();
     }
+    // Before the screensaver, which keeps the press that ends it for itself.
+    if (poll_input) {
+        _update_hold(now);
+    }
     const bool was_active = _screensaver.active();
     const bool consumed   = _screensaver.update(now, activity);
     if (was_active && !_screensaver.active()) {
         _view ? _view->redraw() : _dashboard->redraw();
     }
     if (consumed) {
+        // The press that wakes the display can go on and open an app.
+        if (_dashboard && !_screensaver.active()) {
+            _update_dashboard(now, input::KeyEvent::None);
+        } else if (_view && !_screensaver.active()) {
+            _view->update(now);
+        }
         return;
     }
     if (_dashboard) {

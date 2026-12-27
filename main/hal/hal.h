@@ -42,10 +42,17 @@ public:
         return _was_released;
     }
     bool pressedFor(std::uint32_t ms) const;
+    // As it is, also while the buttons are held back.
+    bool isDown() const
+    {
+        return _down;
+    }
 
 private:
     friend class Hal;
-    void update(std::uint32_t now, bool pressed);
+    void update(std::uint32_t now, bool down, bool heldBack);
+
+    bool _down = false;
 
     bool _pressed                  = false;
     bool _raw_pressed              = false;

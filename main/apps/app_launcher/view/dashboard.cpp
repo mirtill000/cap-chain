@@ -22,6 +22,7 @@
 #include <assets/assets.h>
 #include <cmath>
 #include <cstdio>
+#include <tuple>
 #include <utility>
 
 namespace {
@@ -145,8 +146,9 @@ void DashboardView::init(Item selected, std::optional<std::uint32_t> transitionC
         value->springOptions().restSpeed = 0.02F;
     }
 
-    _selected = selected < static_cast<Item>(_tiles.size()) ? selected : Menu;
-    selected  = _selected;
+    _selected        = selected < static_cast<Item>(_tiles.size()) ? selected : Menu;
+    selected         = _selected;
+    _selected_before = selected;
     showTile(selected);
     _scroll.teleport(static_cast<float>(_first * TileStep));
     const auto rectangle  = placeOf(selected);
@@ -205,6 +207,7 @@ void DashboardView::handleInput(input::KeyEvent event)
         case input::KeyEvent::Previous:
         case input::KeyEvent::Next:
             audio::play_ui_sfx(audio::UiSfx::Navigate);
+            _selected_before = _selected;
             select((_selected + 1 + (event == input::KeyEvent::Next ? 1 : count - 1)) % count - 1);
             break;
         case input::KeyEvent::Home:
@@ -218,32 +221,76 @@ void DashboardView::handleInput(input::KeyEvent event)
             }
             break;
         case input::KeyEvent::OkPressed:
-            if (_macro.running()) {
-                // Only its own tile stops a macro.
-                if (_selected != _macro_tile) {
-                    audio::play_ui_sfx(audio::UiSfx::Boundary);
-                    break;
-                }
-                audio::play_ui_sfx(audio::UiSfx::Back);
-                _macro.stop();
-                _dirty = true;
-                break;
+            _ok_down         = true;
+            _selected_before = _selected;
+            // To stop a macro there is no time to lose.
+            if (!_ok_on_release || _macro.running()) {
+                pressOk();
             }
-            audio::play_ui_sfx(audio::UiSfx::Confirm);
-            if (isKind(_selected, launcher::Shortcut::Kind::Macro)) {
-                _macro_tile = _selected;
-                _macro.start(_tiles[static_cast<std::size_t>(_selected)].shortcut.name);
-                break;
+            break;
+        case input::KeyEvent::OkReleased:
+            // Not the end of a press that began somewhere else.
+            if (_ok_on_release && _ok_down) {
+                pressOk();
             }
-            _phase       = Phase::Opening;
-            _covering    = true;
-            _cover_color = colorOf(_selected);
-            _cover.teleport(0.0F);
-            _cover.move(1.0F);
             break;
         default:
             break;
     }
+}
+
+void DashboardView::pressOk()
+{
+    _ok_down = false;
+    if (_macro.running()) {
+        // Only its own tile stops a macro.
+        if (_selected != _macro_tile) {
+            audio::play_ui_sfx(audio::UiSfx::Boundary);
+            return;
+        }
+        audio::play_ui_sfx(audio::UiSfx::Back);
+        _macro.stop();
+        _dirty = true;
+        return;
+    }
+    audio::play_ui_sfx(audio::UiSfx::Confirm);
+    if (isKind(_selected, launcher::Shortcut::Kind::Macro)) {
+        _macro_tile = _selected;
+        _macro.start(_tiles[static_cast<std::size_t>(_selected)].shortcut.name);
+        return;
+    }
+    open(_selected, colorOf(_selected));
+}
+
+void DashboardView::open(Item item, std::uint32_t color)
+{
+    _opening     = item;
+    _phase       = Phase::Opening;
+    _covering    = true;
+    _cover_color = color;
+    _cover.teleport(0.0F);
+    _cover.move(1.0F);
+}
+
+void DashboardView::showHold(const std::string& name, float progress)
+{
+    if (name == _hold_name && progress == _hold_progress) {
+        return;
+    }
+    if (_hold_name.empty() && _selected != _selected_before) {
+        // It was not meant to move.
+        select(_selected_before);
+    }
+    _hold_name     = name;
+    _hold_progress = progress;
+    _dirty         = true;
+}
+
+void DashboardView::openHeld(std::uint32_t color)
+{
+    audio::play_ui_sfx(audio::UiSfx::Confirm);
+    _ok_down = false;
+    open(Held, color);
 }
 
 bool DashboardView::isWorking() const
@@ -384,8 +431,8 @@ void DashboardView::update(std::uint32_t now)
         _phase = Phase::Opened;
         if (onOpen) {
             // The owner may delete this view.
-            const auto open = onOpen;
-            open(_selected);
+            const auto opened = onOpen;
+            opened(_opening);
         }
     }
 }
@@ -415,7 +462,11 @@ void DashboardView::draw()
     const int panel = PanelY + roundToInt(std::max(0.0F, hidden) * 40.0F);
     canvas.fillSmoothRoundRect(PanelX, panel, PanelWidth, PanelHeight, PanelRadius, night::palette().panel);
     canvas.setTextDatum(lgfx::textdatum_t::top_center);
-    drawText(canvas, TitleFont, 0xFFFFFF, night::palette().panel, nameOf(_selected), ScreenSize / 2, panel + 11);
+    if (_hold_name.empty()) {
+        drawText(canvas, TitleFont, 0xFFFFFF, night::palette().panel, nameOf(_selected), ScreenSize / 2, panel + 11);
+    } else {
+        drawHold(canvas, panel);
+    }
 
     // The date takes the place of the small time.
     StatusBarPalette status;
@@ -431,7 +482,7 @@ void DashboardView::draw()
 
     if (_covering) {
         const float grown     = std::clamp(_cover.directValue(), 0.0F, 1.0F);
-        const auto start      = placeOf(_selected);
+        const auto start      = placeOf(_opening == Held ? Menu : _opening);
         const auto mix        = [grown](float from, float to) { return roundToInt(from + (to - from) * grown); };
         constexpr auto Screen = static_cast<float>(ScreenSize);
         if (grown > 0.01F) {
@@ -439,6 +490,23 @@ void DashboardView::draw()
                                        mix(start.height, Screen), std::max(1, mix(start.radius, 0.0F)), _cover_color);
         }
     }
+}
+
+void DashboardView::drawHold(lgfx::LGFX_Sprite& canvas, int y) const
+{
+    const auto& colors = night::palette();
+    const int filled   = std::clamp(roundToInt(_hold_progress * ScreenSize), 0, ScreenSize);
+    // Both parts have the shape of the bar, and the text has the color of its part behind.
+    for (const auto& [left, width, color] :
+         {std::tuple{0, filled, colors.selector}, std::tuple{filled, ScreenSize - filled, colors.panel}}) {
+        if (width <= 0) {
+            continue;
+        }
+        canvas.setClipRect(left, 0, width, ScreenSize);
+        canvas.fillSmoothRoundRect(PanelX, y, PanelWidth, PanelHeight, PanelRadius, color);
+        drawText(canvas, TitleFont, 0xFFFFFF, color, _hold_name, ScreenSize / 2, y + 11);
+    }
+    canvas.clearClipRect();
 }
 
 void DashboardView::drawMissed(lgfx::LGFX_Sprite& canvas) const

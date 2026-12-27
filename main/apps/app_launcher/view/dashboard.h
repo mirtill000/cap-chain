@@ -44,6 +44,8 @@ public:
     // The number of a tile, or the menu.
     using Item                 = int;
     static constexpr Item Menu = -1;
+    // The app of a button that stays down.
+    static constexpr Item Held = -2;
 
     // Called once the selected item covers the screen.
     std::function<void(Item item)> onOpen;
@@ -54,6 +56,20 @@ public:
               weather::ForecastUpdate& forecastUpdate);
     void handleInput(input::KeyEvent event);
     void update(std::uint32_t now);
+    // While a button stays down the bar fills up with the name of its app. Without a name all is as before.
+    void showHold(const std::string& name, float progress);
+    // The same way out as for a tile.
+    void openHeld(std::uint32_t color);
+    // Nothing else is opening.
+    bool canOpen() const
+    {
+        return _phase != Phase::Opening && _phase != Phase::Opened && !_macro.running();
+    }
+    // OK opens when it is released, if it can also stay down.
+    void setOkOnRelease(bool onRelease)
+    {
+        _ok_on_release = onRelease;
+    }
     void redraw()
     {
         _dirty = true;
@@ -91,8 +107,11 @@ private:
     void showTile(Item item);
     bool isKind(Item item, launcher::Shortcut::Kind kind) const;
     void select(Item item);
+    void pressOk();
+    void open(Item item, std::uint32_t color);
     bool refresh();
     void draw();
+    void drawHold(lgfx::LGFX_Sprite& canvas, int y) const;
     void drawMissed(lgfx::LGFX_Sprite& canvas) const;
     void drawClock(lgfx::LGFX_Sprite& canvas, int shift) const;
     void drawTile(lgfx::LGFX_Sprite& canvas, Item item, int x, int y) const;
@@ -106,8 +125,15 @@ private:
 
     StatusBar _status_bar;
     Item _selected = Menu;
-    Phase _phase   = Phase::Showing;
-    bool _dirty    = true;
+    // Before the button that is down.
+    Item _selected_before = Menu;
+    Item _opening         = Menu;
+    bool _ok_on_release   = false;
+    bool _ok_down         = false;
+    std::string _hold_name;
+    float _hold_progress = 0.0F;
+    Phase _phase         = Phase::Showing;
+    bool _dirty          = true;
     // Left, top, width and height of the selector.
     std::array<uitk::AnimateValue, 4> _selector;
     // The first tile that is shown, and where the tiles are now.

@@ -24,6 +24,7 @@ int full_brightness      = 0;
 float fade_time          = 0.0F;
 bool waiting_for_release = false;
 bool uses_waking_press   = false;
+bool used_waking_press   = false;
 bool keeps_light         = false;
 
 // The usual brightness is read when the light starts to change, because the apps and Settings choose it.
@@ -84,6 +85,16 @@ bool isOff()
     return shown == Level::Off;
 }
 
+bool isAsleep()
+{
+    return shown != Level::Full || fade_time > 0.0F;
+}
+
+bool isWakingPressUsed()
+{
+    return used_waking_press;
+}
+
 int usualLight()
 {
     return shown == Level::Full && fade_time <= 0.0F ? GetHAL().getBackLightBrightness() : full_brightness;
@@ -117,9 +128,10 @@ void waitForRelease()
 
 void update(std::uint32_t now)
 {
-    auto& hal        = GetHAL();
-    const bool press = hal.anyButtonDown();
-    const bool used  = std::exchange(uses_waking_press, false);
+    auto& hal         = GetHAL();
+    const bool press  = hal.anyButtonDown();
+    const bool used   = std::exchange(uses_waking_press, false);
+    used_waking_press = used;
     if (press) {
         // A dim display can still be read, but its first press only lights it too.
         waiting_for_release = waiting_for_release || (shown != Level::Full && !used);
