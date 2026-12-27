@@ -55,13 +55,16 @@ float follow(float value, float target, float rate, float seconds)
 
 }  // namespace
 
-Aquarium::Aquarium(std::uint32_t seed) : _random(seed)
+Aquarium::Aquarium(std::uint32_t seed, const std::vector<Guest>& guests) : _random(seed)
 {
     constexpr std::array<float, 5> Sizes = {17.0F, 13.0F, 15.0F, 11.0F, 11.0F};
+    _fish.resize(std::clamp(guests.size(), Sizes.size(), MaximumFish));
     for (std::size_t index = 0; index < _fish.size(); ++index) {
         auto& fish = _fish[index];
-        fish.kind  = static_cast<int>(index);
-        fish.size  = Sizes[index];
+        // The guests that do not fit stay in the lake.
+        const bool guest = index < guests.size();
+        fish.kind        = guest ? guests[index].kind : static_cast<int>(index);
+        fish.size        = guest ? guests[index].size : Sizes[index];
         chooseGoal(fish);
         fish.place = fish.goal;
         fish.swing = _random.between(0.0F, 6.0F);

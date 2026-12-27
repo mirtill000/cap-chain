@@ -9,6 +9,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <vector>
 
 // The life of the aquarium, without display and sensor. The world keeps its own up: x to the right, y up, in pixels
 // from the center of the screen.
@@ -64,9 +65,17 @@ struct Motion {
     float force = 1.0F;
 };
 
+struct Guest {
+    int kind   = 0;
+    float size = 14.0F;
+};
+
+inline constexpr std::size_t MaximumFish = 8;
+
 class Aquarium {
 public:
-    explicit Aquarium(std::uint32_t seed = 1);
+    // The guests take the place of the fish that are always there. The largest ones come first.
+    explicit Aquarium(std::uint32_t seed = 1, const std::vector<Guest>& guests = {});
 
     void step(float seconds, const Motion& motion);
 
@@ -87,7 +96,7 @@ public:
     {
         return _time;
     }
-    const std::array<Fish, 5>& fish() const
+    const std::vector<Fish>& fish() const
     {
         return _fish;
     }
@@ -117,7 +126,7 @@ private:
     float _slope_speed = 0.0F;
     // Height of the small waves.
     float _ripples = 0.0F;
-    std::array<Fish, 5> _fish{};
+    std::vector<Fish> _fish;
     std::array<Bubble, 12> _bubbles{};
     Crab _crab;
 };

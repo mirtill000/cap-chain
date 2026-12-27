@@ -7,10 +7,12 @@
 
 #include <M5GFX.h>
 #include <algorithm>
+#include <apps/app_gone_fishing/fish.h>
 #include <array>
 #include <cmath>
 #include <hal/hal.h>
 #include <utility>
+#include <vector>
 
 namespace {
 
@@ -31,18 +33,37 @@ constexpr std::uint32_t Cheek     = 0xF7A9A0;
 constexpr std::uint32_t CrabColor = 0xF2836F;
 constexpr std::uint32_t StarColor = 0xF9B66B;
 
+enum class Extra : std::uint8_t {
+    None,
+    Whiskers,
+    Moon,
+    Crown,
+};
+
 struct Dress {
     std::uint32_t body;
     std::uint32_t fins;
     std::uint32_t stripes;
+    Extra extra = Extra::None;
 };
 
-constexpr std::array<Dress, 5> Dresses = {{
+constexpr int OwnFish = 5;
+
+// The fish that are always there, then those of Gone Fishing in their order.
+constexpr std::array<Dress, OwnFish + gone_fishing::AllFish.size()> Dresses = {{
     {0xFFB56B, 0xF7935A, 0xFFF6E6},
     {0xF7B7CB, 0xEE93B0, 0xF7B7CB},
     {0xFFE08A, 0xF6C453, 0x8FB4E0},
     {0xC3B1F0, 0xA48FE0, 0xC3B1F0},
     {0x9FE0C4, 0x6FC9A6, 0x9FE0C4},
+    {0xC6D3D7, 0xA9B8BE, 0xA9B8BE},
+    {0xF6D06B, 0xF2B56B, 0xFBE7A8},
+    {0xA8E0CF, 0x7CC7B4, 0xE3F7EF},
+    {0xA9C8EE, 0x7FA9DC, 0x5F86C4},
+    {0xF9D3DB, 0xF7B9C6, 0xEE8FA3},
+    {0xD8B898, 0xB59272, 0xD8B898, Extra::Whiskers},
+    {0xC9BAF0, 0xA58FDC, 0xC9BAF0, Extra::Moon},
+    {0xF6C453, 0xE0A83E, 0xE0A83E, Extra::Crown},
 }};
 
 struct Weed {
@@ -61,6 +82,23 @@ constexpr std::array<Weed, 7> Weeds = {{
     {86.0F, 40.0F, 0x5FB187},
 }};
 
+// Those that were caught in Gone Fishing live here, from the rarest one.
+std::vector<aquarium::Guest> caughtFish()
+{
+    using gone_fishing::AllFish;
+    const auto album = gone_fishing::Album::parse(GetHAL().loadAppText(gone_fishing::AlbumKey));
+    std::vector<aquarium::Guest> guests;
+    for (std::size_t index = AllFish.size(); index-- > 0;) {
+        const int size = album.size(index);
+        if (size > 0) {
+            // From 8 to 14 pixels between the smallest fish and the largest one.
+            const float length = std::sqrt(static_cast<float>(size) / static_cast<float>(AllFish.back().largest));
+            guests.push_back({OwnFish + static_cast<int>(index), 6.0F + 8.0F * length});
+        }
+    }
+    return guests;
+}
+
 int rounded(float value)
 {
     return static_cast<int>(std::lround(value));
@@ -75,7 +113,7 @@ void AquariumScreensaver::init(int width, int height, std::uint32_t now)
     _center_x   = static_cast<float>(width) / 2.0F;
     _center_y   = static_cast<float>(height) / 2.0F;
     _last_frame = now;
-    _aquarium   = aquarium::Aquarium(GetHAL().randomU32());
+    _aquarium   = aquarium::Aquarium(GetHAL().randomU32(), caughtFish());
     _sensor.start();
 }
 
@@ -201,6 +239,28 @@ void AquariumScreensaver::drawFish(lgfx::LGFX_Sprite& canvas, const aquarium::Fi
             const Pixel up   = spot(along, tall);
             const Pixel down = spot(along, -tall);
             canvas.drawWedgeLine(up.x, up.y, down.x, down.y, size * 0.09F, size * 0.09F, dress.stripes);
+        }
+    }
+    if (dress.extra == Extra::Moon) {
+        const Pixel moon   = spot(-0.22F, 0.05F);
+        const Pixel shadow = spot(-0.08F, 0.10F);
+        canvas.fillSmoothCircle(moon.x, moon.y, std::max(2, rounded(size * 0.30F)), 0xFBE7A8U);
+        canvas.fillSmoothCircle(shadow.x, shadow.y, std::max(2, rounded(size * 0.25F)), dress.body);
+    } else if (dress.extra == Extra::Crown) {
+        const Pixel base = spot(0.32F, 0.80F);
+        for (const float along : {0.08F, 0.34F, 0.60F}) {
+            const Pixel point = spot(along, 1.22F);
+            canvas.drawWedgeLine(base.x, base.y, point.x, point.y, size * 0.16F + 1.6F, size * 0.05F + 1.6F, Ink);
+        }
+        for (const float along : {0.08F, 0.34F, 0.60F}) {
+            const Pixel point = spot(along, 1.22F);
+            canvas.drawWedgeLine(base.x, base.y, point.x, point.y, size * 0.16F, size * 0.05F, 0xFBE7A8U);
+        }
+    } else if (dress.extra == Extra::Whiskers) {
+        for (const float along : {0.72F, 0.98F}) {
+            const Pixel lip = spot(0.80F, -0.30F);
+            const Pixel end = spot(along, -0.78F + 0.06F * std::sin(fish.swing));
+            canvas.drawWedgeLine(lip.x, lip.y, end.x, end.y, 1.0F, 0.7F, Ink);
         }
     }
     // A small fin that beats.

@@ -26,7 +26,6 @@ constexpr int Middle          = ScreenSize / 2;
 constexpr int Horizon         = 88;
 constexpr int PierTop         = 206;
 constexpr float LastSeconds   = 10.0F;
-constexpr char AlbumKey[]     = "fish_album";
 constexpr int FishPerPage     = 4;
 constexpr float TensionWarn   = 0.6F;
 constexpr float TensionDanger = 0.82F;

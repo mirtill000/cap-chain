@@ -38,6 +38,9 @@ inline constexpr std::array<Fish, 8> AllFish = {{
     {"Old King", 90, 140, 150, 1.0F, 1.0F, 0.14F},
 }};
 
+// Where the album is saved, also for the aquarium.
+inline constexpr char AlbumKey[] = "fish_album";
+
 // Largest size of each fish, 0 when it was never caught.
 class Album {
 public:
