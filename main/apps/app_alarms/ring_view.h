@@ -5,8 +5,11 @@
  */
 #pragma once
 
+#include "stop_task.h"
+
 #include <apps/app_pomodoro_timer/pomodoro_alarm.h>
 #include <apps/common/key_manager/key_manager.h>
+#include <apps/common/motion/motion_sensor.h>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -32,8 +35,15 @@ public:
         Ignored,
     };
 
-    // A loud one is heard even when the volume is low or zero.
-    RingView(std::string title, std::string subtitle, bool loud, std::uint32_t now);
+    struct Style {
+        // Heard even when the volume is low or zero.
+        bool loud = false;
+        // Light and sound start low.
+        bool gentle       = false;
+        StopWith stopWith = StopWith::Button;
+    };
+
+    RingView(std::string title, std::string subtitle, const Style& style, std::uint32_t now);
     ~RingView();
 
     RingView(const RingView&)            = delete;
@@ -43,12 +53,21 @@ public:
 
 private:
     void draw(std::uint32_t elapsed);
+    // Of light and sound, as time goes from 0 to 1.
+    void setStrength(float time);
 
+    Style _style;
     std::string _title;
     std::string _subtitle;
     PomodoroAlarm _sound;
     // To give back at the end.
     std::optional<int> _usual_volume;
+    int _usual_light = 0;
+    int _full_volume = 0;
+    int _full_light  = 0;
+    // Without an answer from the sensor OK stops it.
+    std::optional<StopTask> _task;
+    motion::MotionSensor _sensor;
     input::KeyManager _key_manager;
     // The picture of the app, and this one: the canvas keeps its fonts and colors.
     std::unique_ptr<lgfx::LGFX_Sprite> _behind;

@@ -84,6 +84,11 @@ bool isOff()
     return shown == Level::Off;
 }
 
+int usualLight()
+{
+    return shown == Level::Full && fade_time <= 0.0F ? GetHAL().getBackLightBrightness() : full_brightness;
+}
+
 void fade(float time)
 {
     apply(shown, std::clamp(time, 0.0F, 1.0F));

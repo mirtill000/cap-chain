@@ -6,6 +6,8 @@
 #include "check.h"
 
 #include <apps/app_alarms/alarm_rules.h>
+#include <apps/app_alarms/stop_task.h>
+#include <cmath>
 #include <apps/common/calendar/calendar.h>
 
 using namespace alarms;
@@ -143,10 +145,61 @@ void testCountdown()
     CHECK(timer.state() == Countdown::State::Stopped);
 }
 
+void testWaking()
+{
+    Saved saved;
+    saved.alarms.push_back({6, 15, Repeat::Weekdays, true});
+    // The text of the older versions does not change.
+    CHECK(serialize(saved).find('W') == std::string::npos);
+    CHECK(parse(serialize(saved)).stopWith == StopWith::Button);
+    saved.wakeUp    = WakeUp::Gentle;
+    saved.stopWith  = StopWith::Level;
+    const auto read = parse(serialize(saved));
+    CHECK(read.wakeUp == WakeUp::Gentle && read.stopWith == StopWith::Level && read.alarms.size() == 1);
+    CHECK(parse("W 7 1\n").stopWith == StopWith::Button);
+
+    constexpr float Frame = 0.02F;
+    const motion::Vector flat{0.0F, 0.0F, 1.0F};
+    const motion::Vector upright{0.0F, -1.0F, 0.0F};
+    StopTask shake(StopWith::Shake);
+    for (int step = 0; step < 1000; ++step) {
+        shake.step(flat, flat, Frame);
+        shake.step(flat, {}, Frame);
+    }
+    CHECK(shake.progress() == 0.0F);
+    // Three shakes each second, there and back.
+    int steps = 0;
+    for (; steps < 1000 && !shake.done(); ++steps) {
+        const float force = 2.0F * std::sin(static_cast<float>(steps) * Frame * 6.2832F * 3.0F);
+        shake.step(flat, {force, 0.0F, 1.0F}, Frame);
+    }
+    CHECK(shake.done() && steps > 50 && steps < 300);
+
+    StopTask level(StopWith::Level);
+    for (int step = 0; step < 1000; ++step) {
+        level.step(flat, flat, Frame);
+    }
+    // It was on the table all the time.
+    CHECK(level.progress() == 0.0F);
+    level.step(upright, upright, Frame);
+    for (int step = 0; step < 200; ++step) {
+        level.step(flat, flat, Frame);
+    }
+    const float half = level.progress();
+    CHECK_NEAR(half, 0.5, 0.02);
+    level.step(upright, upright, 1.0F);
+    CHECK(level.progress() < half);
+    for (int step = 0; step < 300; ++step) {
+        level.step(flat, flat, Frame);
+    }
+    CHECK(level.done());
+}
+
 }  // namespace
 
 int main()
 {
+    testWaking();
     testRepeat();
     testLeft();
     testPast();

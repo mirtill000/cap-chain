@@ -38,12 +38,31 @@ struct Alarm {
     }
 };
 
+enum class WakeUp : std::uint8_t {
+    AtOnce,
+    // Light and sound grow slowly.
+    Gentle,
+    Count,
+};
+
+enum class StopWith : std::uint8_t {
+    Button,
+    Shake,
+    Level,
+    Count,
+};
+
 struct Saved {
     std::vector<Alarm> alarms;
     int timerMinutes = 10;
+    // The same for all the alarms.
+    WakeUp wakeUp     = WakeUp::AtOnce;
+    StopWith stopWith = StopWith::Button;
 };
 
 const char* repeatName(Repeat repeat);
+const char* wakeUpName(WakeUp wakeUp);
+const char* stopWithName(StopWith stopWith);
 
 std::string serialize(const Saved& saved);
 // Damaged lines are left out.

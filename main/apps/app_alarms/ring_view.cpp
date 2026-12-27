@@ -8,6 +8,8 @@
 #include "alarm_theme.h"
 
 #include <M5GFX.h>
+#include <algorithm>
+#include <apps/common/screen_off/idle_timer.h>
 #include <apps/common/screen_off/screen_off.h>
 #include <assets/assets.h>
 #include <cmath>
@@ -21,6 +23,10 @@ constexpr int ScreenSize           = 240;
 constexpr std::uint32_t FrameMs    = 33;
 constexpr std::uint32_t DurationMs = 2 * 60 * 1000;
 constexpr int MinimumVolume        = 40;
+constexpr std::uint32_t GentleMs   = 60 * 1000;
+// At the start of a gentle one.
+constexpr int FirstVolume = 8;
+constexpr int FirstLight  = 4;
 
 const lgfx::LVGLFont TextFont{&font_noto_sans_semibold_16};
 const lgfx::LVGLFont TitleFont{&font_noto_sans_semibold_20};
@@ -56,8 +62,12 @@ void drawBell(lgfx::LGFX_Sprite& canvas, int x, int y, std::uint32_t color)
 
 namespace alarms {
 
-RingView::RingView(std::string title, std::string subtitle, bool loud, std::uint32_t now)
-    : _title(std::move(title)), _subtitle(std::move(subtitle)), _started_at(now), _drawn_at(now - FrameMs)
+RingView::RingView(std::string title, std::string subtitle, const Style& style, std::uint32_t now)
+    : _style(style),
+      _title(std::move(title)),
+      _subtitle(std::move(subtitle)),
+      _started_at(now),
+      _drawn_at(now - FrameMs)
 {
     // Without memory it only plays.
     _behind = createSprite();
@@ -67,10 +77,21 @@ RingView::RingView(std::string title, std::string subtitle, bool loud, std::uint
     }
     // A key held for the app does not answer.
     screen_off::waitForRelease();
-    if (const int volume = GetHAL().getSpeakerVolume(); loud && volume < MinimumVolume) {
-        if (GetHAL().setSpeakerVolume(MinimumVolume)) {
-            _usual_volume = volume;
-        }
+    auto& hal            = GetHAL();
+    _usual_light         = screen_off::usualLight();
+    _full_light          = std::max(hal.deviceSettings().backlightBrightness, _usual_light);
+    const int now_volume = hal.getSpeakerVolume();
+    _full_volume         = style.loud ? std::max(now_volume, MinimumVolume) : now_volume;
+    if (style.gentle || _full_volume != now_volume) {
+        _usual_volume = now_volume;
+    }
+    // Before the display wakes: it would be too bright for a moment.
+    screen_off::fade(1.0F);
+    screen_off::stayOn();
+    setStrength(style.gentle ? 0.0F : 1.0F);
+    if (style.stopWith != StopWith::Button) {
+        _task.emplace(style.stopWith);
+        _sensor.start();
     }
     // After the volume: at zero it would not even try.
     _sound.start(now);
@@ -82,6 +103,8 @@ RingView::~RingView()
     if (_usual_volume) {
         GetHAL().setSpeakerVolume(*_usual_volume);
     }
+    screen_off::endFade();
+    GetHAL().setBackLightBrightness(_usual_light);
     if (_canvas != nullptr) {
         copy(*_behind, GetHAL().gfxCanvas());
         GetHAL().presentGfx();
@@ -90,22 +113,54 @@ RingView::~RingView()
     screen_off::waitForRelease();
 }
 
+void RingView::setStrength(float time)
+{
+    auto& hal       = GetHAL();
+    const int light = time >= 1.0F ? _full_light : screen_off::fadedBrightness(_full_light, FirstLight, 1.0F - time);
+    if (light != hal.getBackLightBrightness()) {
+        hal.setBackLightBrightness(light);
+    }
+    const int volume =
+        time >= 1.0F ? _full_volume
+                     : std::min(_full_volume,
+                                FirstVolume + static_cast<int>(time * static_cast<float>(_full_volume - FirstVolume)));
+    if (volume != hal.getSpeakerVolume()) {
+        hal.setSpeakerVolume(volume);
+    }
+}
+
 RingView::Answer RingView::update(std::uint32_t now)
 {
     screen_off::stayOn();
-    screen_off::endFade();
+    screen_off::keepLight();
+    if (_style.gentle) {
+        setStrength(std::min(1.0F, static_cast<float>(now - _started_at) / static_cast<float>(GentleMs)));
+    }
+    if (_task) {
+        if (_sensor.update()) {
+            _task->step(_sensor.input().up(), _sensor.sample().acceleration, _sensor.seconds());
+            if (_task->done()) {
+                return Answer::Stop;
+            }
+        } else {
+            _task.reset();
+        }
+    }
     _sound.update(now);
     switch (_key_manager.update()) {
         case input::KeyEvent::OkPressed:
         case input::KeyEvent::Home:
-            return Answer::Stop;
+            if (!_task) {
+                return Answer::Stop;
+            }
+            break;
         case input::KeyEvent::Previous:
         case input::KeyEvent::Next:
             return Answer::Later;
         default:
             break;
     }
-    if (now - _started_at >= DurationMs) {
+    if (now - _started_at >= DurationMs + (_style.gentle ? GentleMs : 0)) {
         return Answer::Ignored;
     }
     if (_canvas != nullptr && now - _drawn_at >= FrameMs) {
@@ -137,9 +192,18 @@ void RingView::draw(std::uint32_t elapsed)
     canvas.setTextDatum(lgfx::textdatum_t::middle_center);
     canvas.setBaseColor(Theme.background);
     const bool digits = _title.find_first_not_of("0123456789:") == std::string::npos;
-    text(digits ? ClockFont : ValueFont, Theme.text, _title, 136);
-    text(TitleFont, Theme.secondary, _subtitle, 178);
-    text(TextFont, Theme.text, "OK to stop", 204);
+    text(digits ? ClockFont : ValueFont, Theme.text, _title, _task ? 130 : 136);
+    if (_task) {
+        constexpr int Width = 160;
+        text(TitleFont, Theme.text, _task->hint(), 177);
+        canvas.fillSmoothRoundRect(120 - Width / 2, 195, Width, 10, 5, Theme.track);
+        if (const int filled = static_cast<int>(_task->progress() * Width); filled > 0) {
+            canvas.fillSmoothRoundRect(120 - Width / 2, 195, std::max(filled, 10), 10, 5, Theme.accent);
+        }
+    } else {
+        text(TitleFont, Theme.secondary, _subtitle, 178);
+        text(TextFont, Theme.text, "OK to stop", 204);
+    }
     text(TextFont, Theme.secondary, "Arrows for 5 more minutes", 224);
 }
 

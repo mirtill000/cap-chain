@@ -104,9 +104,8 @@ void AppNightClock::onRunning()
     screen_off::stayOn();
     screen_off::keepLight();
     const std::uint32_t now = GetHAL().millis();
-    // An alarm must be seen: it rings with the usual brightness, then the night comes back.
+    // The alarm chooses its own light.
     if (alarms::service().waiting()) {
-        applyBrightness(_usual_brightness);
         _applied = 0;
         _dirty   = true;
         return;

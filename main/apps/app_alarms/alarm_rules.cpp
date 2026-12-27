@@ -48,12 +48,35 @@ const char* repeatName(Repeat repeat)
     }
 }
 
-// "T 10" for the timer, then "A 07:30 2 1" for each alarm: time, repeat and whether it is on.
+const char* wakeUpName(WakeUp wakeUp)
+{
+    return wakeUp == WakeUp::Gentle ? "Gentle" : "At once";
+}
+
+const char* stopWithName(StopWith stopWith)
+{
+    switch (stopWith) {
+        case StopWith::Shake:
+            return "Shake it";
+        case StopWith::Level:
+            return "Keep it level";
+        default:
+            return "OK";
+    }
+}
+
+// "T 10" for the timer, "W 1 2" for waking up and stopping, then "A 07:30 2 1" for each alarm: time, repeat and whether
+// it is on.
 std::string serialize(const Saved& saved)
 {
     char line[32] = {};
     std::snprintf(line, sizeof(line), "T %d\n", saved.timerMinutes);
     std::string text = line;
+    if (saved.wakeUp != WakeUp::AtOnce || saved.stopWith != StopWith::Button) {
+        std::snprintf(line, sizeof(line), "W %d %d\n", static_cast<int>(saved.wakeUp),
+                      static_cast<int>(saved.stopWith));
+        text += line;
+    }
     for (const auto& alarm : saved.alarms) {
         std::snprintf(line, sizeof(line), "A %02d:%02d %d %d\n", alarm.hour, alarm.minute,
                       static_cast<int>(alarm.repeat), alarm.on ? 1 : 0);
@@ -73,9 +96,17 @@ Saved parse(std::string_view text)
         int repeat  = 0;
         int on      = 0;
         int minutes = 0;
+        int wake    = 0;
+        int stop    = 0;
         if (std::sscanf(line.c_str(), "T %3d", &minutes) == 1) {
             if (minutes >= 1 && minutes <= MaximumTimerMinutes) {
                 saved.timerMinutes = minutes;
+            }
+        } else if (std::sscanf(line.c_str(), "W %3d %3d", &wake, &stop) == 2) {
+            if (wake >= 0 && wake < static_cast<int>(WakeUp::Count) && stop >= 0 &&
+                stop < static_cast<int>(StopWith::Count)) {
+                saved.wakeUp   = static_cast<WakeUp>(wake);
+                saved.stopWith = static_cast<StopWith>(stop);
             }
         } else if (std::sscanf(line.c_str(), "A %3d:%3d %3d %3d", &hour, &minute, &repeat, &on) == 4 && hour >= 0 &&
                    hour < 24 && minute >= 0 && minute < 60 && repeat >= 0 && repeat < static_cast<int>(Repeat::Count) &&

@@ -36,6 +36,8 @@ public:
     {
         return _due.has_value();
     }
+    // Rings now, to hear how an alarm wakes up.
+    void tryAlarm();
     // An alarm will ring again in a few minutes.
     bool snoozing() const
     {
@@ -62,6 +64,9 @@ private:
         int ignored = 0;
         // When it had to ring, in minutes of local time.
         std::int64_t at = 0;
+        // After some more minutes. Then it is not gentle.
+        bool again = false;
+        bool trial = false;
     };
     struct Snooze {
         Due due;

@@ -172,6 +172,17 @@ void Service::plan(std::int64_t seconds)
     }
 }
 
+void Service::tryAlarm()
+{
+    const std::int64_t minute = pet::secondsNow(0) / MinuteSize % (24 * 60);
+    Due due;
+    due.alarm         = Alarm{};
+    due.alarm->hour   = static_cast<int>(minute / 60);
+    due.alarm->minute = static_cast<int>(minute % 60);
+    due.trial         = true;
+    _due              = due;
+}
+
 void Service::miss(std::int64_t at)
 {
     mclog::tagInfo(Tag, "missed");
@@ -230,8 +241,12 @@ void Service::ring(std::uint32_t now)
     _ringing = std::exchange(_due, std::nullopt);
     mclog::tagInfo(Tag, "ringing: {}", _ringing->alarm ? "alarm" : "timer");
     const auto& alarm = _ringing->alarm;
-    _view             = std::make_unique<RingView>(alarm ? timeText(alarm->hour, alarm->minute) : "Time is up",
-                                       alarm ? "Alarm" : "Timer", alarm.has_value(), now);
+    RingView::Style style;
+    if (alarm) {
+        style = {true, saved().wakeUp == WakeUp::Gentle && !_ringing->again, saved().stopWith};
+    }
+    _view = std::make_unique<RingView>(alarm ? timeText(alarm->hour, alarm->minute) : "Time is up",
+                                       alarm ? "Alarm" : "Timer", style, now);
 }
 
 void Service::answer(RingView::Answer answer, std::uint32_t now)
@@ -242,6 +257,9 @@ void Service::answer(RingView::Answer answer, std::uint32_t now)
         ++due.ignored;
         mclog::tagInfo(Tag, "no answer");
     }
+    if (due.trial) {
+        return;
+    }
     const bool again = answer == RingView::Answer::Later ||
                        (answer == RingView::Answer::Ignored && due.alarm && due.ignored < MaximumIgnored);
     if (!again) {
@@ -251,7 +269,8 @@ void Service::answer(RingView::Answer answer, std::uint32_t now)
         return;
     }
     if (due.alarm) {
-        _snooze = Snooze{due, now};
+        due.again = true;
+        _snooze   = Snooze{due, now};
     } else {
         _timer.start(SnoozeMs, now);
     }

@@ -32,6 +32,13 @@ private:
         List,
         Timer,
         Alarm,
+        Style,
+    };
+
+    enum class StyleField : std::uint8_t {
+        WakeUp,
+        StopWith,
+        Try,
     };
 
     enum class Field : std::uint8_t {
@@ -60,6 +67,8 @@ private:
     // Takes the place of the title for a few seconds.
     void showNote(std::string note);
     void drawAlarm() const;
+    void updateStyle(input::KeyEvent event);
+    void drawStyle() const;
     void updateTimer(std::uint32_t now, input::KeyEvent event);
     void drawTimer(std::uint32_t now) const;
 
@@ -76,6 +85,8 @@ private:
     alarms::Alarm _draft;
     AlarmState _draft_state = AlarmState::On;
     Field _field            = Field::Hour;
+
+    StyleField _style_field = StyleField::WakeUp;
 
     int _timer_minutes          = 10;
     std::uint32_t _shown_second = 0;

@@ -118,6 +118,9 @@ void AppAlarms::onRunning()
         case Page::Alarm:
             updateAlarm(event);
             break;
+        case Page::Style:
+            updateStyle(event);
+            break;
     }
 }
 
@@ -164,6 +167,10 @@ void AppAlarms::refreshList()
     if (service().saved().alarms.size() < MaximumAlarms) {
         rows.push_back({"New alarm", "Up to " + std::to_string(MaximumAlarms), -1});
     }
+    rows.push_back(
+        {"Waking up",
+         std::string(wakeUpName(service().saved().wakeUp)) + ", stop: " + stopWithName(service().saved().stopWith),
+         -1});
     if (!_note.empty() && now - _noted_at >= NoteMs) {
         _note.clear();
     }
@@ -190,6 +197,11 @@ void AppAlarms::updateList(std::uint32_t now, input::KeyEvent event)
         if (selected == 0) {
             show(Page::Timer);
             updateTimer(now, input::KeyEvent::None);
+        } else if (selected ==
+                   service().saved().alarms.size() + (service().saved().alarms.size() < MaximumAlarms ? 2 : 1)) {
+            _style_field = StyleField::WakeUp;
+            show(Page::Style);
+            updateStyle(input::KeyEvent::None);
         } else {
             const bool saved = selected <= service().saved().alarms.size();
             editAlarm(saved ? std::optional<std::size_t>(selected - 1) : std::nullopt);
@@ -354,6 +366,78 @@ void AppAlarms::drawAlarm() const
          40);
     text(SmallFont, _field == Field::State ? "OK to confirm" : "OK for the next", 120, 226, Theme.secondary,
          Theme.background);
+}
+
+/* ---------------------------------- Style --------------------------------- */
+
+void AppAlarms::updateStyle(input::KeyEvent event)
+{
+    constexpr int FieldCount = 3;
+    switch (event) {
+        case input::KeyEvent::Home:
+            audio::play_ui_sfx(audio::UiSfx::Back);
+            show(Page::List);
+            return;
+        case input::KeyEvent::OkPressed:
+            audio::play_ui_sfx(audio::UiSfx::Confirm);
+            if (_style_field == StyleField::Try) {
+                service().tryAlarm();
+            }
+            _style_field = turn(_style_field, 1, FieldCount);
+            _dirty       = true;
+            break;
+        case input::KeyEvent::Previous:
+        case input::KeyEvent::Next: {
+            const int change = event == input::KeyEvent::Next ? 1 : -1;
+            Saved saved      = service().saved();
+            if (_style_field == StyleField::WakeUp) {
+                saved.wakeUp = turn(saved.wakeUp, change, static_cast<int>(WakeUp::Count));
+            } else if (_style_field == StyleField::StopWith) {
+                saved.stopWith = turn(saved.stopWith, change, static_cast<int>(StopWith::Count));
+            } else {
+                audio::play_ui_sfx(audio::UiSfx::Boundary);
+                break;
+            }
+            audio::play_ui_sfx(service().save(saved) ? audio::UiSfx::Navigate : audio::UiSfx::Boundary);
+            _dirty = true;
+            break;
+        }
+        default:
+            break;
+    }
+    if (_dirty) {
+        _dirty = false;
+        drawStyle();
+        GetHAL().presentGfx();
+    }
+}
+
+void AppAlarms::drawStyle() const
+{
+    auto& canvas = GetHAL().gfxCanvas();
+    canvas.fillScreen(Theme.background);
+    canvas.setTextSize(1);
+    canvas.setTextDatum(lgfx::textdatum_t::middle_center);
+    const auto text = [&canvas](const lgfx::LVGLFont& font, const char* value, int y, std::uint32_t color,
+                                std::uint32_t base) {
+        canvas.setFont(&font);
+        canvas.setTextColor(color);
+        canvas.setBaseColor(base);
+        canvas.drawString(value, 120, y);
+    };
+    const auto card = [&](StyleField field, const char* title, const char* value, int y) {
+        const bool selected = field == _style_field;
+        const auto color    = selected ? Theme.accent : Theme.surface;
+        text(SmallFont, title, y - 13, Theme.secondary, Theme.background);
+        canvas.fillSmoothRoundRect(16, y, 208, 40, 18, color);
+        text(TitleFont, value, y + 20, selected ? 0xFFFFFFU : Theme.text, color);
+    };
+    const auto& saved = service().saved();
+    card(StyleField::WakeUp, "Light and sound", wakeUpName(saved.wakeUp), 34);
+    card(StyleField::StopWith, "To stop it", stopWithName(saved.stopWith), 104);
+    card(StyleField::Try, "", "Try it", 162);
+    text(SmallFont, _style_field == StyleField::Try ? "OK to ring now" : "Arrows change, OK goes on", 222,
+         Theme.secondary, Theme.background);
 }
 
 /* ---------------------------------- Timer --------------------------------- */
