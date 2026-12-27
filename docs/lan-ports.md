@@ -1,42 +1,43 @@
-# LAN Ports: porte e fingerprint, versione 0.26.0
+# LAN Ports: ports and fingerprint, version 0.26.0
 
-Richiesta dall'utente: port scan e fingerprint in Lab per il Wi-Fi. Estende LAN Ports, che c'era già dalla Fase 8.
-Stato: compilato e visto nel simulatore con dispositivi inventati; da provare sul dispositivo. Schermate in
+Requested by the user: port scan and fingerprint in Lab for Wi-Fi. It extends LAN Ports, already there since Phase 8.
+Status: compiled and seen in the simulator with invented devices; to be tried on the device. Screenshots in
 `docs/ui/lan-ports/`.
 
-## Uso
+## Use
 
-Lab, LAN Ports: si sceglie un dispositivo trovato, poi "Common ports" (48 porte) o "Ports 1 to 1024" (le 48 più tutte le
-altre fino a 1024; il caso peggiore, un dispositivo che ignora tutto, dura circa due minuti e mezzo). Alla fine la prima riga
-dice che cosa sembra il dispositivo; OK su ogni riga mostra i dettagli.
+Lab, LAN Ports: choose one of the devices found, then "Common ports" (48 ports) or "Ports 1 to 1024" (the 48 plus all the
+others up to 1024; the worst case, a device that ignores everything, takes about two and a half minutes). At the end the
+first line tells what the device looks like; OK on any line shows the details.
 
-## Che cosa chiede
+## What it asks
 
-| Domanda | Porte | Che cosa invia |
+| Question | Ports | What it sends |
 |---|---|---|
-| Ascolto | SSH, FTP, posta, Telnet, MySQL, VNC e porte sconosciute | niente, legge il saluto |
-| Web | pagine web, AirPlay, Cast, stampanti sulla 631 | una richiesta della prima pagina |
-| Web sicuro | 443, 5001, 8006, 8443 | lo stesso, e legge il certificato senza verificarlo |
+| Listening | SSH, FTP, mail, Telnet, MySQL, VNC and unknown ports | nothing, it reads the greeting |
+| Web | web pages, AirPlay, Cast, printers on 631 | a request for the first page |
+| Secure web | 443, 5001, 8006, 8443 | the same, and it reads the certificate without verifying it |
 | RTSP | 554 | `OPTIONS` |
-| UPnP | 1900 UDP | la ricerca normale, poi la descrizione, solo se sta sullo stesso dispositivo |
+| UPnP | 1900 UDP | the normal search, then the description, only if it is on the same device |
 
-- Mai password, comandi o ricerca di vulnerabilità. Niente alle porte 515 e 9100: alcune stampanti stampano ciò che ricevono.
-- Solo indirizzi della sottorete collegata (`main/hal/neighbour.cpp`). Il consenso per rete è chiesto di nuovo anche a chi
-  l'aveva già dato, perché prima l'app non inviava dati: la chiave NVS è `service_nets`, `port_networks` non si usa più.
-- Niente viene salvato; il log riporta solo quantità e memoria.
-- Il tipo è un'ipotesi e l'app dice da che cosa viene. Un dispositivo può dichiarare quello che vuole. Il sistema operativo
-  non si deduce dai pacchetti (servirebbero socket raw), solo da ciò che i servizi scrivono.
+- Never passwords, commands or a search for vulnerabilities. Nothing to ports 515 and 9100: some printers print what they
+  receive.
+- Only addresses of the connected subnet (`main/hal/neighbour.cpp`). Consent for each network is asked again even to those who
+  had already given it, because before the app sent no data: the NVS key is `service_nets`, `port_networks` is no longer used.
+- Nothing is saved; the log reports only counts and memory.
+- The kind is a guess, and the app says where it comes from. A device can declare whatever it wants. The operating system is
+  not deduced from the packets (raw sockets would be needed), only from what the services write.
 
-## Codice e prove
+## Code and tests
 
-`main/hal/service_talk.cpp` usa socket e Mbed TLS normali: compilato sul computer con la Mbed TLS di ESP-IDF, è stato provato
-su 127.0.0.1 con un server web, uno HTTPS (`openssl s_server`), un saluto SSH, RTSP e UPnP finti, e con servizi muti, lenti e
-che inviano senza fine: al massimo 8 secondi per servizio. Quella prova non è nel repository. Il riconoscimento è in
-`app_lan_ports/service_clues.cpp`, con `tests/service_clues_test.cpp`.
+`main/hal/service_talk.cpp` uses plain sockets and Mbed TLS: compiled on the computer with the Mbed TLS of ESP-IDF, it was
+tried on 127.0.0.1 with a web server, an HTTPS one (`openssl s_server`), a fake SSH greeting, fake RTSP and UPnP, and with
+services that are silent, slow or send without end: 8 seconds per service at most. That test is not in the repository. The
+recognition is in `app_lan_ports/service_clues.cpp`, with `tests/service_clues_test.cpp`.
 
-| Prova sul dispositivo | Riuscita se |
+| Test on the device | Passed if |
 |---|---|
-| Router, Common ports | trova la pagina web e scrive "Router" |
-| Stampante o TV, se c'è | tipo giusto; la stampante non stampa nulla |
-| Ports 1 to 1024 sul router | finisce entro tre minuti, tasti sempre pronti |
-| Riga `HAL-SERVICES` nel log | stack rimasto sopra 1000, heap minimo stabile dopo cinque controlli |
+| Router, Common ports | it finds the web page and says "Router" |
+| Printer or TV, if there is one | right kind; the printer prints nothing |
+| Ports 1 to 1024 on the router | it ends within three minutes, buttons always responsive |
+| `HAL-SERVICES` line in the log | remaining stack above 1000, minimum heap stable after five checks |

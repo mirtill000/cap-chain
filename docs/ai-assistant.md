@@ -1,101 +1,104 @@
-# Assistente AI con Gemini: valutazione
+# AI assistant with Gemini: evaluation
 
-Richiesta dall'utente: chiedere a voce, avere la risposta, prendere appunti, aggiungere alla lista della spesa.
-Stato: passi 1, 2 e 3 fatti nella 0.25.0, compilati e visti nel simulatore con risposte inventate. **Mai provati con una
-chiave vera**: con una finta l'indirizzo risponde con l'errore atteso. Passi 4, 5 e 6 da fare, su richiesta. Dati letti il 27/12/2026 nella documentazione ufficiale, ora in
-<https://aistudio.google.com/docs> (`ai.google.dev` rimanda lì): pagine pricing, audio, function-calling, live-api,
-speech-generation, interactions-overview, terms.
+Requested by the user: ask by voice, get the answer, take notes, add to the shopping list.
+Status: steps 1, 2 and 3 done in 0.25.0, compiled and seen in the simulator with invented answers. **Never tried with a real
+key**: with a fake one the address answers with the expected error. Steps 4, 5 and 6 to do, on request. Data read on
+2026-12-27 in the official documentation, now at <https://aistudio.google.com/docs> (`ai.google.dev` redirects there): pages
+pricing, audio, function-calling, live-api, speech-generation, interactions-overview, terms.
 
-## Come funzionerebbe
+## How it would work
 
-1. In Assistant si tiene premuto OK e si parla (al massimo 30 secondi), poi si lascia.
-2. Capitano invia l'audio e l'elenco dei comandi che sa eseguire. Gemini capisce l'audio senza una trascrizione a parte.
-3. Gemini risponde con un testo, oppure con un comando: `add_to_list`, `take_note`, `set_alarm`, `start_timer`...
-4. Il comando lo esegue Capitano, con le proprie app. Mostra che cosa ha fatto e per qualche secondo PREV annulla.
-   Le macro IR non ci sono ancora: chiederebbero sempre OK prima dell'invio.
+1. In Assistant, hold OK and speak (30 seconds at most), then release.
+2. Capitano sends the audio and the list of the commands it can carry out. Gemini understands the audio without a separate
+   transcription.
+3. Gemini answers with a text, or with a command: `add_to_list`, `take_note`, `set_alarm`, `start_timer`...
+4. Capitano carries out the command with its own apps. It shows what it did, and for a few seconds PREV undoes it.
+   IR macros are not there yet: they would always ask for OK before sending.
 
-Gemini non vede mai file, reti, segnali o il contenuto delle liste: riceve l'audio, data e ora, e le ultime tre domande con
-le risposte (dimenticate alla chiusura dell'app o dopo cinque minuti).
+Gemini never sees files, networks, signals or the content of the lists: it receives the audio, the date and time, and the
+last three questions with their answers (forgotten when the app closes or after five minutes).
 
-## Com'è fatto (0.25.0)
+## How it is made (0.25.0)
 
-- **Lists** (`app_lists`), in Daily: Shopping, To do e Notes. OK spunta, "Remove done" pulisce, "Write" apre dal telefono una
-  pagina con tutto. 40 voci per elenco, 20 note. File `lists/lists.txt`, con copia di riserva (`common/text_file`).
-- **Assistant** (`app_assistant`), in Daily. Prima volta: spiega che cosa viene inviato e chiede OK, poi la chiave dal telefono
-  (la pagina viaggia sulla rete di casa in http, come quella di QR Codes). Frecce per chiave, modello e "Forget the key".
-- Si tiene premuto OK, al massimo 30 secondi. Ogni richiesta è una sola: niente trascrizione a parte.
-- `spoken_request` crea il WAV a 16 kHz in base 64 mentre lo invia, a pezzi di 4 kB. `Hal::httpPost()` lo spedisce e scrive nel
-  log solo tempi, dimensione, stato e heap, mai i contenuti.
-- Gemini risponde sempre con una funzione (`tool_choice: any`): `answer`, `add_to_list`, `check_off`, `show_list`, `take_note`,
-  `set_alarm`, `set_reminder`, `start_timer`, `show_weather`. Più comandi in una frase sono ammessi. I valori fuori posto sono
-  scartati in `assistant_data`, che ha le prove in `tests/assistant_test.cpp`.
-- PREV annulla tutto quello che la frase ha fatto. Con un errore passeggero NEXT invia di nuovo la stessa registrazione.
-- I promemoria con testo sono sveglie con `Alarm::text`: al massimo cinque, entro 24 ore o ripetuti, visibili in Alarm & Timer.
-- Il Wi-Fi si accende all'apertura e si spegne dopo un minuto senza tasti.
-- Simulatore: `CHAIN_CAPTAIN_SIMU_POST` (file con la risposta, o uno stato come 503) e `_POST_BODY` (dove scrivere l'invio).
+- **Lists** (`app_lists`), in Daily: Shopping, To do and Notes. OK checks an item off, "Remove done" cleans up, "Write" opens
+  a page with everything on the phone. 40 items per list, 20 notes. File `lists/lists.txt`, with a backup copy
+  (`common/text_file`).
+- **Assistant** (`app_assistant`), in Daily. The first time it explains what is sent and asks for OK, then for the key from the
+  phone (the page travels over the home network in http, like that of QR Codes). Arrows for key, model and "Forget the key".
+- OK is held down, for 30 seconds at most. Each question is a single request: no separate transcription.
+- `spoken_request` makes the 16 kHz WAV in base 64 while sending it, in 4 kB pieces. `Hal::httpPost()` sends it and logs only
+  times, size, status and heap, never the contents.
+- Gemini always answers with a function (`tool_choice: any`): `answer`, `add_to_list`, `check_off`, `show_list`, `take_note`,
+  `set_alarm`, `set_reminder`, `start_timer`, `show_weather`. Several commands in one sentence are allowed. Values out of
+  range are discarded in `assistant_data`, tested by `tests/assistant_test.cpp`.
+- PREV undoes everything the sentence did. After a temporary error NEXT sends the same recording again.
+- Reminders with a text are alarms with `Alarm::text`: five at most, within 24 hours or repeated, visible in Alarm & Timer.
+- Wi-Fi turns on when the app opens and off after a minute without buttons.
+- Simulator: `CHAIN_CAPTAIN_SIMU_POST` (file with the answer, or a status such as 503) and `_POST_BODY` (where to write what is
+  sent).
 
-## Prove sul dispositivo
+## Tests on the device
 
-| Prova | Riuscita se |
+| Test | Passed if |
 |---|---|
-| Chiave dal telefono, poi una domanda | risposta leggibile; nel log `POST: status 200` |
-| Dieci domande, tempo dal rilascio alla risposta | sotto 5 secondi |
-| Dieci frasi in italiano normali | almeno 9 capite |
-| "Aggiungi latte e uova alla spesa", poi PREV | compaiono in Lists, poi spariscono |
-| "Ricordami fra cinque minuti di..." | suona all'ora giusta e mostra il testo |
-| "Timer di un minuto" | suona |
-| Heap minimo nella riga `POST` | stabile dopo dieci domande |
+| Key from the phone, then a question | readable answer; `POST: status 200` in the log |
+| Ten questions, time from release to answer | under 5 seconds |
+| Ten ordinary sentences in Italian | at least 9 understood |
+| "Add milk and eggs to the shopping list", then PREV | they appear in Lists, then disappear |
+| "Remind me in five minutes to..." | it rings at the right time and shows the text |
+| "One minute timer" | it rings |
+| Minimum heap in the `POST` line | stable after ten questions |
 
-## Funzioni ed effort
+## Features and effort
 
-| Passo | Contenuto | Riusa | Da creare | Effort |
+| Step | Content | Reuses | To create | Effort |
 |---|---|---|---|---|
-| 1 (fatto) | **Lists** in Daily: spesa e cose da fare, spunta coi tasti, scrittura dal telefono. Utile anche senza AI | `list_view`, `startWebForm` | archivio e app | basso |
-| 2 (fatto) | **Assistant**: domanda a voce, risposta scritta | microfono, `Worker`, certificati, `connection` | invio HTTPS a pezzi, chiave dal telefono, consenso | medio |
-| 3 (fatto) | **Comandi**: lista della spesa, appunti, sveglia, timer, promemoria, meteo | `alarm_service`, Lists, Quick Notes | elenco comandi, controllo dei valori, annulla | medio |
-| 4 | **Note taker**: da Voice Memos trascrizione, riassunto e cose da fare, da leggere anche sul telefono | memo ADPCM, `startWebSite` | conversione in WAV durante l'invio | medio |
-| 5 | **Voce**: legge le risposte | speaker, `audioWrite` | riproduzione mentre arriva | medio |
-| 6 | Ricerca sul web, interprete | tutto il resto | poco | basso |
+| 1 (done) | **Lists** in Daily: shopping and things to do, checked off with the buttons, written from the phone. Useful without AI too | `list_view`, `startWebForm` | storage and app | low |
+| 2 (done) | **Assistant**: spoken question, written answer | microphone, `Worker`, certificates, `connection` | HTTPS upload in pieces, key from the phone, consent | medium |
+| 3 (done) | **Commands**: shopping list, notes, alarm, timer, reminders, weather | `alarm_service`, Lists, Quick Notes | list of commands, checks on the values, undo | medium |
+| 4 | **Note taker**: from Voice Memos transcription, summary and things to do, to read on the phone too | ADPCM memos, `startWebSite` | conversion to WAV while sending | medium |
+| 5 | **Voice**: reads the answers aloud | speaker, `audioWrite` | playback while it arrives | medium |
+| 6 | Web search, interpreter | everything else | little | low |
 
-## Due strade per la voce
+## Two ways to the voice
 
-| | A pezzi: domanda, poi voce | Live API |
+| | In pieces: question, then voice | Live API |
 |---|---|---|
-| Modelli | `gemini-3.5-flash-lite` e `gemini-3.8-flash-lite-tts` | `gemini-live-1` |
-| Collegamento | HTTPS normale | WebSocket sempre aperto |
-| Attesa | due richieste in fila | una sola, l'audio parte mentre si parla |
-| Premi e parla | sì | sì, turni manuali |
-| Rischio | basso | memoria e collegamento da tenere vivo |
+| Models | `gemini-3.5-flash-lite` and `gemini-3.8-flash-lite-tts` | `gemini-live-1` |
+| Connection | plain HTTPS | WebSocket always open |
+| Wait | two requests in a row | only one, the audio leaves while speaking |
+| Push to talk | yes | yes, manual turns |
+| Risk | low | memory, and a connection to keep alive |
 
-Si comincia dalla prima. Si passa a Live solo se l'attesa misurata sul dispositivo è troppa. Microfono e speaker non
-lavorano insieme, quindi niente interruzioni a voce. Niente ascolto continuo: batteria e riservatezza.
+The first comes first. Live only if the wait measured on the device is too long. The microphone and the speaker do not work
+together, so no interrupting by voice. No continuous listening: battery and privacy.
 
-## Costi stimati, prezzi a pagamento dal 1/1/2027
+## Estimated costs, paid prices from 2027-01-01
 
-| Uso | Stima |
+| Use | Estimate |
 |---|---|
-| Domanda di 10 s, risposta scritta | 0,2 centesimi di dollaro |
-| La stessa, letta a voce per 15 s | 0,6 centesimi |
-| Memo di 5 minuti, trascritto e riassunto | 1-2 centesimi |
-| 20 domande a voce al giorno | circa 4 dollari al mese |
+| 10 s question, written answer | 0.2 US cents |
+| The same, read aloud for 15 s | 0.6 cents |
+| 5 minute memo, transcribed and summarized | 1-2 cents |
+| 20 spoken questions a day | about 4 dollars a month |
 
-Ipotesi: 32 token per secondo di audio, circa 1000 token di istruzioni, 500 di risposta compreso il ragionamento.
-La ricerca su Google ha 5000 richieste gratuite al mese, poi 14 dollari ogni 1000.
+Assumptions: 32 tokens per second of audio, about 1000 tokens of instructions, 500 of answer including the reasoning.
+Google search has 5000 free requests a month, then 14 dollars per 1000.
 
-## Vincoli verificati
+## Verified constraints
 
-- Audio accettato: WAV e L16 fra gli altri, fino a 20 MB per richiesta; ridotto a 16 kbps, un canale. Un memo di 5 minuti a
-  16 kHz è circa 13 MB in base64: ci sta. L'ADPCM non è nominato, quindi va convertito.
-- Voce in uscita: PCM a 24 kHz, 16 bit, anche mentre viene generata; italiano compreso.
-- Con Interactions API le richieste restano salvate 55 giorni sul piano a pagamento, salvo `store=false`: sempre
+- Accepted audio: WAV and L16 among others, up to 20 MB per request; reduced to 16 kbps, one channel. A 5 minute memo at
+  16 kHz is about 13 MB in base64: it fits. ADPCM is not mentioned, so it must be converted.
+- Voice output: PCM at 24 kHz, 16 bit, also while it is being generated; Italian included.
+- With the Interactions API the requests stay stored for 55 days on the paid plan, unless `store=false`: always
   `store=false`.
-- A pagamento Google non usa i contenuti per migliorare i prodotti e tiene registri per un tempo limitato contro gli abusi.
-  In Europa vale lo stesso trattamento anche per la quota gratuita, ma un'app data ad altri deve usare il piano a pagamento.
-- I termini dicono "for professional or business purposes, not for consumer use" e richiedono 18 anni: decide l'utente.
-- La chiave resterebbe nella NVS non cifrata (niente flash encryption): chiave dedicata, limitata a Gemini, con tetto di
-  spesa. Si inserisce dal telefono, mai nel repository o nei log.
+- On the paid plan Google does not use the contents to improve its products and keeps logs for a limited time against abuse.
+  In Europe the same treatment applies to the free quota too, but an app given to others must use the paid plan.
+- The terms say "for professional or business purposes, not for consumer use" and require an age of 18: the user decides.
+- The key would stay in the NVS, not encrypted (no flash encryption): a dedicated key, limited to Gemini, with a spending
+  limit. It is entered from the phone, never in the repository or in the logs.
 
-## Limiti da rispettare
+## Limits to respect
 
-Attesa dalla fine della domanda alla risposta, comprensione dell'italiano col microfono di Capitano, memoria interna libera
-durante l'invio. Se l'attesa supera i 5 secondi o le frasi capite sono meno di 9 su 10, fermarsi e parlarne.
+Wait from the end of the question to the answer, understanding of Italian with the microphone of Capitano, free internal
+memory while sending. If the wait is over 5 seconds or fewer than 9 sentences out of 10 are understood, stop and discuss it.

@@ -1,41 +1,46 @@
-# Sveglia affidabile, versione 0.22.0
+# Reliable alarm, version 0.22.0
 
-L'utente ha riferito che la sveglia non aveva suonato. La causa non è accertata: nel simulatore suonava, a dispositivo acceso.
-Queste correzioni coprono i casi possibili trovati nel codice. Stato: "Ok la sveglia funziona" riferito dall'utente
-dopo la 0.22.0, senza dettagli: accensione da spento, volume a zero e "Missed alarm" non confermati uno per uno. Schermate in `docs/ui/alarm/`.
+The user reported that the alarm had not rung. The cause is not established: in the simulator it rang, with the device on.
+These fixes cover the possible cases found in the code. Status: "Ok, the alarm works" reported by the user after 0.22.0,
+without details: turning on from off, volume at zero and "Missed alarm" are not confirmed one by one. Screenshots in
+`docs/ui/alarm/`.
 
-- **Accensione da spento:** `Hal::setWakeTimer()` programma il timer del chip di alimentazione (M5PM1, azione "power on") 20
-  secondi dopo la prossima sveglia, riprogrammato ogni minuto. Da acceso non scade mai: a quell'ora punta già alla seguente.
-- **Sveglie passate da spento:** la prossima è salvata in NVS (`alarm_next`). All'accensione, entro 15 minuti suona; dopo è
-  persa. Una sveglia "Once" persa si spegne.
-- **"Missed alarm":** sulla dashboard al posto della data, anche dopo tre volte senza risposta. Lo toglie il tasto rosso, con
-  Menu selezionato, o l'apertura di Alarm & Timer.
-- **Salvataggio:** uscire dall'editor col tasto rosso salva le modifiche, ma non una cancellazione non confermata. In alto si
-  legge per qualche secondo quando suonerà.
-- **Volume:** la sveglia suona almeno al 40%, poi torna quello scelto. Il timer usa il volume normale.
-- **Schermo:** dopo 5 minuti senza tasti anche dashboard e menu si attenuano e si spengono, col tempo di Settings, Display,
-  "Screen Off". Con "Never" resta il comportamento originale. Il primo tasto riaccende soltanto. Night Clock resta accesa.
+- **Turning on from off:** `Hal::setWakeTimer()` sets the timer of the power chip (M5PM1, "power on" action) to 20 seconds
+  after the next alarm, and sets it again every minute. While the device is on it never expires: by then it already points to
+  the following one.
+- **Alarms that passed while off:** the next one is saved in NVS (`alarm_next`). At power on, it rings if it is no more than
+  15 minutes late; after that it is missed. A missed "Once" alarm turns itself off.
+- **"Missed alarm":** on the dashboard in place of the date, also after three rings without an answer. The red button, with
+  Menu selected, or opening Alarm & Timer clears it.
+- **Saving:** leaving the editor with the red button saves the changes, but not a deletion that was not confirmed. For a few
+  seconds the top line tells when it will ring.
+- **Volume:** the alarm rings at 40% at least, then the chosen volume returns. The timer uses the normal volume.
+- **Display:** after 5 minutes without buttons the dashboard and the menu also dim and turn off, with the time of Settings,
+  Display, "Screen Off". With "Never" the original behavior remains. The first press only wakes the display. Night Clock
+  stays on.
 
-Risveglio dolce, scosse, livello e promemoria sulle note, dalla 0.24.0: `docs/phase-11.md`.
+Gentle wake-up, shaking, level and reminders on notes, from 0.24.0: `docs/phase-11.md`.
 
-Rinvii di più sveglie, timer e registrazioni, dalla 0.28.0: `docs/review-0.28.0.md`.
+Snoozes of several alarms, timers and recordings, from 0.28.0: `docs/review-0.28.0.md`.
 
-## Limiti
+## Limits
 
-- Il manuale dell'M5PM1 dice che il timer può accendere da spento, ma anche che lo spegnimento ne cancella la configurazione.
-  Solo la prova chiarisce se vale per il doppio clic sul tasto rosso.
-- Con la batteria scarica il dispositivo non si accende. A schermo spento il processore resta acceso: la durata non è misurata.
-- Lo spegnimento durante i 5 minuti in più, o mentre suona, li perde senza avviso. Il timer non riaccende il dispositivo.
+- The M5PM1 manual says that the timer can turn the device on from off, but also that powering off clears its
+  configuration. Only the test tells whether this applies to the double click of the red button.
+- With an empty battery the device does not turn on. With the display off the processor stays on: how long it lasts has not
+  been measured.
+- Powering off during the 5 extra minutes, or while it rings, loses them without notice. The timer does not turn the device
+  back on.
 
-## Prove sul dispositivo
+## Tests on the device
 
-| Cosa fare | Esito atteso |
+| What to do | Expected result |
 |---|---|
-| Sveglia fra 3 minuti, dispositivo acceso | suona all'ora giusta |
-| Sveglia fra 3 minuti, staccare l'USB, spegnere col doppio clic | si accende entro mezzo minuto dall'ora e suona |
-| Come sopra, con l'USB collegato | come sopra |
-| Volume a zero, sveglia | suona; dopo, il volume è di nuovo zero |
-| Sveglia fra 2 minuti, spegnere; se non si accende da solo, accendere dopo 20 minuti | "Missed alarm" |
-| Dashboard ferma per 8 minuti | schermo spento; il primo tasto lo riaccende e basta |
+| Alarm in 3 minutes, device on | it rings at the right time |
+| Alarm in 3 minutes, unplug USB, power off with the double click | it turns on within half a minute of the time and rings |
+| As above, with USB plugged in | as above |
+| Volume at zero, alarm | it rings; afterwards the volume is zero again |
+| Alarm in 2 minutes, power off; if it does not turn on by itself, turn it on after 20 minutes | "Missed alarm" |
+| Dashboard left alone for 8 minutes | display off; the first press wakes it and nothing else |
 
-Se non si accende da solo, il log all'avvio (`HAL-PWR: turned on by`) dice che cosa ha acceso il dispositivo.
+If it does not turn on by itself, the log at startup (`HAL-PWR: turned on by`) tells what turned the device on.

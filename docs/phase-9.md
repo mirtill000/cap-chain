@@ -1,47 +1,46 @@
-# Evolutive della 0.12.0
+# Improvements of 0.12.0
 
-Scelte dall'utente fra le proposte di `docs/review-0.11.1.md`. I criteri sono scritti prima del codice.
+Chosen by the user among the proposals of `docs/review-0.11.1.md`. The criteria are written before the code.
 
-| Funzione | Criterio nel simulatore | Da provare sul dispositivo |
+| Feature | Criterion in the simulator | To try on the device |
 |---|---|---|
-| Versione di Capitano in Settings, System | la voce "Capitano x.y.z" sotto la versione originale | versione uguale a quella installata |
-| 2048 riprende la partita | uscire a metà e riaprire: stessa griglia e punti; dopo "Game over" si ricomincia da zero; testo salvato rovinato = partita nuova | spegnere e riaccendere fra le due aperture |
-| LAN Devices segnala i nuovi | prima ricerca: nessun "New"; un apparecchio in più alla ricerca dopo: "New"; alla terza non lo è più | un telefono mai collegato prima |
-| Schermo che si spegne nelle app | si attenua a metà del tempo scelto, si spegne alla fine; il primo tasto riaccende soltanto; giochi in corso, registrazioni e misure lo tengono acceso | luminosità vera, consumo |
-| Meteo dalla dashboard | fermandosi un secondo su Weather la previsione vecchia si aggiorna; senza rete un messaggio breve; uscendo il Wi-Fi si spegne | rete vera |
-| Riquadro a scelta | Settings, Dashboard: Pet, una macro o un'app; OK sulla macro la invia restando lì; macro rinominata o cancellata = riquadro coerente | invio IR vero |
-| Sveglia e timer | suona sopra qualunque app, che poi riprende dov'era; "5 min more"; con i giorni scelti; un cambio d'ora non la fa suonare | volume, ora vera |
-| Release firmata | `tools/release.py` con comandi finti: si ferma se qualcosa manca e chiede prima di pubblicare | l'utente lo esegue, poi Update |
+| Version of Capitano in Settings, System | the "Capitano x.y.z" item under the original version | version equal to the installed one |
+| 2048 resumes the game | leave halfway and open again: same grid and points; after "Game over" it starts from zero; damaged saved text = new game | power off and on between the two |
+| LAN Devices marks the new ones | first search: no "New"; one more device at the next search: "New"; at the third it no longer is | a phone never connected before |
+| Display that turns off in the apps | it dims at half of the chosen time and turns off at the end; the first press only wakes it; games in progress, recordings and measurements keep it on | real brightness, consumption |
+| Weather from the dashboard | staying on Weather for a second updates an old forecast; without a network a short message; on leaving Wi-Fi turns off | real network |
+| Tile of choice | Settings, Dashboard: Pet, a macro or an app; OK on the macro sends it and stays there; macro renamed or deleted = consistent tile | real IR sending |
+| Alarm and timer | it rings over any app, which then resumes where it was; "5 min more"; on the chosen days; a change of the time does not make it ring | volume, real time |
+| Signed release | `tools/release.py` with fake commands: it stops if something is missing and asks before publishing | the user runs it, then Update |
 
-Tutte le funzioni sono compilate e viste nel simulatore (`docs/ui/phase9/`); nessuna è provata sul dispositivo.
+All features are compiled and seen in the simulator (`docs/ui/phase9/`); none has been tried on the device.
 
-## Come si usano
+## How to use them
 
-- **Schermo:** Settings, Display, "Screen Off": da 1 a 10 minuti o Never, all'inizio 2 minuti. In Remote il tasto
-  che riaccende lo schermo viene anche inviato.
-- **Dashboard:** il riquadro di destra si sceglie in Settings, Dashboard. Fermarsi un secondo su Weather aggiorna la
-  previsione, se ha più di 30 minuti.
-- **Alarm & Timer** (Daily): fino a 5 sveglie, una volta, ogni giorno, nei feriali o nel fine settimana, e un timer fino a
-  99 minuti. Quando suona, OK o il tasto rosso la fermano, le frecce la rimandano di 5 minuti. Senza risposta smette dopo
-  2 minuti; la sveglia riprova dopo 5 minuti, tre volte in tutto.
-- **2048:** la partita lasciata col tasto rosso si ritrova alla riapertura.
-- **LAN Devices:** ricorda fino a 48 apparecchi per rete, su 4 reti. Un telefono con indirizzo privato variabile può
-  comparire di nuovo come "New".
+- **Display:** Settings, Display, "Screen Off": from 1 to 10 minutes or Never, 2 minutes at first. In Remote the press that
+  wakes the display is also sent.
+- **Dashboard:** the right tile is chosen in Settings, Dashboard. Staying on Weather for a second updates the forecast, if it
+  is more than 30 minutes old.
+- **Alarm & Timer** (Daily): up to 5 alarms, once, every day, on weekdays or at the weekend, and a timer of up to 99 minutes.
+  When it rings, OK or the red button stops it, the arrows postpone it by 5 minutes. Without an answer it stops after 2
+  minutes; the alarm tries again after 5 minutes, three times in all.
+- **2048:** a game left with the red button is there when the app opens again.
+- **LAN Devices:** remembers up to 48 devices per network, on 4 networks. A phone with a changing private address can appear
+  again as "New".
 
-## Limiti
+## Limits
 
-- Dalla 0.22.0 la sveglia prova ad accendere il dispositivo: vedi `docs/alarm.md`, anche per volume e schermo. Il timer e i 5 minuti in più si perdono con
-  lo spegnimento, le sveglie no.
-- Durante una registrazione o l'installazione di un aggiornamento la sveglia aspetta la fine; Noise invece si chiude.
-- Se il ritardo supera 10 minuti, o se l'ora
-  viene spostata, quella volta la sveglia non suona.
-- Il volume del timer è quello di Settings: a zero si vede soltanto. Con il solo muto suona lo stesso, come Pomodoro.
+- Since 0.22.0 the alarm tries to turn the device on: see `docs/alarm.md`, for volume and display too. The timer and the 5
+  extra minutes are lost when powering off, the alarms are not.
+- During a recording or the installation of an update the alarm waits for the end; Noise closes instead.
+- If the delay is over 10 minutes, or if the time is changed, that time the alarm does not ring.
+- The volume of the timer is that of Settings: at zero it can only be seen. With mute alone it rings anyway, like Pomodoro.
 
-## Controlli
+## Checks
 
-- Firmware compilato con ESP-IDF e con PlatformIO, `dependencies.lock` invariato, 11 test su 11.
-- Tasti a caso per circa 70 secondi in 18 prove, con controlli su memoria e valori (`address,undefined`), sveglie che
-  scattano e schermo che si spegne: nessun errore, tolti gli accessi non allineati di M5GFX. Il controllo sulla concorrenza
-  (`thread`) non è stato ripetuto.
-- `tools/release.py` provato con compilazione, `gh` e repository finti: rifiuti, conferme e pubblicazione. Il percorso
-  senza `gh`, dalla pagina di GitHub, e una pubblicazione vera non sono provati.
+- Firmware compiled with ESP-IDF and with PlatformIO, `dependencies.lock` unchanged, 11 tests out of 11.
+- Random buttons for about 70 seconds in 18 runs, with checks on memory and values (`address,undefined`), alarms that go off and
+  a display that turns off: no errors, apart from the misaligned accesses of M5GFX. The concurrency check (`thread`) was not
+  repeated.
+- `tools/release.py` tried with fake compilation, `gh` and repository: refusals, confirmations and publishing. The path without
+  `gh`, from the GitHub page, and a real publication have not been tried.

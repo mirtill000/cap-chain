@@ -1,68 +1,71 @@
-# Dodici evolutive, versione 0.20.0
+# Twelve improvements, version 0.20.0
 
-Scelte dall'utente fra le proposte di `docs/ideas.md`. Stato di tutte: compilate e viste nel simulatore; da provare sul
-dispositivo. Schermate in `docs/ui/phase10/`. L'uso del LED, a parte Light, è solo proposto: sezione LED di `docs/ideas.md`.
+Chosen by the user among the proposals of `docs/ideas.md`. Status of all of them: compiled and seen in the simulator; to be
+tried on the device. Screenshots in `docs/ui/phase10/`. The use of the LED, apart from Light, is only proposed: LED section of
+`docs/ideas.md`.
 
 ## Tools
 
-- **Stopwatch**: OK avvia e ferma, NEXT segna un giro, PREV azzera da fermo. Fino a 50 giri, il più veloce in verde e il più
-  lento in rosso. Continua a contare mentre si usano altre app, non dopo lo spegnimento.
-- **Light**: PREV/NEXT scelgono fra sette colori, OK passa a SOS e ritorno. Schermo alla massima luminosità, che all'uscita
-  torna quella di prima, e LED dello stesso colore, spento all'uscita.
-- **Tuner**: nota più vicina, scarto e frequenza; verde entro 5 centesimi di semitono. PREV/NEXT scelgono lo strumento
-  (ogni nota, chitarra, basso, ukulele, violino), OK il La fra 440, 441, 442 e 432 Hz.
-- **Spectrum**: 22 bande da 60 Hz a 10 kHz e la frequenza più forte. PREV/NEXT mostrano l'onda, OK ferma l'immagine.
-- **IMU Bubble Level**: NEXT apre il goniometro, PREV torna alla livella, OK sceglie lo zero. Misura l'angolo fra due
-  posizioni qualunque, ma non una rotazione sul piano di un tavolo, che la gravità non fa vedere. La livella originale e il
-  suo gioco nascosto restano.
+- **Stopwatch**: OK starts and stops, NEXT marks a lap, PREV resets it while stopped. Up to 50 laps, the fastest in green and
+  the slowest in red. It keeps counting while other apps are used, not after powering off.
+- **Light**: PREV/NEXT choose among seven colors, OK switches to SOS and back. Display at full brightness, which returns to the
+  previous one on leaving, and LED of the same color, turned off on leaving.
+- **Tuner**: nearest note, difference and frequency; green within 5 cents. PREV/NEXT choose the instrument (any note, guitar,
+  bass, ukulele, violin), OK the A among 440, 441, 442 and 432 Hz.
+- **Spectrum**: 22 bands from 60 Hz to 10 kHz and the strongest frequency. PREV/NEXT show the wave, OK freezes the picture.
+- **IMU Bubble Level**: NEXT opens the protractor, PREV goes back to the level, OK sets the zero. It measures the angle between
+  any two positions, but not a rotation on the surface of a table, which gravity does not reveal. The original level and its
+  hidden game are still there.
 
-Tuner e Spectrum usano `Hal::recentSound()`, accanto a `startSoundMeter()`: gli ultimi 2048 campioni, mai salvati. Lo
-speaker è spento finché sono aperte, e una sveglia le chiude per suonare.
+Tuner and Spectrum use `Hal::recentSound()`, next to `startSoundMeter()`: the last 2048 samples, never saved. The speaker is off
+while they are open, and an alarm closes them to ring.
 
 ## Daily
 
-- **Night Clock**: cifre rosse su nero e prossima sveglia. PREV/NEXT scelgono fra cinque luminosità, da 1 a 30%; OK accende
-  una luce calda per 30 secondi. Le cifre si spostano ogni minuto. Una sveglia suona con la luminosità normale, poi torna la
-  notte. Lo schermo resta acceso: va tenuto in carica.
+- **Night Clock**: red digits on black and the next alarm. PREV/NEXT choose among five brightness levels, from 1 to 30%; OK
+  turns on a warm light for 30 seconds. The digits move every minute. An alarm rings with normal brightness, then the night
+  returns. The display stays on: keep it charging.
 
 ## Games
 
-- **Trophies**: una medaglia per ogni gioco con record, anche con i record già salvati. OK apre il gioco e poi si torna qui.
-- **Daily Challenge**: dipende solo dalla data, quindi è uguale su tutti i dispositivi. Diciotto giochi in ordine mescolato
-  prima di ripeterne uno, tre giorni facili, tre medi e uno difficile. Vale qualunque partita di quel gioco, anche aperta dalla
-  cartella. Saltare un giorno azzera la serie.
-- **Flight School**: dodici lezioni con Paper Pilot, Sky Glider, Mail Plane e Final Approach, da passare in ordine; ogni
-  quattro un brevetto (Student pilot, Pilot, Captain). Contano le partite nuove, non i vecchi record.
-- **Beat Tap**: 32 battute create ogni volta, da 96 a 120 al minuto. "Perfect" entro 50 ms, "Good" entro 120. La barra scende a
-  ogni errore. Massimo 10000 punti. Non ha pausa: OK è uno dei tre tasti.
-- **Tiny Planet**: il gioco è identico (`planet_rules` non è cambiato). Accanto al titolo, con NEXT, ci sono sei aspetti del
-  pianeta, sbloccati dal record: 0, 500, 1000, 1500, 2200 e 3000 km. Lune e anelli non si toccano con niente.
-- **Gone Fishing e Aquarium**: le specie pescate vivono nel salvaschermo, più grandi quanto più lo era la preda. Con meno di
-  cinque specie il resto sono i pesci di prima.
+- **Trophies**: a medal for each game with a record, also from records already saved. OK opens the game and then comes back
+  here.
+- **Daily Challenge**: it depends only on the date, so it is the same on all devices. Eighteen games in shuffled order before
+  one repeats, three easy days, three medium and one hard. Any play of that game counts, also when opened from the folder.
+  Skipping a day resets the streak.
+- **Flight School**: twelve lessons with Paper Pilot, Sky Glider, Mail Plane and Final Approach, to pass in order; a license
+  every four (Student pilot, Pilot, Captain). New plays count, not old records.
+- **Beat Tap**: 32 bars made up each time, from 96 to 120 beats per minute. "Perfect" within 50 ms, "Good" within 120. The bar
+  goes down with each mistake. 10000 points at most. It has no pause: OK is one of the three buttons.
+- **Tiny Planet**: the game is identical (`planet_rules` has not changed). Next to the title, with NEXT, there are six looks of
+  the planet, unlocked by the record: 0, 500, 1000, 1500, 2200 and 3000 km. Moons and rings touch nothing.
+- **Gone Fishing and Aquarium**: the species caught live in the screensaver, the larger the catch the larger they are. With
+  fewer than five species the rest are the fish from before.
 
-Soglie di medaglie, sfide e lezioni sono in `common/scores/scores.h`. Vengono dai giocatori simulati dei test, tranne quelle
-di Snake, Marble Maze, Reflex, Bricks, Sequence, 2048 e Safe Cracker, stimate: da correggere giocando. `scores::gameEnded()` è
-chiamata alla fine di ogni partita; `launcher::openNext()` permette a un'app di aprirne un'altra.
+The thresholds of medals, challenges and lessons are in `common/scores/scores.h`. They come from the simulated players of the
+tests, except those of Snake, Marble Maze, Reflex, Bricks, Sequence, 2048 and Safe Cracker, which are estimates: to correct by
+playing. `scores::gameEnded()` is called at the end of each play; `launcher::openNext()` lets an app open another one.
 
-## Test
+## Tests
 
-- `sound_test`: 912 suoni da 41 Hz a 1 kHz, con rumore e fondamentale debole: errore massimo 2,3 centesimi. Nessuna nota nel
-  silenzio o nel rumore. Frequenza di Spectrum entro 6 Hz.
-- `scores_test`: 3000 giri di sfide senza ripetizioni e la serie di giorni. `tools_test`: cronometro anche quando il contatore
-  del dispositivo riparte, SOS, angoli.
-- `beat_rules_test`: chi non gioca perde dopo 12 s; errori fino a 100 ms danno 6200 punti, fino a 70 ms 8100, fino a 30 ms 10000.
+- `sound_test`: 912 sounds from 41 Hz to 1 kHz, with noise and a weak fundamental: largest error 2.3 cents. No note in silence
+  or noise. Frequency of Spectrum within 6 Hz.
+- `scores_test`: 3000 rounds of challenges without repeats, and the streak of days. `tools_test`: stopwatch also when the
+  counter of the device starts over, SOS, angles.
+- `beat_rules_test`: who does not play loses after 12 s; errors up to 100 ms give 6200 points, up to 70 ms 8100, up to 30 ms
+  10000.
 
-## Prove sul dispositivo
+## Tests on the device
 
-| Cosa fare | Esito atteso |
+| What to do | Expected result |
 |---|---|
-| Stopwatch: avviare, tre giri, uscire e rientrare | continua a contare |
-| Light: ogni colore, SOS, uscire | LED e schermo dello stesso colore; all'uscita LED spento e luminosità di prima |
-| Tuner: una corda già accordata con un altro accordatore | verde, scarto entro 5 centesimi; nel log `slowest search`, meglio sotto 40 ms |
-| Spectrum: fischiare salendo | la banda più alta si sposta a destra |
-| Bubble Level, NEXT, OK, poi girare di 90° | 90 gradi circa |
-| Night Clock al buio | si legge senza abbagliare; una sveglia suona e si vede bene |
-| Pescare qualcosa, poi aspettare il salvaschermo | il pesce è nell'acquario |
-| Tiny Planet, NEXT | gli aspetti sbloccati dal record; il gioco è quello di prima |
-| Beat Tap | le note arrivano a tempo con la musica: dire se il suono è in ritardo |
-| Trophies, Daily Challenge, Flight School | OK apre il gioco, il tasto rosso riporta qui, l'obiettivo raggiunto viene segnato |
+| Stopwatch: start, three laps, leave and come back | it keeps counting |
+| Light: each color, SOS, leave | LED and display of the same color; on leaving, LED off and previous brightness |
+| Tuner: a string already tuned with another tuner | green, difference within 5 cents; `slowest search` in the log, better under 40 ms |
+| Spectrum: whistle upwards | the highest band moves to the right |
+| Bubble Level, NEXT, OK, then turn by 90° | about 90 degrees |
+| Night Clock in the dark | readable without dazzling; an alarm rings and is clearly visible |
+| Catch something, then wait for the screensaver | the fish is in the aquarium |
+| Tiny Planet, NEXT | the looks unlocked by the record; the game is the one from before |
+| Beat Tap | the notes arrive in time with the music: say if the sound is late |
+| Trophies, Daily Challenge, Flight School | OK opens the game, the red button comes back here, a goal that was reached is marked |

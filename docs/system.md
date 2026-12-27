@@ -1,94 +1,94 @@
-# Avvio e salvaschermo
+# Startup and screensaver
 
-Versione 0.19.0, richiesti dall'utente. Stato: compilato e visto nel simulatore; da provare sul dispositivo.
+Version 0.19.0, requested by the user. Status: compiled and seen in the simulator; to be tried on the device.
 
-## Schermata di avvio
+## Startup screen
 
-- `common/splash`: una pagina del menu, con la stessa tessera, la barra col nome "Capitano" e la versione vera
-  (`PROJECT_VER`) al posto dell'ora. Nella tessera un timone gira e si ferma. Dalla 0.24.1, al posto del capitano della
-  0.19.0. Segue Night Mode. Durante lo spostamento dei dati dalla vecchia partizione la barra è nella parte bassa.
-- Nel simulatore si vede con `CHAIN_CAPTAIN_SIMU_SPLASH=4` (secondi).
+- `common/splash`: a page of the menu, with the same tile, the bar with the name "Capitano" and the real version
+  (`PROJECT_VER`) in place of the time. In the tile a ship's wheel turns and stops. Since 0.24.1, in place of the captain of
+  0.19.0. It follows Night Mode. While the data is moved from the old partition the bar is in the lower part.
+- In the simulator it is shown with `CHAIN_CAPTAIN_SIMU_SPLASH=4` (seconds).
 
 ## Aquarium
 
-- `common/screensaver/effects/aquarium.*` (vita, senza display né sensore, provata da `tests/aquarium_test.cpp`) e
-  `aquarium_screensaver.*` (disegno e sensore).
-- L'acqua resta in piano comunque si giri il dispositivo, anche sottosopra. Sul tavolo il giroscopio la tiene ferma mentre il
-  dispositivo ruota, poi torna dritta piano.
-- Girando in fretta si formano le onde; scuotendolo i cinque pesci scappano. Un granchio cammina sul fondo.
-- Il movimento non chiude il salvaschermo: lo fa un tasto, come prima.
-- È il salvaschermo iniziale. La scelta ora è nella chiave NVS `saver`: chi aggiorna passa una volta all'acquario, tranne chi
-  aveva scelto "Off". Gli altri salvaschermo restano in Settings, Display.
+- `common/screensaver/effects/aquarium.*` (life, without display or sensor, tested by `tests/aquarium_test.cpp`) and
+  `aquarium_screensaver.*` (drawing and sensor).
+- The water stays level however the device is turned, even upside down. On a table the gyroscope keeps it still while the device
+  rotates, then it slowly returns straight.
+- Turning fast makes waves; when shaken the five fish flee. A crab walks on the bottom.
+- Movement does not close the screensaver: a button does, as before.
+- It is the first screensaver. The choice is now in the NVS key `saver`: those who update move to the aquarium once, except
+  those who had chosen "Off". The other screensavers are still in Settings, Display.
 
-Dalla 0.24.0 segue l'ora vera, e c'è anche Snow Globe: `docs/phase-11.md`.
+Since 0.24.0 it follows the real time, and there is Snow Globe too: `docs/phase-11.md`.
 
-### Pesci e luce, versione 0.23.0
+### Fish and light, version 0.23.0
 
-Richiesti dall'utente. Compilato e visto nel simulatore, da provare sul dispositivo. Schermate in `docs/ui/aquarium/`.
+Requested by the user. Compiled and seen in the simulator, to be tried on the device. Screenshots in `docs/ui/aquarium/`.
 
-- `effects/fish_picture.*`: cinque sagome (pagliaccio, velo, angelo, tetra, palla) con pinne, ventre chiaro, disegni e occhi. I
-  pesci di Gone Fishing le riusano con i propri colori, baffi, luna e corona.
-- `common/gfx/polygon.*` riempie poligoni con i bordi sfumati e posizioni non intere: M5GFX le arrotonda al pixel e i pesci
-  piccoli tremavano. Provato da `tests/polygon_test.cpp`. Al massimo 32 punti, perché sta nello stack.
-- Con qualunque salvaschermo del launcher la luce scende poco per volta, dai 30 secondi ai 5 minuti senza tasti, fino al 10%;
-  poi lo schermo si spegne come scelto in "Screen Off". Con "Never" resta al 10%. Un tasto o una sveglia ridanno subito la luce
-  normale. Tutta la luce passa da `common/screen_off`: `fade()` ed `endFade()`.
+- `effects/fish_picture.*`: five shapes (clownfish, veiltail, angelfish, tetra, puffer) with fins, light belly, patterns and
+  eyes. The fish of Gone Fishing reuse them with their own colors, whiskers, moon and crown.
+- `common/gfx/polygon.*` fills polygons with soft edges and fractional positions: M5GFX rounds them to the pixel and the small
+  fish trembled. Tested by `tests/polygon_test.cpp`. 32 points at most, because it lives on the stack.
+- With any screensaver of the launcher the light goes down little by little, from 30 seconds to 5 minutes without buttons, to
+  10%; then the display turns off as chosen in "Screen Off". With "Never" it stays at 10%. A button or an alarm gives back the
+  normal light at once. All the light goes through `common/screen_off`: `fade()` and `endFade()`.
 
-### Acqua, versione 0.27.0
+### Water, version 0.27.0
 
-Richiesta dall'utente. Compilato e visto nel simulatore, da provare sul dispositivo. Schermate `waves`, `splash` e `corner` in
-`docs/ui/aquarium/`.
+Requested by the user. Compiled and seen in the simulator, to be tried on the device. Screenshots `waves`, `splash` and `corner`
+in `docs/ui/aquarium/`.
 
-- `effects/water.*`: la superficie è la somma di 20 onde stazionarie della vasca, ognuna con la frequenza vera per la sua
-  lunghezza e la profondità dell'acqua. Rimbalzano sui vetri, si smorzano (le corte prima) e non cambiano mai la quantità
-  d'acqua. Il passo è la soluzione esatta: resta stabile anche con fotogrammi lenti.
-- La superficie si dispone di traverso a tutto ciò che tira, gravità e mano: spostando il dispositivo l'acqua sale dalla
-  parte opposta e poi dondola circa ogni 1,1 secondi. Il livello cambia con l'inclinazione, per avere sempre la stessa acqua.
-- La corrente sotto la superficie trascina pesci, bolle e alghe, meno verso il fondo. Le onde forti lanciano gocce, che
-  ricadendo fanno cerchi; li fanno anche le bolle che arrivano su e i pesci che scappano vicino alla superficie.
-- `effects/water_picture.*` disegna l'acqua pixel per pixel, con il bordo sfumato: prima le onde piccole andavano a scatti.
-- `tests/aquarium_test.cpp`: quantità d'acqua costante, livello contato sui pixel a ogni angolo, periodo, smorzamento,
-  stesso risultato con passi corti o lunghi, vetri e fondo che non lasciano passare, scosse estreme.
+- `effects/water.*`: the surface is the sum of 20 standing waves of the tank, each with the true frequency for its length and the
+  depth of the water. They bounce off the glass, die down (the short ones first) and never change the amount of water. The step
+  is the exact solution: it stays stable with slow frames too.
+- The surface sets itself across everything that pulls, gravity and hand: moving the device the water rises on the opposite side
+  and then rocks about every 1.1 seconds. The level changes with the tilt, to always have the same water.
+- The current under the surface drags fish, bubbles and weeds, less towards the bottom. Strong waves throw drops, which make
+  rings when they fall; so do the bubbles that reach the top and the fish that flee near the surface.
+- `effects/water_picture.*` draws the water pixel by pixel, with a soft edge: before, the small waves moved in jerks.
+- `tests/aquarium_test.cpp`: constant amount of water, level counted on the pixels at every angle, period, damping, same result
+  with short or long steps, glass and bottom that let nothing through, extreme shakes.
 
-Prove sul dispositivo: inclinare piano, spostare di lato e fermarsi, scuotere, girare in piano sul tavolo; guardare se
-l'acqua parte dalla parte giusta, se è fluida e se si calma in pochi secondi.
+Tests on the device: tilt slowly, move sideways and stop, shake, turn flat on a table; see whether the water starts on the right
+side, whether it is smooth and whether it calms down in a few seconds.
 
-### Scosse, versione 0.28.0
+### Shakes, version 0.28.0
 
-L'utente ha riferito che scuotendo molto i pesci scomparivano. Misurato nel modello: non uscivano dallo schermo, ma tutto
-ruotava di scatto e ogni pesce saltava in media di 22-28 pixel a fotogramma, fino a 93, troppo per seguirlo con gli occhi.
-Causa probabile, da confermare sul dispositivo. Compilato e visto nel simulatore; schermate `shaken` e `rays`.
+The user reported that the fish disappeared when shaking hard. Measured in the model: they did not leave the screen, but
+everything rotated in jerks and each fish jumped by 22-28 pixels per frame on average, up to 93, too much to follow by eye.
+Likely cause, to be confirmed on the device. Compiled and seen in the simulator; screenshots `shaken` and `rays`.
 
-- L'acqua resta ferma mentre il dispositivo gira piano, ma se lo si scuote il vetro la trascina: il salto scende a circa 2
-  pixel, mai oltre 16. Le rotazioni continue si seguono come prima.
-- I pesci sono portati dalla corrente con un po' d'inerzia, si inclinano e si raddrizzano, nuotano a spinte e planate. Se
-  spaventati si raccolgono al centro senza coprirsi; un'onda che scende li spinge giù invece di spostarli di colpo.
-- Le onde forti lasciano schiuma sotto la superficie, le scosse sollevano la sabbia, che poi si riposa, e il granchio si ferma.
-- Di giorno tre raggi di luce scendono dalla parte del sole.
+- The water stays still while the device turns slowly, but when it is shaken the glass drags it: the jump goes down to about 2
+  pixels, never over 16. Continuous rotations are followed as before.
+- The fish are carried by the current with some inertia, they lean and straighten up, they swim in pushes and glides. If scared
+  they gather in the middle without covering each other; a wave that goes down pushes them down instead of moving them at once.
+- Strong waves leave foam under the surface, shakes raise the sand, which then settles, and the crab stops.
+- By day three rays of light come down from the side of the sun.
 
 ## Menu
 
-Versione 0.21.0, richiesto dall'utente. Schermate in `docs/ui/menu/`. Il menu principale e il contenuto delle cartelle restano
-quelli scelti dall'utente.
+Version 0.21.0, requested by the user. Screenshots in `docs/ui/menu/`. The main menu and the content of the folders are still
+those chosen by the user.
 
-- Ordine: Games comincia da Daily Challenge e Trophies, poi giochi di movimento, di volo, di ritmo e coi tasti, passatempi. In
-  Tools prima l'uso di ogni giorno, in fondo I2C Scan, Motion Test e Update. In Daily Pomodoro viene prima di Night Clock e in
-  Lab Wi-Fi Signal prima di Wi-Fi Channels.
-- Nomi: Bubble Level (era IMU Bubble Level), Pomodoro (Pomodoro Timer), BLE Remote (Remote), Universal Remote (Universal), QR
-  Codes (QR). `app_launcher/shortcut.cpp` riconosce i vecchi nomi nella scelta salvata della dashboard: chi rinomina un'app
-  aggiunga una riga. I nomi dei giochi non vanno cambiati: li usano medaglie, sfide e lezioni.
-- Ogni cartella si riapre dove era stata lasciata, fino allo spegnimento.
-- I pallini sono al massimo 13 e scorrono: con 24 giochi uscivano dallo schermo. Uno più piccolo dice che c'è altro.
+- Order: Games starts with Daily Challenge and Trophies, then the games with movement, flight, rhythm and buttons, and the
+  pastimes. In Tools everyday use comes first, and I2C Scan, Motion Test and Update are at the end. In Daily Pomodoro comes
+  before Night Clock, and in Lab Wi-Fi Signal before Wi-Fi Channels.
+- Names: Bubble Level (was IMU Bubble Level), Pomodoro (Pomodoro Timer), BLE Remote (Remote), Universal Remote (Universal), QR
+  Codes (QR). `app_launcher/shortcut.cpp` recognizes the old names in the saved choice of the dashboard: whoever renames an app
+  should add a line. The names of the games must not change: medals, challenges and lessons use them.
+- Each folder opens again where it was left, until the device is powered off.
+- The dots are 13 at most and scroll: with 24 games they went off the screen. A smaller one tells that there is more.
 
-## Prove sul dispositivo
+## Tests on the device
 
-| Cosa fare | Esito atteso |
+| What to do | Expected result |
 |---|---|
-| Accendere | capitano, onde fluide, versione 0.19.0, poi la dashboard |
-| Aspettare 30 secondi sulla dashboard | parte l'acquario; pesci nitidi, movimento fluido |
-| Aspettare 5 minuti | la luce scende senza scatti visibili; un tasto la ridà subito |
-| Inclinare e capovolgere | l'acqua resta in piano, dalla parte giusta |
-| Girarlo sul tavolo, poi scuoterlo | l'acqua resta indietro; onde e pesci che scappano |
-| Ripetere con lo schermo ruotato in Settings | come sopra |
-| Games: uscire a metà e rientrare | si riapre sullo stesso gioco; i pallini restano nello schermo |
-| Premere un tasto | torna la dashboard, senza aprire nulla |
+| Turn on | a wheel that turns and stops, the installed version, then the dashboard |
+| Wait 30 seconds on the dashboard | the aquarium starts; sharp fish, smooth movement |
+| Wait 5 minutes | the light goes down without visible steps; a button gives it back at once |
+| Tilt and turn upside down | the water stays level, on the right side |
+| Turn it on a table, then shake it | the water stays behind; waves and fish that flee |
+| Repeat with the display rotated in Settings | as above |
+| Games: leave halfway and come back | it opens on the same game; the dots stay on the screen |
+| Press a button | the dashboard returns, without opening anything |

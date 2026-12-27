@@ -1,55 +1,55 @@
 # Universal
 
-Telecomando universale, in Lab. Riprende il funzionamento di quello del firmware Unleashed per Flipper Zero con la
-grafica di Capitano: invia uno dopo l'altro tutti i codici noti di un pulsante finché l'apparecchio risponde.
+Universal remote, in Lab. It works like that of the Unleashed firmware for Flipper Zero, with the graphics of Capitano: it sends
+all the known codes of a button one after the other until the appliance answers.
 
-## Uso
+## Use
 
-1. La prima volta **OK** scarica i codici (906 kB, serve il Wi-Fi). Poi funziona senza rete.
-2. Scegliere il tipo di apparecchio, il pulsante e puntare il dispositivo. PREV/NEXT scorrono, OK invia.
-3. **OK appena l'apparecchio risponde.** La risposta può riferirsi a uno dei codici appena passati: PREV/NEXT ne inviano
-   uno alla volta per trovare quello giusto.
-4. Ancora OK: **Save** lo salva in un telecomando di Remotes, nuovo o esistente; **Send again** lo ripete;
-   **Continue** riprende dal codice seguente.
+1. The first time **OK** downloads the codes (906 kB, Wi-Fi needed). Then it works without a network.
+2. Choose the kind of appliance and the button, and point the device. PREV/NEXT scroll, OK sends.
+3. **OK as soon as the appliance answers.** The answer may refer to one of the codes just sent: PREV/NEXT send one at a time to
+   find the right one.
+4. OK again: **Save** stores it in a remote of Remotes, new or existing; **Send again** repeats it; **Continue** goes on from the
+   next code.
 
-Il tasto rosso torna indietro di un passo e ferma l'invio.
+The red button goes back one step and stops the sending.
 
-| Tipo | Codici | Sequenza più lunga |
+| Kind | Codes | Longest sequence |
 |---|---|---|
-| TVs | 613 | Power, 295 codici, circa 1 minuto |
-| Audio | 851 | Power, 151, circa 30 s |
-| Projectors | 302 | Power, 138, circa 30 s |
-| Fans | 419 | Power, 115, circa 35 s |
-| Air con | 182 | Cool min, 33, circa 10 s |
-| LED lights | 488 | Light +, 81, circa 20 s |
+| TVs | 613 | Power, 295 codes, about 1 minute |
+| Audio | 851 | Power, 151, about 30 s |
+| Projectors | 302 | Power, 138, about 30 s |
+| Fans | 419 | Power, 115, about 35 s |
+| Air con | 182 | Cool min, 33, about 10 s |
+| LED lights | 488 | Light +, 81, about 20 s |
 
-Le durate sono calcolate dai codici, non misurate. Gli apparecchi comandati via radio o Bluetooth non rispondono.
+The durations are calculated from the codes, not measured. Appliances controlled by radio or Bluetooth do not answer.
 
-## Database e licenza
+## Database and license
 
-- I codici sono del firmware Unleashed, con licenza GPL-3.0. Non stanno in questo repository né nel firmware: il
-  dispositivo li scarica da `github.com/DarkFlippers/unleashed-firmware`, alla revisione fissa `151f938`, e li tiene in
-  `irdb/`. Dimensione e somma di controllo sono in `catalog.h`: un file rovinato viene eliminato e riscaricato.
-- Il codice di Capitano è scritto da zero; quello di Unleashed è servito solo da confronto.
-- Tre codici (Power e Timer di Fans, On di LED lights) sono registrazioni sfasate nel database: esclusi.
+- The codes are from the Unleashed firmware, licensed under GPL-3.0. They are neither in this repository nor in the firmware: the
+  device downloads them from `github.com/DarkFlippers/unleashed-firmware`, at the fixed revision `151f938`, and keeps them in
+  `irdb/`. Size and checksum are in `catalog.h`: a damaged file is deleted and downloaded again.
+- The code of Capitano is written from scratch; that of Unleashed was used only for comparison.
+- Three codes (Power and Timer of Fans, On of LED lights) are misaligned recordings in the database: excluded.
 
-Per aggiornare il database: nuova revisione in `SourceUrl`, poi dimensione e FNV-1a a 32 bit di ogni file.
+To update the database: new revision in `SourceUrl`, then size and 32 bit FNV-1a of each file.
 
-## Verifiche
+## Checks
 
-- I 1739 codici "parsed" del database sono stati confrontati con il codificatore di Unleashed: durate, portante e
-  ripetizioni uguali entro 1 µs. Tutti i 2855 codici rispettano i limiti del trasmettitore (1024 impulsi).
-- Il confronto ha corretto anche Remotes: RC6 non è più ripetuto come un segnale Sony, RC5X usa il secondo bit di avvio
-  giusto, Samsung32 ha gli stessi tempi del Flipper. Aggiunti Kaseikyo, Pioneer e RCA; test in
-  `tests/ir_protocol_test.cpp`. I segnali RC5X importati prima vanno importati di nuovo.
-- I sei file sono stati scaricati dagli indirizzi veri, dal computer di sviluppo, e coincidono con le somme.
+- The 1739 "parsed" codes of the database were compared with the encoder of Unleashed: durations, carrier and repetitions equal
+  within 1 µs. All 2855 codes respect the limits of the transmitter (1024 pulses).
+- The comparison corrected Remotes too: RC6 is no longer repeated like a Sony signal, RC5X uses the right second start bit,
+  Samsung32 has the same timings as the Flipper. Kaseikyo, Pioneer and RCA added; test in `tests/ir_protocol_test.cpp`. RC5X
+  signals imported before must be imported again.
+- The six files were downloaded from the real addresses, from the development computer, and match the checksums.
 
-| Prova sul dispositivo | Stato |
+| Test on the device | Status |
 |---|---|
-| Scaricare i codici | da fare |
-| TV: trovare Power, salvarlo e usarlo da Remotes | da fare |
-| Volume o Mute su un secondo apparecchio | da fare |
-| Condizionatore: Off (codici lunghi) | da fare |
-| Tasto rosso durante l'invio, poi riaprire | da fare |
+| Download the codes | to do |
+| TV: find Power, save it and use it from Remotes | to do |
+| Volume or Mute on a second appliance | to do |
+| Air conditioner: Off (long codes) | to do |
+| Red button during the sending, then open again | to do |
 
-Simulatore: `CHAIN_CAPTAIN_SIMU_IRDB` è la cartella con i file originali. Screenshot in `docs/ui/universal/`.
+Simulator: `CHAIN_CAPTAIN_SIMU_IRDB` is the folder with the original files. Screenshots in `docs/ui/universal/`.

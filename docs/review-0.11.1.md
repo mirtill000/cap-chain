@@ -1,39 +1,39 @@
-# Revisione del codice, 0.11.1
+# Code review, 0.11.1
 
-Riletto tutto il codice aggiunto all'originale (HAL, moduli comuni, app). Nessuna funzione nuova.
+All the code added to the original was read again (HAL, shared modules, apps). No new features.
 
-## Errori corretti
+## Fixed errors
 
-| Dove | Che cosa succedeva | Ora | Prova |
+| Where | What happened | Now | Test |
 |---|---|---|---|
-| Voice Memos | Se il microfono smetteva di rispondere durante una registrazione, si perdeva tutto e compariva "Too short" | Il suono registrato fino a quel momento viene salvato, con un avviso | Simulatore, `CHAIN_CAPTAIN_SIMU_MEMO=broken` |
-| Weather | "Change city" durante il primo aggiornamento, poi tasto rosso: schermata senza previsione né messaggio per 15 minuti | La previsione viene chiesta di nuovo | Simulatore |
-| Simulatore | Chiusura con errore di memoria quando Update riavvia | Si chiude senza distruggere oggetti ancora in uso | Prove casuali |
+| Voice Memos | If the microphone stopped answering during a recording, everything was lost and "Too short" appeared | The sound recorded until then is saved, with a warning | Simulator, `CHAIN_CAPTAIN_SIMU_MEMO=broken` |
+| Weather | "Change city" during the first update, then the red button: a screen without forecast or message for 15 minutes | The forecast is asked for again | Simulator |
+| Simulator | Closed with a memory error when Update restarts | It closes without destroying objects still in use | Random tests |
 
-## Prove casuali
+## Random tests
 
-Il simulatore è stato compilato con i controlli del compilatore su memoria e valori (`address,undefined`) e sulla
-concorrenza (`thread`). Un programma ha premuto tasti a caso in ogni app, con Wi-Fi che va e viene, movimento a caso,
-risposte mancanti e memorie salvate vecchie o danneggiate.
+The simulator was compiled with the checks of the compiler on memory and values (`address,undefined`) and on concurrency
+(`thread`). A program pressed random buttons in each app, with Wi-Fi that comes and goes, random movement, missing answers and
+old or damaged saved data.
 
-- Memoria e valori: aperte tutte le app. Nessun errore, tolti quello della chiusura (sopra) e gli accessi non allineati di
-  M5GFX, che non è codice nostro. I test in `tests/` passano con gli stessi controlli.
-- Concorrenza: nessun conflitto nel nostro codice nelle app che usano task separati (Remotes, Universal, Weather, QR, Voice
-  Memos, I2C Scan). Wi-Fi Channels, Signal, Guard e le app BLE di ricerca non sono state aperte con questo controllo.
-- `clang-tidy` sulle app aggiunte: nessun errore vero.
+- Memory and values: all apps opened. No errors, apart from the one on closing (above) and the misaligned accesses of M5GFX,
+  which is not our code. The tests in `tests/` pass with the same checks.
+- Concurrency: no conflicts in our code in the apps that use separate tasks (Remotes, Universal, Weather, QR, Voice Memos, I2C
+  Scan). Wi-Fi Channels, Signal, Guard and the BLE search apps were not opened with this check.
+- `clang-tidy` on the added apps: no real errors.
 
-Il simulatore ha un HAL proprio: `main/hal/` è stato solo riletto e compilato. Radio, IR, microfono e memoria restano da
-provare sul dispositivo. Per ripetere: `tools/simu_monkey.py`.
+The simulator has its own HAL: `main/hal/` was only read again and compiled. Radio, IR, microphone and memory are still to be
+tried on the device. To repeat: `tools/simu_monkey.py`.
 
-## Limiti accettati
+## Accepted limits
 
-- Remote: se il telefono non riceve, l'invio di un tasto può fermare lo schermo fino a 0,2 s.
-- Remotes: il tasto rosso premuto mentre salva un file va ripetuto.
-- Una partita lasciata col tasto rosso non aggiorna il record: è voluto.
-- NVS: circa 20 KB utili, divisi fra tutte le app. Se è piena le app dicono "Not saved"; Weather perde solo l'ultima
-  previsione salvata.
+- Remote: if the phone does not receive, sending a key can stop the display for up to 0.2 s.
+- Remotes: the red button must be pressed again if it was pressed while a file was being saved.
+- A game left with the red button does not update the record: this is intended.
+- NVS: about 20 KB usable, shared by all the apps. If it is full the apps say "Not saved"; Weather loses only the last saved
+  forecast.
 
-## Proposte
+## Proposals
 
-L'utente ha scelto tutte le proposte tranne una: sono nella 0.12.0, `docs/phase-9.md`. Resta fuori, solo su richiesta, la
-copia e il ripristino di telecomandi, reti e record da una pagina web locale.
+The user chose all the proposals but one: they are in 0.12.0, `docs/phase-9.md`. Left out, only on request: backup and restore
+of remotes, networks and records from a local web page.

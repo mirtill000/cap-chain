@@ -1,33 +1,34 @@
-# Fasi 4, 5 e 6
+# Phases 4, 5 and 6
 
-Stato: compilato e visto nel simulatore; **da provare sul dispositivo**.
+Status: compiled and seen in the simulator; **to be tried on the device**.
 
-## Lab: Wi-Fi Scan e BLE Scan
+## Lab: Wi-Fi Scan and BLE Scan
 
-- Ascoltano soltanto, senza trasmettere né collegarsi. OK apre il dettaglio con la potenza in tempo reale.
-- Con l'ascolto passivo molti dispositivi BLE non dicono il nome: compaiono come "No name" con la fine dell'indirizzo.
-- Il Bluetooth si accende solo aprendo BLE Scan, dopo aver liberato il driver Wi-Fi, e solo se restano almeno 60 KB di RAM
-  interna libera con un blocco da 16 KB. Altrimenti appare "Not enough memory". Le due soglie sono stime prudenti, da
-  correggere con i valori del log (`HAL-BLE-SCAN: before / started / stopped`).
-- Il codice radio gira dalla flash: la RAM interna libera prima del framebuffer passa da 179849 a 193617 byte (misura del
-  linker con BLE Scan, prima dei giochi), nonostante il Bluetooth. Il Wi-Fi può essere un po' più lento.
+- They only listen, without transmitting or connecting. OK opens the detail with the power in real time.
+- With passive listening many BLE devices do not tell their name: they appear as "No name" with the end of the address.
+- Bluetooth turns on only when BLE Scan opens, after freeing the Wi-Fi driver, and only if at least 60 KB of free internal RAM
+  are left with a 16 KB block. Otherwise "Not enough memory" appears. Both thresholds are cautious estimates, to correct with
+  the values of the log (`HAL-BLE-SCAN: before / started / stopped`).
+- The radio code runs from flash: the free internal RAM before the framebuffer goes from 179849 to 193617 bytes (measured by the
+  linker with BLE Scan, before the games), despite Bluetooth. Wi-Fi may be a little slower.
 
 ## Games: Snake, Marble Maze, Reflex
 
-- Motore comune in `main/apps/common/game/`: passi fissi di 10 ms, pausa con OK, risultato e record in NVS.
-- Snake: PREV gira a sinistra, NEXT a destra. Marble Maze: l'inclinazione all'inizio della partita vale come orizzontale;
-  ogni labirinto risolto aggiunge 12 s. Reflex: media di cinque prove, vince il tempo più basso.
-- Alla chiusura il log riporta fotogrammi al secondo e fotogramma più lento, per la prova dei 30 fps.
+- Shared engine in `main/apps/common/game/`: fixed 10 ms steps, pause with OK, result and record in NVS.
+- Snake: PREV turns left, NEXT right. Marble Maze: the tilt at the start of the game counts as level; each maze solved adds 12
+  s. Reflex: average of five tries, the lowest time wins.
+- On closing, the log reports frames per second and the slowest frame, for the 30 fps test.
 
 ## Daily: Weather
 
-- Il luogo si scrive con i tre tasti e si sceglie dall'elenco. OK apre Refresh e Change city.
-- Usa Open-Meteo in HTTPS, senza chiavi: riceve il nome cercato e poi le coordinate della città, con due decimali.
-- Il Wi-Fi si accende solo per l'aggiornamento. Senza rete mostra l'ultima previsione con la sua ora, o "No connection".
+- The place is written with the three buttons and chosen from the list. OK opens Refresh and Change city.
+- It uses Open-Meteo over HTTPS, without keys: it receives the name that is searched and then the coordinates of the city, with
+  two decimals.
+- Wi-Fi turns on only for the update. Without a network it shows the last forecast with its time, or "No connection".
 
 ## Daily: QR
 
-- Wi-Fi ospiti, contatto e link. OK mostra un QR con l'indirizzo di una pagina da aprire col telefono sulla stessa rete.
-- La pagina esiste solo mentre "Scan to edit" è sullo schermo, a un indirizzo casuale ogni volta. Viaggia in HTTP sulla
-  rete locale: usarla su una rete fidata. La password salvata non vi compare mai.
-- I testi restano in NVS, non cifrati, come le reti Wi-Fi salvate dal firmware originale.
+- Guest Wi-Fi, contact and link. OK shows a QR with the address of a page to open with the phone on the same network.
+- The page exists only while "Scan to edit" is on the screen, at a different random address each time. It travels in HTTP over
+  the local network: use it on a trusted network. The saved password never appears on it.
+- The texts stay in NVS, not encrypted, like the Wi-Fi networks saved by the original firmware.

@@ -1,53 +1,53 @@
-# Ottimizzazione 0.16.0
+# Optimization 0.16.0
 
-Richiesta dell'utente: fare spazio per i prossimi giochi e le prossime funzioni, senza cambiare ciò che si vede.
-Stato: compilato con idf.py e PlatformIO, visto nel simulatore, da provare sul dispositivo.
+Requested by the user: make room for the next games and features, without changing what is seen.
+Status: compiled with idf.py and PlatformIO, seen in the simulator, to be tried on the device.
 
 | | 0.15.0 | 0.16.0 |
 |---|---|---|
-| Firmware | 3828960 byte (73,0%) | 2340784 byte (44,6%) |
-| Libero prima dell'85% | 627488 byte | 2115664 byte |
-| RAM interna statica | 146575 byte | 128831 byte |
+| Firmware | 3828960 bytes (73.0%) | 2340784 bytes (44.6%) |
+| Free before 85% | 627488 bytes | 2115664 bytes |
+| Static internal RAM | 146575 bytes | 128831 bytes |
 
-## Che cosa è cambiato
+## What changed
 
-| Voce | Come |
+| Item | How |
 |---|---|
-| Icone e logo di avvio | tavolozza più sequenze (`GFX_INDEXED_RUNS`): da circa 860000 a 98452 byte, più le tavolozze, stessi pixel |
-| Compilazione | `CONFIG_COMPILER_OPTIMIZATION_SIZE`; M5GFX, `rotated_picture` e il lettore di immagini con `-O2`. Prima era `-Og`, per il debugger |
-| Chain IoT, moduli Chain, EzData, MQTT | tolti: dalla 0.11.0 non si raggiungevano. L'ultimo commit che li contiene è `e322145` |
-| Motore LVGL | tolti task, display e timer, che giravano senza disegnare. LVGL resta solo per i font |
-| Log | senza le lingue della libreria C++ (`FMT_STATIC_THOUSANDS_SEPARATOR`) |
-| Pagina web del Wi-Fi | compressa: da 78 a 18 KB |
-| Pagina di prova dei tasti in Settings | tolta: nessuna voce la apriva |
-| Wi-Fi Enterprise | spento: serve solo alle reti con nome utente, che Capitano non ha mai gestito |
-| Esempi e demo di LVGL | non si compilano più |
+| Icons and startup logo | palette plus runs (`GFX_INDEXED_RUNS`): from about 860000 to 98452 bytes, plus the palettes, same pixels |
+| Compilation | `CONFIG_COMPILER_OPTIMIZATION_SIZE`; M5GFX, `rotated_picture` and the image reader with `-O2`. Before it was `-Og`, for the debugger |
+| Chain IoT, Chain modules, EzData, MQTT | removed: they could not be reached since 0.11.0. The last commit that has them is `e322145` |
+| LVGL engine | task, display and timer removed: they ran without drawing. LVGL is left only for the fonts |
+| Log | without the locales of the C++ library (`FMT_STATIC_THOUSANDS_SEPARATOR`) |
+| Wi-Fi web page | compressed: from 78 to 18 KB |
+| Button test page in Settings | removed: no item opened it |
+| Wi-Fi Enterprise | off: only for networks with a user name, which Capitano never handled |
+| LVGL examples and demos | no longer compiled |
 
-Restano: `PowerSource::Chain` e i pin di alimentazione delle porte; l'elenco completo dei certificati, che serve a HTTPS e
-agli aggiornamenti; le funzioni HAL dell'originale che nessuno chiama, perché il linker le scarta già.
+Still there: `PowerSource::Chain` and the power pins of the ports; the full list of certificates, needed by HTTPS and by the
+updates; the HAL functions of the original that nobody calls, because the linker already discards them.
 
-La scelta di EzData salvata in NVS dalle versioni precedenti non viene cancellata, solo ignorata.
+The EzData choice saved in NVS by earlier versions is not deleted, only ignored.
 
-## Difetti corretti
+## Fixed defects
 
-- Una sola lettura mancata del sensore interrompeva la partita con "No motion sensor". Ora serve mezzo secondo di silenzio.
+- A single missed reading of the sensor ended the game with "No motion sensor". Now it takes half a second of silence.
 
-## Per chi aggiorna
+## For those who update
 
-Le opzioni di compilazione sono cambiate: `python3 ./fetch_repos.py`, poi cancellare `.pio` e `sdkconfig.capitano`
-(`build` e `sdkconfig` con idf.py). Un `#error` in `main/hal/hal_display.cpp` lo ricorda. Sul dispositivo non cambia
-nulla: stesse partizioni, stessi dati.
+The build options have changed: `python3 ./fetch_repos.py`, then delete `.pio` and `sdkconfig.capitano` (`build` and
+`sdkconfig` with idf.py). An `#error` in `main/hal/hal_display.cpp` is a reminder. Nothing changes on the device: same
+partitions, same data.
 
-## Verifiche
+## Checks
 
-- 43 immagini su 43 uguali pixel per pixel a quelle della 0.15.0.
-- 50 schermate della 0.15.0 e della 0.16.0 confrontate nel simulatore (dashboard, menu, cartelle, giochi): identiche.
-- 17 test della logica, tasti a caso con i sanitizer.
-- Avvio in QEMU fino alla prima richiesta all'hardware.
+- 43 images out of 43 equal, pixel by pixel, to those of 0.15.0.
+- 50 screens of 0.15.0 and 0.16.0 compared in the simulator (dashboard, menu, folders, games): identical.
+- 17 logic tests, random buttons with the sanitizers.
+- Startup in QEMU up to the first request to the hardware.
 
-Da provare sul dispositivo: fluidità, fps dei giochi (OK tenuto un secondo), colori e rotazione dello schermo, pagina web
-per il Wi-Fi, Universal e Remote.
+To try on the device: smoothness, fps of the games (OK held for one second), colors and rotation of the display, Wi-Fi web
+page, Universal and Remote.
 
-## Se servisse altro spazio
+## If more room were needed
 
-Le voci più grandi rimaste: Bluetooth (circa 290 KB), Wi-Fi e rete (circa 350 KB), certificati (70 KB), font (80 KB).
+The largest items left: Bluetooth (about 290 KB), Wi-Fi and network (about 350 KB), certificates (70 KB), fonts (80 KB).

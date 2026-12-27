@@ -1,188 +1,197 @@
 # Capitano
 
-Estensione del firmware originale del M5Stack Chain Captain (C160), con la stessa grafica.
-Questo file contiene regole, funzioni, fasi e avanzamento: **se una sessione si interrompe, si riparte da qui**.
-Con l'utente si parla in italiano; testi dell'interfaccia, codice e commenti sono in inglese come nell'originale.
+Extension of the original firmware of the M5Stack Chain Captain (C160), with the same graphics.
+This file has rules, features, phases and progress: **if a session is interrupted, start again from here**.
+Speak Italian with the user. Everything in the repository is in English: UI texts, code, comments, documents and this file.
 
 ## Base
 
 - Upstream: <https://github.com/m5stack/M5Chain-Captain-UserDemo> (MIT, V0.2, commit `50260e6`), remote `upstream`.
-- Branch di lavoro locale: `capitano`.
-- Stack: ESP-IDF v5.5.5, C++, LVGL 9.5.0, M5GFX 0.2.28, Mooncake 2.3.3, smooth_ui_toolkit 2.14.0 (versioni in `repos.json`).
-- Hardware: ESP32-S3, 16 MB flash, 8 MB PSRAM, LCD 240x240 senza touch, 3 tasti più tasto rosso, IMU, RTC,
-  IR TX/RX, microfono, speaker, 800 mAh.
-- Da leggere prima di scrivere codice: `README.md`, `simu/README.md`, `main/assets/README.md`, `main/main.cpp`,
-  `main/hal/hal.h` e le app esistenti.
+- Local working branch: `capitano`.
+- Stack: ESP-IDF v5.5.5, C++, LVGL 9.5.0, M5GFX 0.2.28, Mooncake 2.3.3, smooth_ui_toolkit 2.14.0 (versions in `repos.json`).
+- Hardware: ESP32-S3, 16 MB flash, 8 MB PSRAM, 240x240 LCD without touch, 3 buttons plus the red button, IMU, RTC,
+  IR TX/RX, microphone, speaker, 800 mAh.
+- To read before writing code: `README.md`, `simu/README.md`, `main/assets/README.md`, `main/main.cpp`,
+  `main/hal/hal.h` and the existing apps.
 
-## Avanzamento
+## Progress
 
-Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul dispositivo`. Non confonderli mai.
+States: `to do`, `in progress`, `compiled`, `seen in the simulator`, `tried on the device`. Never mix them up.
 
-| Fase | Contenuto | Stato | Note |
+| Phase | Content | Status | Notes |
 |---|---|---|---|
-| 0 | Simulatore originale | visto nel simulatore | 8 schermate in `docs/ui/original/` |
-| 0 | Firmware originale | compilato | 2476912 byte, `dependencies.lock` invariato |
-| 0 | Backup 16 MB e `docs/restore.md` | provato sul dispositivo | `Backup OK` riferito dall'utente; SHA-256 non comunicato; ripristino non provato |
-| 0 | Flash V0.2 e controllo guidato | provato sul dispositivo | "Funziona tutto" riferito dall'utente |
-| 1 | Cartelle nel launcher + Dice | provato sul dispositivo | `docs/ui/phase1/`; "Funziona tutto" riferito dall'utente |
-| 2 | Partizioni 16 MB + OTA firmato con rollback | provato sul dispositivo | "Funziona tutto" riferito dall'utente, senza dettagli: aggiornamento da release, "Go back" e heap minimo non confermati; prove QEMU in `docs/update.md` |
-| 3 | IR Copy esteso e macro | provato sul dispositivo | app Remotes in Lab, `docs/remotes.md`; "0.4.0 installata e funzionante" riferito dall'utente, senza dettagli sui due apparecchi |
-| 4 | Wi-Fi Scan, BLE Scan | compilato e visto nel simulatore | `docs/phases-4-6.md`, `docs/ui/phase4/`; da provare: 20 aperture alternate, heap dal log |
-| 5 | Motore giochi, Snake, Marble Maze, Reflex | compilato e visto nel simulatore | `docs/ui/phase5/`; da provare: 30 fps dal log, verso dell'inclinazione |
-| 6 | Weather, QR | compilato e visto nel simulatore | `docs/ui/phase6/`; da provare con la rete vera |
-| 7 | Funzioni B, senza Home e Tools (richiesta dell'utente) | compilato e visto nel simulatore | `docs/phase-7.md`, `docs/ui/phase7/`; prove da fare nella colonna "Dispositivo" |
-| 8 | Funzioni C: LAN Ports, IR Analyzer, Noise, I2C Scan, Pet | compilato e visto nel simulatore | `docs/phase-8.md`, `docs/ui/phase8/`; prove da fare nella colonna "Dispositivo" |
-| D | Dashboard come prima schermata, Chain IoT nascosta, poi tolta (richieste dell'utente) | compilato e visto nel simulatore | `docs/phase-8.md`, `docs/ui/dashboard/` |
-| M | Dodici giochi col sensore di movimento | moduli condivisi e Motion Test provati sul dispositivo ("funziona benissimo", senza misure); 1 Safe Cracker provato ("funziona bene", senza fps); 2 Gyro Pong, 3 Lighthouse, 4 Tea Time provati ("Tutto ok. Perfetto", senza fps); 5 Sand Art, 6 Tiny Planet, 7 Gone Fishing, 8 Moon Lander, 9 Final Approach, 10 Paper Pilot, 11 Sky Glider, 12 Mail Plane compilati e visti nel simulatore | regole, stato di ogni gioco e soste in `docs/motion-games.md`, `docs/ui/motion/` |
-| W | Add network e Saved networks in Settings | compilato e visto nel simulatore | `docs/wifi-networks.md`, `docs/ui/networks/`; collegamento vero da provare |
-| 9 | Evolutive 0.12.0: schermo che si spegne nelle app, dashboard a scelta, meteo dalla dashboard, Alarm & Timer, ripresa di 2048, nuovi in LAN Devices, `tools/release.py` | compilato e visto nel simulatore; 0.12.0 installata dall'utente, prove senza dettagli | `docs/phase-9.md`, `docs/ui/phase9/`; la release la pubblica l'utente |
-| U | Universal (telecomando universale) in Lab | compilato e visto nel simulatore | `docs/universal.md`, `docs/ui/universal/`; il database GPL si scarica, mai nel repository |
-| O | Ottimizzazione 0.16.0: firmware dal 73,0% al 44,6% della partizione | compilato e visto nel simulatore | `docs/optimization.md`; da provare sul dispositivo |
-| S | Avvio "Capitano" (dalla 0.24.1 un timone nella tessera del menu, senza capitano), salvaschermo Aquarium, IR Copy in Tools (0.19.0) | compilato e visto nel simulatore | `docs/system.md`, `docs/ui/system/` |
-| 10 | Dodici evolutive 0.20.0: Stopwatch, Light, Tuner, Spectrum, goniometro, Night Clock, Trophies, Daily Challenge, Flight School, Beat Tap, aspetti di Tiny Planet, pesci pescati in Aquarium | compilato e visto nel simulatore | `docs/phase-10.md`, `docs/ui/phase10/` |
-| V | Voci dei menu (0.21.0): ordine nelle cartelle, nomi più chiari, posizione ricordata, pallini che scorrono | compilato e visto nel simulatore | `docs/system.md`, `docs/ui/menu/` |
-| R | Sveglia affidabile (0.22.0): accensione da spento, "Missed alarm", salvataggio all'uscita, volume minimo, schermo spento anche nel launcher | provato sul dispositivo: "Ok la sveglia funziona" riferito dall'utente, senza dettagli | `docs/alarm.md`, `docs/ui/alarm/` |
-| L | Pesci dell'acquario ridisegnati e luce che scende durante il salvaschermo (0.23.0) | compilato e visto nel simulatore | `docs/system.md`, `docs/ui/aquarium/` |
-| E | Dodici evolutive 0.24.0: sveglia dolce e da scuotere, promemoria sulle note, Beacon Reader, Motion Guard, Ski Slalom, Power Save, dashboard a sei riquadri, Favorites, Night Mode, Aquarium con l'ora vera, Snow Globe | compilato e visto nel simulatore | `docs/phase-11.md`, `docs/ui/phase11/` |
-| A | Lists e Assistant con Gemini (0.25.0): spesa, cose da fare, note, domande a voce, promemoria con testo | compilato e visto nel simulatore, mai con una chiave vera | `docs/ai-assistant.md`, `docs/ui/phase12/` |
-| P | LAN Ports con fingerprint di servizi e dispositivo, nuova icona di Assistant (0.26.0) | compilato e visto nel simulatore | `docs/lan-ports.md`, `docs/ui/lan-ports/` |
-| Q | Acqua dell'acquario con onde vere, spruzzi e corrente; Pet che sente i movimenti (0.27.0) | compilato e visto nel simulatore | `docs/system.md`, `docs/phase-8.md`, `docs/ui/aquarium/`, `docs/ui/pet/` |
-| B | Correzioni 1-6, consumi (ciclo lento, sensore di movimento spento, etichette in flash) e acquario che si può scuotere (0.28.0) | compilato e visto nel simulatore | `docs/review-0.28.0.md`, `docs/system.md`, `docs/ui/aquarium/` |
-| K | Scorciatoie (0.29.0): tenere PREV, OK o NEXT apre Voice Memos, Assistant, Light, anche in standby; Settings, Shortcuts | compilato e visto nel simulatore | `docs/shortcuts.md`, `docs/ui/shortcuts/` |
+| 0 | Original simulator | seen in the simulator | 8 screens in `docs/ui/original/` |
+| 0 | Original firmware | compiled | 2476912 bytes, `dependencies.lock` unchanged |
+| 0 | 16 MB backup and `docs/restore.md` | tried on the device | `Backup OK` reported by the user; SHA-256 not given; restore not tried |
+| 0 | Flash of V0.2 and guided check | tried on the device | "It all works" reported by the user |
+| 1 | Folders in the launcher + Dice | tried on the device | `docs/ui/phase1/`; "It all works" reported by the user |
+| 2 | 16 MB partitions + signed OTA with rollback | tried on the device | "It all works" reported by the user, without details: update from a release, "Go back" and minimum heap not confirmed; QEMU tests in `docs/update.md` |
+| 3 | Extended IR Copy and macros | tried on the device | Remotes app in Lab, `docs/remotes.md`; "0.4.0 installed and working" reported by the user, without details on the two appliances |
+| 4 | Wi-Fi Scan, BLE Scan | compiled and seen in the simulator | `docs/phases-4-6.md`, `docs/ui/phase4/`; to try: 20 alternating openings, heap from the log |
+| 5 | Game engine, Snake, Marble Maze, Reflex | compiled and seen in the simulator | `docs/ui/phase5/`; to try: 30 fps from the log, tilt direction |
+| 6 | Weather, QR | compiled and seen in the simulator | `docs/ui/phase6/`; to try with the real network |
+| 7 | B features, without Home and Tools (request of the user) | compiled and seen in the simulator | `docs/phase-7.md`, `docs/ui/phase7/`; tests to do in the "Device" column |
+| 8 | C features: LAN Ports, IR Analyzer, Noise, I2C Scan, Pet | compiled and seen in the simulator | `docs/phase-8.md`, `docs/ui/phase8/`; tests to do in the "Device" column |
+| D | Dashboard as the first screen, Chain IoT hidden, then removed (requests of the user) | compiled and seen in the simulator | `docs/phase-8.md`, `docs/ui/dashboard/` |
+| M | Twelve games with the motion sensor | shared modules and Motion Test tried on the device ("works very well", without measurements); 1 Safe Cracker tried ("works well", without fps); 2 Gyro Pong, 3 Lighthouse, 4 Tea Time tried ("All ok. Perfect", without fps); 5 Sand Art, 6 Tiny Planet, 7 Gone Fishing, 8 Moon Lander, 9 Final Approach, 10 Paper Pilot, 11 Sky Glider, 12 Mail Plane compiled and seen in the simulator | rules, status of each game and stops in `docs/motion-games.md`, `docs/ui/motion/` |
+| W | Add network and Saved networks in Settings | compiled and seen in the simulator | `docs/wifi-networks.md`, `docs/ui/networks/`; real connection to try |
+| 9 | Improvements 0.12.0: display that turns off in the apps, dashboard of choice, weather from the dashboard, Alarm & Timer, 2048 resumed, new ones in LAN Devices, `tools/release.py` | compiled and seen in the simulator; 0.12.0 installed by the user, tests without details | `docs/phase-9.md`, `docs/ui/phase9/`; the user publishes the release |
+| U | Universal (universal remote) in Lab | compiled and seen in the simulator | `docs/universal.md`, `docs/ui/universal/`; the GPL database is downloaded, never in the repository |
+| O | Optimization 0.16.0: firmware from 73.0% to 44.6% of the partition | compiled and seen in the simulator | `docs/optimization.md`; to try on the device |
+| S | "Capitano" startup (since 0.24.1 a ship's wheel in the menu tile, without the captain), Aquarium screensaver, IR Copy in Tools (0.19.0) | compiled and seen in the simulator | `docs/system.md`, `docs/ui/system/` |
+| 10 | Twelve improvements 0.20.0: Stopwatch, Light, Tuner, Spectrum, protractor, Night Clock, Trophies, Daily Challenge, Flight School, Beat Tap, looks of Tiny Planet, caught fish in Aquarium | compiled and seen in the simulator | `docs/phase-10.md`, `docs/ui/phase10/` |
+| V | Menu items (0.21.0): order in the folders, clearer names, position remembered, dots that scroll | compiled and seen in the simulator | `docs/system.md`, `docs/ui/menu/` |
+| R | Reliable alarm (0.22.0): turning on from off, "Missed alarm", saving on leaving, minimum volume, display off in the launcher too | tried on the device: "Ok, the alarm works" reported by the user, without details | `docs/alarm.md`, `docs/ui/alarm/` |
+| L | Fish of the aquarium drawn again and light that goes down during the screensaver (0.23.0) | compiled and seen in the simulator | `docs/system.md`, `docs/ui/aquarium/` |
+| E | Twelve improvements 0.24.0: gentle alarm and alarm to shake, reminders on notes, Beacon Reader, Motion Guard, Ski Slalom, Power Save, dashboard with six tiles, Favorites, Night Mode, Aquarium with the real time, Snow Globe | compiled and seen in the simulator | `docs/phase-11.md`, `docs/ui/phase11/` |
+| A | Lists and Assistant with Gemini (0.25.0): shopping, things to do, notes, spoken questions, reminders with a text | compiled and seen in the simulator, never with a real key | `docs/ai-assistant.md`, `docs/ui/phase12/` |
+| P | LAN Ports with fingerprint of services and device, new Assistant icon (0.26.0) | compiled and seen in the simulator | `docs/lan-ports.md`, `docs/ui/lan-ports/` |
+| Q | Aquarium water with real waves, splashes and current; Pet that feels movement (0.27.0) | compiled and seen in the simulator | `docs/system.md`, `docs/phase-8.md`, `docs/ui/aquarium/`, `docs/ui/pet/` |
+| B | Fixes 1-6, consumption (slow loop, motion sensor off, labels in flash) and an aquarium that can be shaken (0.28.0) | compiled and seen in the simulator | `docs/review-0.28.0.md`, `docs/system.md`, `docs/ui/aquarium/` |
+| K | Shortcuts (0.29.0): holding PREV, OK or NEXT opens Voice Memos, Assistant, Light, in standby too; Settings, Shortcuts | compiled and seen in the simulator | `docs/shortcuts.md`, `docs/ui/shortcuts/` |
 
-### Ripresa
+### Resuming
 
-Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa blocca, prossimo passo.
+Update this section before every interruption: what is halfway, what blocks, next step.
 
-- **Assistente AI:** passi 1-3 fatti nella 0.25.0, prove in `docs/ai-assistant.md`. Prossimi, su richiesta: Note taker e voce.
-  La chiave la mette l'utente dal telefono: mai in chat, nel repository o nei log.
-- **Prossimo passo:** la 0.24.0 la stava installando l'utente, esito non riferito; chiesto l'ok al flash della 0.29.0 (0.26.0, 0.27.0 e 0.28.0 non riferite). Prove della 0.29.0 in `docs/shortcuts.md`. Prove della 0.28.0 in `docs/review-0.28.0.md`. Prove di Acqua e Pet nella riga Q. Prove di `docs/lan-ports.md` e di `docs/phase-11.md`, prima di tutto Power Save (il sonno del
-  processore non si prova nel simulatore; se dà problemi si spegne in Settings, Display). Poi quelle di `docs/system.md` e
-  `docs/phase-10.md` (nessun esito riferito per 0.19.0, 0.20.0 e 0.23.0).
-  Se l'utente dice che la sveglia non accende il dispositivo da spento, vedi i limiti in `docs/alarm.md`: provare a spegnere
-  dal firmware (doppio clic letto dal software, timer, poi `shutdown()`);
-  l'utente sceglie fra le proposte di `docs/ideas.md` (seconda serie con sigle D, L, T, G, S; poi LED e prima serie). Dopo il flash della 0.18.0 ha detto "Tiny planet è
-  un piccolo capolavoro": non cambiare `planet_rules`. Mancano giudizi sui singoli giochi e fps: restano da chiedere. Ogni
-  gioco di movimento è un `motion_game::MotionGame` (`common/motion_game`); quelli di volo usano `common/flight`.
-- Un gioco nuovo con record va aggiunto a `scores::AllGames`, prima di Daily Challenge: cambia l'ordine delle sfide.
-  Un'app ne apre un'altra con `launcher::openNext()`. Il suono del microfono si legge con `Hal::recentSound()`.
-- Codice riletto e provato con tasti a caso: esito e limiti accettati in `docs/review-0.11.1.md`; `tools/simu_monkey.py`
-  ripete la prova.
-- LVGL serve solo per i font: niente display, task o widget. Le icone 100x100 sono `GFX_INDEXED_RUNS` (al massimo 256
-  colori) e si disegnano con `gfx::drawImage()`; forme piccole e in movimento con `gfx::Polygon`. Il codice nuovo che lavora pixel per pixel va aggiunto ai file con `-O2`
-  in `main/CMakeLists.txt`: il resto è compilato per dimensione.
-- `fetch_repos.py` applica a esp-wifi-connect due patch separate e comprime la sua pagina: la prima non va cambiata, chi
-  l'ha già applicata riceverebbe un errore.
-- Per parlare con un dispositivo della rete: `Hal::startServiceCheck()`; controllo della sottorete in `hal/neighbour.h`.
-- Mancano ancora le prove delle Fasi 4-8: dal log le righe `HAL-OTA: running`, `HAL-WIFI-SCAN`, `HAL-BLE`, `HAL-MEMO` e
-  gli fps dei giochi. Home, Wake-on-LAN, Ping e Password solo su richiesta.
-- Chi aggiorna dalla 0.15.0 o precedente con PlatformIO deve cancellare `.pio` e `sdkconfig.capitano` (`build` e
-  `sdkconfig` con idf.py): `sdkconfig.defaults` è cambiato. Un `#error` in `main/hal/hal_display.cpp` lo ricorda.
-- BLE è stato attivato prima di conoscere l'heap del dispositivo: `hal::internal::bleStart()` lo misura e rinuncia se non
-  basta. Con i valori reali correggere le soglie in `main/hal/hal_ble.cpp`. `wifiRelease()` libera il driver Wi-Fi prima.
-- Da riusare: `common/list_view` (elenco e dettaglio), `common/game` (motore), `common/name_view` (scrittura coi tasti, anche password),
-  `common/connection` (Wi-Fi a richiesta) e `network_consent` (conferma per rete, serve anche a Ping), `common/qr_view`,
-  `common/web`, `common/ble`, `Hal::httpGet`/`httpPost`/`httpUpload`, `common/text_view` (testo lungo, con accenti), `common/text_file`, `Hal::startWebForm`/`startWebSite`,
-  `Hal::loadAppText`/`saveAppText` (NVS).
-- Simulatore: `CHAIN_CAPTAIN_SIMU_WIFI_SCAN`, `_BLE_SCAN`, `_HTTP`, `_POST`, `_POST_BODY`, `_FORM`, `_NO_WIFI`, `_WEATHER_CODE`, `_GUARD`,
-  `_BLE_REMOTE`, `_UPLOAD`, `_MEMO`, `_JOIN`, `_IRDB`, `_IR`, `_NOISE`, `_I2C`, `_LAN_NEW`, `_WAKE_LOG`, `_REST` (=1: a batteria, il log dice quando riposa), `_SCREEN_OFF` e `_SPLASH` (secondi), `_CLOCK` (ora di avvio, secondi dal 1970); il passo `wifi:high` di
-  `tools/simu_shot.py`, dopo l'apertura dell'app, simula la connessione. `SIMU_SHOT_STORAGE` dà una memoria di partenza.
-  L'avvio è sulla dashboard: `ok` apre il menu, dove `prev` va a Settings, Games, Tools, Lab, Daily, Favorites.
-- Il ciclo principale è `common/main_loop`: sveglie (`alarms::service()`), poi app, poi schermo. Un'app che non va interrotta
-  chiama a ogni ciclo `screen_off::stayOn()` (schermo acceso) e `alarms::service().hold()` (microfono o installazione).
-- Il ciclo rallenta a 8 ms quando nulla cambia: chi deve essere letto più spesso senza immagini, tasti, movimento, suono o
-  infrarossi aggiunga la sua condizione a `Hal::feedTheDog()`. Il sensore di movimento si spegne da solo dopo 3 secondi.
-- Un nuovo lavoro in un task proprio, o hardware che non sopporta il sonno, va aggiunto alle condizioni di `Hal::rest()`
-  (`main/hal/hal_rest.cpp`); un pin nuovo da tenere pilotato, a `keepPins()`.
-- Riquadri della dashboard: `app_launcher/shortcut.h`; le macro si inviano con `remotes::MacroPlayer`.
-- La chiave pubblica OTA è su `origin/capitano`, creata dall'utente sul suo computer: non rigenerarla né cambiarla.
-  `tools/release.py`, eseguito dall'utente, compila, firma e pubblica la release. Senza chiave Update è disattivato.
-- Remotes riusa il menu di Settings e i file IR di IR Copy, che resta invariata. `common::Worker` esegue file e rete fuori
-  dal ciclo principale: usarlo anche nelle prossime app. Il simulatore si compila in C++17.
-- La migrazione da 0x590000 è in `main/hal/storage_migration.cpp`; FAT è senza nomi lunghi: solo nomi 8.3.
-- OTA: `main/hal/ota_receiver.cpp` (pacchetto e download), `hal_ota.cpp` (task e stato), `tools/ota.py` (chiavi e firma).
-  Nel simulatore `CHAIN_CAPTAIN_SIMU_OTA` sceglie l'esito. La chiave vera si genera solo sul computer dell'utente.
-- About mostra ancora "V0.2" (schermata originale); la versione di Capitano è `PROJECT_VER`, visibile all'avvio, in Update e
-  in Settings, dove cinque tocchi sulla riga aprono About.
-- Cartelle: si registrano con `launcher::installInFolder()` in `main/main.cpp` e `simu/main.cpp`. Le cartelle vuote
-  mostrano "No apps yet". Icone: SVG in `main/assets/images/` con contorno `#FFFDEA` e fondo `#F4F4F5`.
-- PlatformIO non rileva i file sorgente nuovi in una build già configurata: dopo averne aggiunti, cancellare `.pio`.
-- La build del firmware richiede `dl.espressif.com`, `components.espressif.com` e `components-file.espressif.com`,
-  già abilitati nell'ambiente cloud Default.
-- I container cloud sono temporanei: pubblicare sempre il lavoro su `origin/capitano` (autorizzato dall'utente).
-- `pio run -t upload` scrive solo 0x0, 0x8000, 0x10000 (otadata) e 0x20000 e lascia NVS e storage. Con una nuova `partitions.csv` rivedere
-  `platformio.ini` e, se cambia `sdkconfig.defaults`, cancellare `sdkconfig` e `sdkconfig.capitano`. Mai `-t erase`.
-- Il dispositivo non è raggiungibile dal container cloud: backup, flash e prove si fanno dal computer dell'utente.
+- **Repository in English:** on request of the user, documents and this file were translated after 0.29.0. New ones are written in
+  English; screenshots with sample data in English.
+- **AI assistant:** steps 1-3 done in 0.25.0, tests in `docs/ai-assistant.md`. Next, on request: Note taker and voice.
+  The user enters the key from the phone: never in chat, in the repository or in the logs.
+- **Next step:** the user was installing 0.24.0, outcome not reported; ok asked for the flash of 0.29.0 (0.26.0, 0.27.0 and
+  0.28.0 not reported). Tests of 0.29.0 in `docs/shortcuts.md`. Tests of 0.28.0 in `docs/review-0.28.0.md`. Tests of Water and Pet
+  in row Q. Tests of `docs/lan-ports.md` and `docs/phase-11.md`, first of all Power Save (the sleep of the processor cannot be
+  tried in the simulator; if it gives trouble it is turned off in Settings, Display). Then those of `docs/system.md` and
+  `docs/phase-10.md` (no outcome reported for 0.19.0, 0.20.0 and 0.23.0).
+  If the user says that the alarm does not turn the device on from off, see the limits in `docs/alarm.md`: try powering off from
+  the firmware (double click read by the software, timer, then `shutdown()`);
+  the user chooses among the proposals of `docs/ideas.md` (second series with codes D, L, T, G, S; then LED and first series).
+  After the flash of 0.18.0 the user said "Tiny planet is a little masterpiece": do not change `planet_rules`. Opinions on the
+  single games and fps are missing: still to ask. Each motion game is a `motion_game::MotionGame` (`common/motion_game`); the
+  flying ones use `common/flight`.
+- A new game with a record must be added to `scores::AllGames`, before Daily Challenge: it changes the order of the challenges.
+  An app opens another one with `launcher::openNext()`. The sound of the microphone is read with `Hal::recentSound()`.
+- Code read again and tried with random buttons: outcome and accepted limits in `docs/review-0.11.1.md`; `tools/simu_monkey.py`
+  repeats the test.
+- LVGL is only for the fonts: no display, tasks or widgets. The 100x100 icons are `GFX_INDEXED_RUNS` (256 colors at most) and are
+  drawn with `gfx::drawImage()`; small moving shapes with `gfx::Polygon`. New code that works pixel by pixel must be added to the
+  files with `-O2` in `main/CMakeLists.txt`: the rest is compiled for size.
+- `fetch_repos.py` applies two separate patches to esp-wifi-connect and compresses its page: the first one must not change, those
+  who have already applied it would get an error.
+- To talk to a device of the network: `Hal::startServiceCheck()`; check of the subnet in `hal/neighbour.h`.
+- The tests of Phases 4-8 are still missing: from the log the lines `HAL-OTA: running`, `HAL-WIFI-SCAN`, `HAL-BLE`, `HAL-MEMO` and
+  the fps of the games. Home, Wake-on-LAN, Ping and Password only on request.
+- Those who update from 0.15.0 or earlier with PlatformIO must delete `.pio` and `sdkconfig.capitano` (`build` and
+  `sdkconfig` with idf.py): `sdkconfig.defaults` has changed. An `#error` in `main/hal/hal_display.cpp` is a reminder.
+- BLE was enabled before knowing the heap of the device: `hal::internal::bleStart()` measures it and gives up if it is not enough.
+  With the real values correct the thresholds in `main/hal/hal_ble.cpp`. `wifiRelease()` frees the Wi-Fi driver first.
+- To reuse: `common/list_view` (list and detail), `common/game` (engine), `common/name_view` (writing with the buttons, passwords
+  too), `common/connection` (Wi-Fi on demand) and `network_consent` (confirmation per network, needed by Ping too),
+  `common/qr_view`, `common/web`, `common/ble`, `Hal::httpGet`/`httpPost`/`httpUpload`, `common/text_view` (long text, with
+  accents), `common/text_file`, `Hal::startWebForm`/`startWebSite`, `Hal::loadAppText`/`saveAppText` (NVS).
+- Simulator: `CHAIN_CAPTAIN_SIMU_WIFI_SCAN`, `_BLE_SCAN`, `_HTTP`, `_POST`, `_POST_BODY`, `_FORM`, `_NO_WIFI`, `_WEATHER_CODE`,
+  `_GUARD`, `_BLE_REMOTE`, `_UPLOAD`, `_MEMO`, `_JOIN`, `_IRDB`, `_IR`, `_NOISE`, `_I2C`, `_LAN_NEW`, `_WAKE_LOG`, `_REST` (=1: on
+  battery, the log tells when it rests), `_SCREEN_OFF` and `_SPLASH` (seconds), `_CLOCK` (startup time, seconds since 1970); the
+  step `wifi:high` of `tools/simu_shot.py`, after the app opens, simulates the connection. `SIMU_SHOT_STORAGE` gives a starting
+  memory. It starts on the dashboard: `ok` opens the menu, where `prev` goes to Settings, Games, Tools, Lab, Daily, Favorites.
+- The main loop is `common/main_loop`: alarms (`alarms::service()`), then app, then display. An app that must not be interrupted
+  calls at each cycle `screen_off::stayOn()` (display on) and `alarms::service().hold()` (microphone or installation).
+- The loop slows down to 8 ms when nothing changes: whoever must be read more often without pictures, buttons, movement, sound or
+  infrared should add its condition to `Hal::feedTheDog()`. The motion sensor turns itself off after 3 seconds.
+- New work in its own task, or hardware that does not stand sleep, must be added to the conditions of `Hal::rest()`
+  (`main/hal/hal_rest.cpp`); a new pin to keep driven, to `keepPins()`.
+- Dashboard tiles: `app_launcher/shortcut.h`; macros are sent with `remotes::MacroPlayer`.
+- The OTA public key is on `origin/capitano`, created by the user on their computer: do not generate it again or change it.
+  `tools/release.py`, run by the user, compiles, signs and publishes the release. Without a key Update is disabled.
+- Remotes reuses the menu of Settings and the IR files of IR Copy, which stays unchanged. `common::Worker` runs files and network
+  outside the main loop: use it in the next apps too. The simulator is compiled in C++17.
+- The migration from 0x590000 is in `main/hal/storage_migration.cpp`; FAT is without long names: only 8.3 names.
+- OTA: `main/hal/ota_receiver.cpp` (package and download), `hal_ota.cpp` (task and state), `tools/ota.py` (keys and signature).
+  In the simulator `CHAIN_CAPTAIN_SIMU_OTA` chooses the outcome. The real key is generated only on the computer of the user.
+- About still shows "V0.2" (original screen); the version of Capitano is `PROJECT_VER`, visible at startup, in Update and in
+  Settings, where five presses on the line open About.
+- Folders: they are registered with `launcher::installInFolder()` in `main/main.cpp` and `simu/main.cpp`. Empty folders show
+  "No apps yet". Icons: SVG in `main/assets/images/` with outline `#FFFDEA` and background `#F4F4F5`.
+- PlatformIO does not notice new source files in a build already configured: after adding some, delete `.pio`.
+- The build of the firmware needs `dl.espressif.com`, `components.espressif.com` and `components-file.espressif.com`,
+  already enabled in the Default cloud environment.
+- Cloud containers are temporary: always publish the work on `origin/capitano` (authorized by the user).
+- `pio run -t upload` writes only 0x0, 0x8000, 0x10000 (otadata) and 0x20000 and leaves NVS and storage. With a new
+  `partitions.csv` review `platformio.ini` and, if `sdkconfig.defaults` changes, delete `sdkconfig` and `sdkconfig.capitano`. Never
+  `-t erase`.
+- The device cannot be reached from the cloud container: backup, flash and tests are done from the computer of the user.
 
-## Come lavorare
+## How to work
 
-- In autonomia, una fase alla volta, con un commit per ogni app.
-- Fermarsi e chiedere l'ok **solo**: prima di ogni flash, prima di cancellare dati sul dispositivo, per le prove
-  fisiche, o se una scelta è irreversibile.
-- Provare tutto prima nel simulatore, guardare gli screenshot e salvarli in `docs/ui/`. Il simulatore non prova
-  radio, IR, memoria o consumi: distinguere sempre "compilato", "visto nel simulatore", "provato sul dispositivo".
-- Non inventare API, pin o versioni: verificare nei sorgenti scaricati.
-- Modifiche piccole e isolate, per poter integrare gli aggiornamenti upstream.
-- Fine fase: firmware e simulatore compilano, app originali invariate; dimensione del firmware e heap minimo
-  annotati in `docs/size.md`.
+- Autonomously, one phase at a time, with a commit for each app.
+- Stop and ask for the ok **only**: before each flash, before deleting data on the device, for physical tests, or if a choice is
+  irreversible.
+- Try everything in the simulator first, look at the screenshots and save them in `docs/ui/`. The simulator does not test radio,
+  IR, memory or consumption: always tell apart "compiled", "seen in the simulator", "tried on the device".
+- Do not invent APIs, pins or versions: verify them in the downloaded sources.
+- Small and isolated changes, to be able to merge the upstream updates.
+- End of a phase: firmware and simulator compile, original apps unchanged; size of the firmware and minimum heap written down in
+  `docs/size.md`.
 
-## Grafica
+## Graphics
 
-- Le schermate esistenti restano identiche, tranne avvio e salvaschermo, cambiati su richiesta. Le nuove devono sembrare dello stesso autore: sfondo pastello per ogni
-  app, testo scuro della stessa tinta, forme grandi e arrotondate, Noto Sans, poche parole, animazioni a molla.
-- Launcher: sfondo `#CBDEEE`, selettore `#899BB9`, barra nome `#6C7FA2`, tessere `#F4F4F5`, icone 100x100 piatte a
-  contorno spesso e 2-4 colori pastello.
-- Riusare `status_bar`, `toast`, `key_manager`, `screensaver`, suoni e menu di Settings (`main/apps/common/`,
+- The existing screens stay identical, except startup and screensaver, changed on request. The new ones must look like the work of
+  the same author: pastel background for each app, dark text of the same hue, large rounded shapes, Noto Sans, few words, spring
+  animations.
+- Launcher: background `#CBDEEE`, selector `#899BB9`, name bar `#6C7FA2`, tiles `#F4F4F5`, flat 100x100 icons with a thick outline
+  and 2-4 pastel colors.
+- Reuse `status_bar`, `toast`, `key_manager`, `screensaver`, sounds and menu of Settings (`main/apps/common/`,
   `main/apps/app_settings/view/menu/`).
-- PREV/NEXT scorrono, OK conferma, pressione breve del tasto rosso = Home. Nient'altro sul tasto rosso.
-- Prima schermata: la dashboard (`main/apps/app_launcher/view/dashboard.cpp`). Il tasto rosso nel menu torna lì.
-- Menu, nell'ordine chiesto dall'utente: Quick Notes (il Recorder originale), Favorites, le cartelle Daily, Lab, Tools e
-  Games, che aprono lo stesso carosello con le proprie app, e Settings per ultima. Pomodoro è in Daily, IR Copy e Bubble
-  Level in Tools, Remotes, Universal Remote e BLE Remote in Lab. Chi rinomina un'app aggiorni `RenamedApps` in `shortcut.cpp`. Chain IoT è stata tolta (ultimo commit: `e322145`).
+- PREV/NEXT scroll, OK confirms, a short press of the red button = Home. Nothing else on the red button.
+- First screen: the dashboard (`main/apps/app_launcher/view/dashboard.cpp`). The red button in the menu returns there.
+- Menu, in the order asked by the user: Quick Notes (the original Recorder), Favorites, the folders Daily, Lab, Tools and Games,
+  which open the same carousel with their own apps, and Settings last. Pomodoro is in Daily, IR Copy and Bubble Level in Tools,
+  Remotes, Universal Remote and BLE Remote in Lab. Whoever renames an app should update `RenamedApps` in `shortcut.cpp`. Chain IoT
+  was removed (last commit: `e322145`).
 
-## Funzioni
+## Features
 
-A = prima versione, B = dopo, C = se resta spazio.
+A = first version, B = later, C = if there is room left.
 
-| Gruppo | Pr. | Funzione |
+| Group | Pr. | Feature |
 |---|---|---|
-| Estensioni | A | IR Copy: più slot, nomi, raccolte per apparecchio, macro. I segnali già salvati restano leggibili |
-| Estensioni | B | IR Copy: importa/esporta file `.ir` di Flipper Zero, parsed e raw |
-| Estensioni | B | Recorder: registrazioni più lunghe in ADPCM, invio a endpoint locale |
-| Daily | A | Weather (Open-Meteo), QR (Wi-Fi ospiti, contatto, link) |
-| Daily | B | Home (MQTT / Home Assistant, pulsanti da JSON), Remote (BLE HID) |
+| Extensions | A | IR Copy: more slots, names, collections per appliance, macros. Signals already saved stay readable |
+| Extensions | B | IR Copy: import/export of Flipper Zero `.ir` files, parsed and raw |
+| Extensions | B | Recorder: longer recordings in ADPCM, upload to a local endpoint |
+| Daily | A | Weather (Open-Meteo), QR (guest Wi-Fi, contact, link) |
+| Daily | B | Home (MQTT / Home Assistant, buttons from JSON), Remote (BLE HID) |
 | Lab | A | Wi-Fi Scan, BLE Scan |
-| Lab | B | Wi-Fi Channels, Wi-Fi Signal, Wi-Fi Guard (conta deauth, segnala SSID noti con BSSID nuovi), BLE Finder, BLE Trackers, LAN Devices (ARP, mDNS) |
+| Lab | B | Wi-Fi Channels, Wi-Fi Signal, Wi-Fi Guard (counts deauths, reports known SSIDs with new BSSIDs), BLE Finder, BLE Trackers, LAN Devices (ARP, mDNS) |
 | Lab | C | LAN Ports, IR Analyzer |
-| Tools | B | Wake-on-LAN, Ping, Password (`esp_random` con radio attiva, mai salvata) |
-| Tools | C | Noise (livello relativo), I2C Scan (porta Grove) |
-| Games | A | Snake, Marble Maze a inclinazione, Reflex, Dice |
-| Games | B | Bricks, Sequence, 2048 a inclinazione |
+| Tools | B | Wake-on-LAN, Ping, Password (`esp_random` with the radio on, never saved) |
+| Tools | C | Noise (relative level), I2C Scan (Grove port) |
+| Games | A | Snake, Marble Maze by tilting, Reflex, Dice |
+| Games | B | Bricks, Sequence, 2048 by tilting |
 | Games | C | Pet |
 
-Games: motore comune, record in NVS, nomi e grafica originali.
+Games: shared engine, records in NVS, original names and graphics.
 
-### Non implementare
+### Do not implement
 
-- Codici 2FA.
-- Funzioni senza hardware: sub-GHz, NFC, RFID, iButton, Wi-Fi 5 GHz, Bluetooth Classic. Niente voci di menu finte.
-- Deauth, access point falsi, portali per credenziali, spam BLE, cattura di handshake o traffico altrui, jamming,
-  payload HID.
+- 2FA codes.
+- Features without hardware: sub-GHz, NFC, RFID, iButton, 5 GHz Wi-Fi, Bluetooth Classic. No fake menu items.
+- Deauth, fake access points, portals for credentials, BLE spam, capture of handshakes or of the traffic of others, jamming,
+  HID payloads.
 
-## Vincoli tecnici
+## Technical constraints
 
-- Ogni nuova funzione HAL va sia in `main/hal/` sia in `simu/hal/`. Ogni app va registrata sia in `main/main.cpp` sia
-  in `simu/main.cpp`.
-- In `onClose()` rilasciare radio, IR, audio e memoria. Nessuna attesa bloccante in `onRunning()`: rete e file in task
-  separati, risultati via coda.
-- I file in `main/assets/res_c/` sono generati: modificare `manifest.json` e rigenerare.
-- Wi-Fi scan e BLE mai insieme. Attivare NimBLE solo dopo aver misurato l'heap interno, inizializzarlo all'apertura
-  delle app BLE e liberarlo alla chiusura.
-- Il ricevitore IR è demodulato a 38 kHz: la portante originale non si può misurare. Dopo un invio scartare l'eco.
-  Microfono e speaker mai insieme.
-- Partizioni (l'originale usa 8 MB su 16):
+- Each new HAL function goes both in `main/hal/` and in `simu/hal/`. Each app is registered both in `main/main.cpp` and in
+  `simu/main.cpp`.
+- In `onClose()` release radio, IR, audio and memory. No blocking waits in `onRunning()`: network and files in separate tasks,
+  results through a queue.
+- The files in `main/assets/res_c/` are generated: change `manifest.json` and generate again.
+- Wi-Fi scan and BLE never together. Enable NimBLE only after measuring the internal heap, initialize it when the BLE apps open and
+  free it when they close.
+- The IR receiver is demodulated at 38 kHz: the original carrier cannot be measured. After a send discard the echo.
+  Microphone and speaker never together.
+- Partitions (the original uses 8 MB out of 16):
 
-  | Nome | Offset | Dimensione |
+  | Name | Offset | Size |
   |---|---|---|
   | nvs | 0x9000 | 0x6000 |
   | phy_init | 0xF000 | 0x1000 |
@@ -191,58 +200,58 @@ Games: motore comune, record in NVS, nomi e grafica originali.
   | ota_1 | 0x520000 | 0x500000 |
   | storage | 0xA20000 | 0x5E0000 |
 
-  **Spostare ancora storage cancellerebbe segnali IR e registrazioni: avvisare prima l'utente.** `hal_fs.cpp` monta con
-  `format_if_mount_failed = true`, quindi una nuova partizione viene formattata al primo avvio senza chiedere.
+  **Moving storage again would erase IR signals and recordings: warn the user first.** `hal_fs.cpp` mounts with
+  `format_if_mount_failed = true`, so a new partition is formatted at the first startup without asking.
 
-## Sicurezza
+## Security
 
-- Non scrivere mai eFuse; non attivare secure boot o flash encryption.
-- Lab passivo. LAN Devices, LAN Ports e Ping solo sulla sottorete collegata e con conferma al primo uso su ogni rete.
-- Wi-Fi Guard legge solo intestazioni di frame di gestione e non salva pacchetti.
-- Nessun segreto nel repository o nei log.
-- Verificare la firma degli OTA nell'applicazione; la chiave privata resta fuori dal repository.
-- Mantenere le licenze. Non aggiungere al repository gli sprite del gatto, che hanno una licenza separata.
+- Never write eFuses; do not enable secure boot or flash encryption.
+- Passive Lab. LAN Devices, LAN Ports and Ping only on the connected subnet and with confirmation at the first use on each network.
+- Wi-Fi Guard reads only headers of management frames and does not save packets.
+- No secrets in the repository or in the logs.
+- Verify the signature of the OTAs in the application; the private key stays outside the repository.
+- Keep the licenses. Do not add to the repository the cat sprites, which have a separate license.
 
-## Fasi
+## Phases
 
-0. Simulatore e firmware originali compilati senza modifiche. Backup dei 16 MB: verificare 16777216 byte e SHA-256,
-   scrivere `docs/restore.md`. Poi, con l'ok dell'utente, flash della V0.2 e controllo guidato di ogni app.
-1. Cartelle nel launcher, con Dice come app di prova.
-2. Partizioni da 16 MB e OTA firmato con ritorno alla versione precedente.
-3. IR Copy esteso e macro: deve comandare due apparecchi reali.
-4. Wi-Fi Scan e BLE Scan: 20 aperture alternate senza riavvii né perdita di heap.
-5. Motore giochi, Snake, Marble Maze, Reflex: 30 fps stabili.
-6. Weather e QR: senza rete, un messaggio chiaro.
-7. Funzioni B, una alla volta, con criterio di verifica scritto prima.
-8. Funzioni C, solo se il firmware resta sotto l'85% della partizione.
+0. Original simulator and firmware compiled without changes. Backup of the 16 MB: verify 16777216 bytes and SHA-256,
+   write `docs/restore.md`. Then, with the ok of the user, flash of V0.2 and guided check of each app.
+1. Folders in the launcher, with Dice as the test app.
+2. 16 MB partitions and signed OTA with return to the previous version.
+3. Extended IR Copy and macros: it must control two real appliances.
+4. Wi-Fi Scan and BLE Scan: 20 alternating openings without restarts or loss of heap.
+5. Game engine, Snake, Marble Maze, Reflex: stable 30 fps.
+6. Weather and QR: without a network, a clear message.
+7. B features, one at a time, with a verification criterion written first.
+8. C features, only if the firmware stays under 85% of the partition.
 
-## Comandi
+## Commands
 
 ```bash
-# Simulatore (libsdl2-dev, cmake, ninja)
+# Simulator (libsdl2-dev, cmake, ninja)
 (cd simu && python3 ./fetch_repos.py)
 cmake -S simu -B simu/build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build simu/build
 
-# Screenshot senza schermo
+# Screenshots without a display
 python3 -m venv .venv && .venv/bin/pip install -r main/assets/requirements.txt pyzmq mss python-xlib
-xvfb-run -a -s "-screen 0 800x600x24" .venv/bin/python tools/simu_shot.py docs/ui/NOME shot:launcher ok wait:1.5 shot:app
+xvfb-run -a -s "-screen 0 800x600x24" .venv/bin/python tools/simu_shot.py docs/ui/NAME shot:launcher ok wait:1.5 shot:app
 
-# ESP-IDF, se manca
+# ESP-IDF, if missing
 git clone -b v5.5.5 --depth 1 --recurse-submodules --shallow-submodules https://github.com/espressif/esp-idf.git ~/esp/esp-idf
 ~/esp/esp-idf/install.sh esp32s3 && . ~/esp/esp-idf/export.sh
 
-# Firmware (ESP-IDF v5.5.5 attivo)
+# Firmware (ESP-IDF v5.5.5 active)
 python3 ./fetch_repos.py && idf.py build
 
-# Firmware con PlatformIO (pioarduino 55.03.312-1, stessa ESP-IDF 5.5.5): l'utente fa il flash così, via USB-C
-python3 ./fetch_repos.py && pio run            # poi, dopo backup e ok: pio run -t upload
+# Firmware with PlatformIO (pioarduino 55.03.312-1, same ESP-IDF 5.5.5): the user flashes this way, via USB-C
+python3 ./fetch_repos.py && pio run            # then, after backup and ok: pio run -t upload
 
-# Test della logica, senza hardware
+# Logic tests, without hardware
 cmake -S tests -B tests/build && cmake --build tests/build -j && ctest --test-dir tests/build --output-on-failure
 
-# Asset (lv_font_conv 1.5.3 nel PATH o in LV_FONT_CONV)
+# Assets (lv_font_conv 1.5.3 in PATH or in LV_FONT_CONV)
 .venv/bin/python main/assets/generate_assets.py [--check]
 ```
 
-Il simulatore usa i tasti A/D per PREV/NEXT, E per OK, Q per il tasto rosso. I tasti di movimento sono in
-`simu/README.md`; `tools/simu_shot.py` li preme con `key:NOME:SECONDI` (serve `pip install python-xlib`).
+The simulator uses the keys A/D for PREV/NEXT, E for OK, Q for the red button. The movement keys are in
+`simu/README.md`; `tools/simu_shot.py` presses them with `key:NAME:SECONDS` (`pip install python-xlib` needed).

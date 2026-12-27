@@ -1,73 +1,74 @@
-# Fase 8
+# Phase 8
 
-Funzioni C, più due richieste dell'utente: Chain IoT nascosta dal menu e una dashboard come prima schermata.
-Criteri scritti prima del codice. "Simulatore" indica schermate e test sul computer; "Dispositivo" ciò che solo la prova
-fisica può confermare.
+C features, plus two requests of the user: Chain IoT hidden from the menu and a dashboard as the first screen.
+Criteria written before the code. "Simulator" means screens and tests on the computer; "Device" what only the physical test can
+confirm.
 
-| Funzione | Simulatore | Dispositivo |
+| Feature | Simulator | Device |
 |---|---|---|
-| Pet | Il tempo passa anche ad app chiusa; orologio spostato indietro o di anni: nessun valore fuori scala; stato salvato e riletto uguale | Lo ritrova il giorno dopo, più affamato |
-| LAN Ports | Conferma propria al primo uso di ogni rete; solo indirizzi della sottorete collegata; nessun dato inviato | Trova la porta 80 del router |
-| IR Analyzer | Ogni protocollo di `ir_protocol` riconosciuto con lo stesso indirizzo e comando, anche con tempi spostati del 10% (3% fra NEC e Pioneer, che differiscono solo nella velocità); segnali a caso mai scambiati per noti | Un telecomando vero dà lo stesso risultato a ogni pressione |
-| Noise | Raddoppiare l'ampiezza vale 6 dB; la componente continua non conta | Il valore sale parlando e torna circa a 0 in silenzio |
-| I2C Scan | Trovato, vuoto e linea bloccata hanno messaggi diversi | Un'unità Grove compare col suo indirizzo |
-| Dashboard | È la prima schermata; meteo vecchio mai mostrato come attuale; ogni voce del menu ancora raggiungibile | Leggibile, tasti chiari |
+| Pet | Time passes with the app closed too; clock moved back or by years: no value out of range; state saved and read back equal | It is there the next day, hungrier |
+| LAN Ports | Its own confirmation at the first use on each network; only addresses of the connected subnet; no data sent | Finds port 80 of the router |
+| IR Analyzer | Each protocol of `ir_protocol` recognized with the same address and command, also with timings off by 10% (3% between NEC and Pioneer, which differ only in speed); random signals never taken for known ones | A real remote gives the same result at each press |
+| Noise | Doubling the amplitude is 6 dB; the constant component does not count | The value rises when speaking and returns to about 0 in silence |
+| I2C Scan | Found, empty and stuck line have different messages | A Grove unit appears with its address |
+| Dashboard | It is the first screen; old weather never shown as current; each menu item still reachable | Readable, clear buttons |
 
-## Esito
+## Outcome
 
-Tutto compilato e visto nel simulatore, versione 0.11.0; schermate in `docs/ui/phase8/` e `docs/ui/dashboard/`. Nulla è
-stato provato sul dispositivo: la colonna "Dispositivo" qui sopra è l'elenco delle prove da fare. Il simulatore non prova
-microfono, IR, porta Grove e rete: lì i dati sono inventati.
+Everything compiled and seen in the simulator, version 0.11.0; screenshots in `docs/ui/phase8/` and `docs/ui/dashboard/`.
+Nothing has been tried on the device: the "Device" column above is the list of tests to do. The simulator does not test
+microphone, IR, Grove port and network: there the data is invented.
 
-Verifiche sul computer, in `tests/`:
+Checks on the computer, in `tests/`:
 
-- Pet: ore, giorni, orologio indietro e avanti di anni, testi salvati danneggiati.
-- IR Analyzer: 13 protocolli, 1000 messaggi a caso ciascuno, con i tempi alterati come fa un ricevitore; 200 mila segnali a
-  caso, nessuno scambiato per un messaggio.
-- Noise: confronto con valori calcolati a mano.
+- Pet: hours, days, clock back and forward by years, damaged saved texts.
+- IR Analyzer: 13 protocols, 1000 random messages each, with timings altered as a receiver does; 200 thousand random signals,
+  none taken for a message.
+- Noise: comparison with values calculated by hand.
 
-## Pet e il movimento, versione 0.27.0
+## Pet and movement, version 0.27.0
 
-Richiesto dall'utente. Compilato e visto nel simulatore, da provare sul dispositivo. Schermate in `docs/ui/pet/`. Le regole
-sono in `app_pet/pet_body.*`, senza display né sensore, provate da `tests/pet_test.cpp`. La posizione tenuta all'apertura vale
-come piano. Senza sensore si gioca come prima, coi tasti.
+Requested by the user. Compiled and seen in the simulator, to be tried on the device. Screenshots in `docs/ui/pet/`. The rules
+are in `app_pet/pet_body.*`, without display or sensor, tested by `tests/pet_test.cpp`. The position held when the app opens
+counts as level. Without the sensor it is played as before, with the buttons.
 
-| Movimento | Effetto |
+| Movement | Effect |
 |---|---|
-| Inclinare a destra o a sinistra | si sporge e guarda in basso, oltre un certo punto scivola fino al bordo; in piano torna al suo posto |
-| Inclinare durante Play | rotola la palla: il cucciolo la insegue e la calcia lontano per 12 secondi. Ogni presa dà 2 punti di Fun, fino a 20. OK finisce prima |
-| Cullare, da un lato all'altro circa ogni secondo | dopo cinque oscillazioni si addormenta, se Rest è sotto 85; altrimenti "Not sleepy". L'uovo si scalda a ogni oscillazione |
-| Scuotere o girare in fretta in piano | gli gira la testa per tre secondi, senza danni; se dorme si sveglia |
+| Tilt to the right or left | it leans over and looks down, past a certain point it slides to the edge; when level it returns to its place |
+| Tilt during Play | the ball rolls: the pet chases it and kicks it away for 12 seconds. Each catch gives 2 points of Fun, up to 20. OK ends sooner |
+| Rock it, from side to side about once a second | after five swings it falls asleep, if Rest is under 85; otherwise "Not sleepy". The egg warms up with each swing |
+| Shake it or turn it fast while flat | it gets dizzy for three seconds, without harm; if it sleeps it wakes up |
 
-Prove sul dispositivo: verso dell'inclinazione, scivolata non troppo facile, cullarlo senza sbagliare, scuoterlo; che non gli
-giri la testa giocando normalmente.
+Tests on the device: tilt direction, sliding not too easy, rocking without mistakes, shaking; that it does not get dizzy during
+normal play.
 
 ## Dashboard
 
-- È la prima schermata, dentro il launcher. PREV/NEXT scelgono fra Menu, Weather e Pet, OK apre, e la barra in basso dice
-  che cosa. Nel menu il tasto rosso torna alla dashboard (prima tornava alla prima voce); un'app chiusa torna da dove è
-  stata aperta.
-- Non usa mai la rete: mostra l'ultima previsione salvata da Weather. La temperatura attuale compare solo per due ore; poi
-  massima e minima del giorno, finché la previsione lo copre (tre giorni); poi "Update".
-- Al posto dell'ora piccola, nella barra di stato, c'è la data.
+- It is the first screen, inside the launcher. PREV/NEXT choose among Menu, Weather and Pet, OK opens, and the bar at the
+  bottom tells what. In the menu the red button returns to the dashboard (before, to the first item); a closed app returns to
+  where it was opened from.
+- It never uses the network: it shows the last forecast saved by Weather. The current temperature appears only for two hours;
+  then the maximum and minimum of the day, as long as the forecast covers it (three days); then "Update".
+- In place of the small time, in the status bar, there is the date.
 
 ## Chain IoT
 
-Nascosta con la 0.11.0 e tolta con la 0.16.0 per fare spazio, insieme ai moduli Chain, all'invio a EzData e a MQTT, che si
-comandavano solo da lì. Il codice è nella storia: l'ultimo commit che lo contiene è `e322145`. Vedi `docs/optimization.md`.
+Hidden with 0.11.0 and removed with 0.16.0 to make room, together with the Chain modules, the sending to EzData and MQTT, which
+were controlled only from there. The code is in the history: the last commit that has it is `e322145`. See
+`docs/optimization.md`.
 
-## Scelte e limiti
+## Choices and limits
 
-- **Pet** vive con l'orologio, anche ad app chiusa. Non si ammala e non muore; dopo sette giorni di assenza non peggiora.
-- Dalla 0.26.0 LAN Ports riconosce anche i servizi: `docs/lan-ports.md`. Quanto segue descrive la 0.11.0.
-- **LAN Ports** apre e chiude una connessione TCP verso 28 porte comuni di un solo dispositivo, scelto fra quelli trovati, e
-  non invia dati. L'HAL rifiuta gli indirizzi fuori dalla sottorete. Il consenso è separato da quello di LAN Devices. Il nome
-  accanto alla porta è il servizio abituale, non quello riconosciuto.
-- **IR Analyzer** dà un nome solo se il messaggio, codificato di nuovo, ridà lo stesso segnale. NEC e Pioneer differiscono
-  solo nella velocità, di circa un decimo. La portante non si può misurare e non è mostrata.
-- **Noise** mostra dB rispetto a un momento scelto con OK: il microfono non è calibrato, quindi niente valori assoluti. Il
-  suono non viene conservato.
-- **I2C Scan** usa la porta Grove: filo giallo G6, bianco G7, 5 V da PMG0 di M5PM1, secondo
-  <https://docs.m5stack.com/en/chain/Chain_Captain> e `hal_chain.cpp` dell'originale. SDA è sul giallo per convenzione; se non risponde
-  nessuno prova anche al contrario. Non dà i 5 V quando il dispositivo è alimentato dalle porte. Il nome del componente è
-  un'ipotesi: molti usano lo stesso indirizzo.
+- **Pet** lives by the clock, with the app closed too. It does not get sick or die; after seven days of absence it gets no worse.
+- Since 0.26.0 LAN Ports also recognizes the services: `docs/lan-ports.md`. What follows describes 0.11.0.
+- **LAN Ports** opens and closes a TCP connection to 28 common ports of a single device, chosen among those found, and sends no
+  data. The HAL refuses addresses outside the subnet. The consent is separate from that of LAN Devices. The name next to the
+  port is the usual service, not a recognized one.
+- **IR Analyzer** gives a name only if the message, encoded again, gives back the same signal. NEC and Pioneer differ only in
+  speed, by about a tenth. The carrier cannot be measured and is not shown.
+- **Noise** shows dB relative to a moment chosen with OK: the microphone is not calibrated, so there are no absolute values.
+  The sound is not kept.
+- **I2C Scan** uses the Grove port: yellow wire G6, white G7, 5 V from PMG0 of M5PM1, according to
+  <https://docs.m5stack.com/en/chain/Chain_Captain> and to `hal_chain.cpp` of the original. SDA is on yellow by convention; if
+  nobody answers it also tries the other way round. It does not supply 5 V when the device is powered from the ports. The name
+  of the component is a guess: many use the same address.

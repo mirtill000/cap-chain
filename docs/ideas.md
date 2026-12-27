@@ -1,134 +1,134 @@
-# Proposte
+# Proposals
 
-Niente è deciso: si fa solo ciò che l'utente sceglie. (E) evolutiva, (N) app nuova.
+Nothing is decided: only what the user chooses gets made. (E) improvement, (N) new app.
 
-## Seconda serie, dopo la 0.23.0
+## Second series, after 0.23.0
 
-Le sigle servono a scegliere: D Daily, L Lab, T Tools, G Games, S sistema.
+The codes are for choosing: D Daily, L Lab, T Tools, G Games, S system.
 
-- D1 (N) Morning: fermata la sveglia, una pagina con meteo, impegni e promemoria.
-- **Fatta, 0.24.0.** D2 (E) Alarm: risveglio graduale, con luce e volume che crescono.
-- **Fatta, 0.24.0.** D3 (E) Alarm: per spegnerla bisogna scuoterlo o tenerlo in piano.
-- D4 (N) Sleep Sounds: pioggia, onde e vento generati, con spegnimento a tempo.
-- D5 (N) Medicine: promemoria con conferma e storico.
-- D6 (N) Flashcards: carte caricate dal telefono, ripetute quando si stanno dimenticando.
-- D7 (N) Air: qualità dell'aria e pollini, da Open-Meteo.
-- D8 (N) Mood: umore del giorno con un tasto e grafico del mese.
-- D9 (N) Water: bicchieri d'acqua e promemoria.
-- D10 (E) Pomodoro: storico della settimana e obiettivo del giorno.
-- L1 (N) Wi-Fi Log: segnale e cadute della propria rete per ore, in un grafico.
-- L2 (N) Speed Test: velocità di Internet e tempi di risposta.
-- L3 (E) Remotes: gli stessi pulsanti su una pagina del telefono, e Capitano invia l'infrarosso.
-- L4 (E) BLE Remote: Presenter, slide con timer e avviso negli ultimi minuti.
-- L5 (E) BLE Remote: scatto della fotocamera con conto alla rovescia.
-- **Fatta, 0.24.0.** L6 (N) Beacon Reader: spiega che cosa trasmettono i beacon BLE vicini.
-- L7 (N) Who's Home: avvisa quando il proprio telefono entra o esce dalla rete.
-- L8 (N) Web Buttons: pulsanti che chiamano un indirizzo della rete locale.
-- L9 (N) IR Link: due Capitano si scambiano record e testi brevi con l'infrarosso.
-- L10 (E) Wi-Fi Guard: storico degli avvisi con data e ora.
-- T1 (N) Battery: consumo nel tempo e autonomia stimata.
-- T2 (N) Turntable: velocità del giradischi col giroscopio, 33 e 45 giri.
-- T3 (N) Steps: contapassi con obiettivo.
-- **Fatta, 0.24.0.** T4 (N) Motion Guard: suona se qualcuno sposta il dispositivo.
-- T5 (N) Sound Alert: avvisa quando un rumore supera una soglia.
-- T6 (N) Tone: generatore di suoni e prova degli altoparlanti.
-- T7 (N) Morse: testo in suono e luce, ed esercizi coi tasti.
-- T8 (N) Intervals: timer per allenamenti, lavoro e riposo.
-- T9 (N) Converter: misure, temperature e valute.
-- T10 (N) Jump: altezza del salto dal tempo in volo.
-- G1 (N) Space Patrol: astronave inclinata contro ondate di invasori.
-- **Fatta, 0.24.0.** G2 (N) Ski Slalom: discesa fra le porte, inclinando.
-- G3 (N) Tower: blocchi da impilare al momento giusto; la torre oscilla col dispositivo.
-- G4 (N) Bee Garden: un'ape raccoglie polline e fa fiorire il giardino.
-- G5 (N) Minefield: campo minato coi tasti.
-- G6 (N) Picture Cross: disegni nascosti da scoprire coi numeri.
-- G7 (N) Sea Battle: battaglia navale fra due Capitano con l'infrarosso.
-- G8 (E) Marble Maze: labirinti sempre nuovi e livelli difficili.
-- G9 (E) Giochi di volo: il fantasma del proprio volo migliore.
-- G10 (E) Pet: cresce coi passi, ha oggetti e piccoli giochi.
-- **Fatta, 0.24.0.** S1 (E) Risparmio: processore a riposo a schermo spento, per durare di più.
-- S2 (E) LED per gli avvisi, con luminosità e silenzio di notte (vedi sotto).
-- **Fatta, 0.24.0.** S3 (E) Dashboard: più riquadri, da scegliere e scorrere.
-- **Fatta, 0.24.0.** S4 (E) Favorites: le app preferite in una cartella propria.
-- S5 (E) Gesti: a faccia in giù tace o rimanda la sveglia.
-- **Fatta, 0.24.0.** S6 (E) Night mode: colori scuri e luce più bassa di sera.
-- **Fatta, 0.24.0.** S7 (E) Aquarium: giorno, tramonto e notte con l'ora vera.
-- S8 (E) Aquarium: decorazioni da sbloccare coi trofei.
-- **Fatta, 0.24.0.** S9 (N) Salvaschermo Snow Globe: palla di neve da scuotere.
-- **Fatta, 0.24.0.** S10 (E) Quick Notes: promemoria a un orario su una nota vocale.
+- D1 (N) Morning: once the alarm is stopped, a page with weather, appointments and reminders.
+- **Done, 0.24.0.** D2 (E) Alarm: gradual wake-up, with light and volume that grow.
+- **Done, 0.24.0.** D3 (E) Alarm: to stop it, shake the device or hold it level.
+- D4 (N) Sleep Sounds: generated rain, waves and wind, with a sleep timer.
+- D5 (N) Medicine: reminders with confirmation and history.
+- D6 (N) Flashcards: cards loaded from the phone, repeated when they are about to be forgotten.
+- D7 (N) Air: air quality and pollen, from Open-Meteo.
+- D8 (N) Mood: the mood of the day with one button, and a chart of the month.
+- D9 (N) Water: glasses of water and reminders.
+- D10 (E) Pomodoro: history of the week and goal of the day.
+- L1 (N) Wi-Fi Log: signal and drops of your own network over hours, in a chart.
+- L2 (N) Speed Test: Internet speed and response times.
+- L3 (E) Remotes: the same buttons on a page of the phone, and Capitano sends the infrared.
+- L4 (E) BLE Remote: Presenter, slides with a timer and a warning in the last minutes.
+- L5 (E) BLE Remote: camera shutter with a countdown.
+- **Done, 0.24.0.** L6 (N) Beacon Reader: explains what the BLE beacons nearby transmit.
+- L7 (N) Who's Home: tells when your own phone joins or leaves the network.
+- L8 (N) Web Buttons: buttons that call an address of the local network.
+- L9 (N) IR Link: two Capitanos exchange scores and short texts by infrared.
+- L10 (E) Wi-Fi Guard: history of the warnings with date and time.
+- T1 (N) Battery: consumption over time and estimated battery life.
+- T2 (N) Turntable: speed of a record player with the gyroscope, 33 and 45 rpm.
+- T3 (N) Steps: step counter with a goal.
+- **Done, 0.24.0.** T4 (N) Motion Guard: sounds if someone moves the device.
+- T5 (N) Sound Alert: warns when a noise goes over a threshold.
+- T6 (N) Tone: sound generator and speaker test.
+- T7 (N) Morse: text as sound and light, and exercises with the buttons.
+- T8 (N) Intervals: timer for workouts, work and rest.
+- T9 (N) Converter: measures, temperatures and currencies.
+- T10 (N) Jump: height of a jump from the time in the air.
+- G1 (N) Space Patrol: a spaceship steered by tilting against waves of invaders.
+- **Done, 0.24.0.** G2 (N) Ski Slalom: down through the gates, by tilting.
+- G3 (N) Tower: blocks to stack at the right moment; the tower sways with the device.
+- G4 (N) Bee Garden: a bee gathers pollen and makes the garden bloom.
+- G5 (N) Minefield: minesweeper with the buttons.
+- G6 (N) Picture Cross: hidden pictures to uncover with numbers.
+- G7 (N) Sea Battle: battleship between two Capitanos by infrared.
+- G8 (E) Marble Maze: ever new mazes and hard levels.
+- G9 (E) Flying games: the ghost of your own best flight.
+- G10 (E) Pet: grows with your steps, has objects and small games.
+- **Done, 0.24.0.** S1 (E) Power saving: processor at rest with the display off, to last longer.
+- S2 (E) LED for notifications, with brightness and silence at night (see below).
+- **Done, 0.24.0.** S3 (E) Dashboard: more tiles, to choose and scroll.
+- **Done, 0.24.0.** S4 (E) Favorites: the favorite apps in a folder of their own.
+- S5 (E) Gestures: face down silences or snoozes the alarm.
+- **Done, 0.24.0.** S6 (E) Night mode: dark colors and lower light in the evening.
+- **Done, 0.24.0.** S7 (E) Aquarium: day, sunset and night with the real time.
+- S8 (E) Aquarium: decorations to unlock with the trophies.
+- **Done, 0.24.0.** S9 (N) Snow Globe screensaver: a snow globe to shake.
+- **Done, 0.24.0.** S10 (E) Quick Notes: a reminder at a chosen time on a voice note.
 
-Limiti: L9 e G7 richiedono due dispositivi. L2, T9 (valute) e D7 richiedono Internet. S1 e T10 dipendono da prove sul
-dispositivo. T5 e D3 tengono occupati microfono o sensore. L'hardware non ha GPS né bussola.
+Limits: L9 and G7 need two devices. L2, T9 (currencies) and D7 need the Internet. S1 and T10 depend on tests on the device.
+T5 and D3 keep the microphone or the sensor busy. The hardware has no GPS or compass.
 
-## Prima serie, dopo la 0.18.0
+## First series, after 0.18.0
 
-Fatte nella 0.20.0: Night Clock, Stopwatch, Tuner, Spectrum, Light, il goniometro e in Games 1, 2, 3, 4, 9 e 10
+Done in 0.20.0: Night Clock, Stopwatch, Tuner, Spectrum, Light, the protractor and, in Games, 1, 2, 3, 4, 9 and 10
 (`docs/phase-10.md`).
 
 ### Daily
 
-1. (N) Agenda: i prossimi impegni da un calendario ICS, anche sulla dashboard.
-2. (N) Lists: spesa e cose da fare, scritte dal telefono e spuntate coi tasti.  **Fatta, 0.25.0.**
-3. (N) Habits: abitudini del giorno, con la serie di giorni riusciti.
-4. (N) Countdown: giorni che mancano a compleanni, viaggi e scadenze.
-5. (N) Sun & Moon: alba, tramonto e fase lunare, senza rete.
-6. (N) Breathe: respirazione guidata, con un cerchio che si allarga.
-7. (N) World Clock: l'ora in altre città.
-8. (N) Night Clock: orologio a luce minima, da comodino.
-9. (E) Weather: pioggia ora per ora e avviso "ombrello" sulla dashboard.
-10. (E) Alarm & Timer: sveglie diverse per giorno e snooze capovolgendo il dispositivo.
+1. (N) Agenda: the next appointments from an ICS calendar, on the dashboard too.
+2. (N) Lists: shopping and things to do, written from the phone and checked off with the buttons.  **Done, 0.25.0.**
+3. (N) Habits: habits of the day, with the streak of good days.
+4. (N) Countdown: days left to birthdays, trips and deadlines.
+5. (N) Sun & Moon: sunrise, sunset and moon phase, without a network.
+6. (N) Breathe: guided breathing, with a circle that grows.
+7. (N) World Clock: the time in other cities.
+8. (N) Night Clock: a clock with minimal light, for the bedside table.
+9. (E) Weather: rain hour by hour and an "umbrella" notice on the dashboard.
+10. (E) Alarm & Timer: different alarms for each day, and snooze by turning the device over.
 
 ### Lab
 
-1. (N) Sensors: temperatura e umidità dai termometri BLE BTHome vicini, solo in ascolto.
-2. (E) Universal: climatizzatori con temperatura, modo e ventola.
-3. (E) Remotes: gesti, per esempio colpo a destra per il canale successivo.
-4. (E) Remote BLE: puntatore ad aria col giroscopio.
-5. (E) Remotes: macro a un orario.
-6. (N) Signal Walk: grafico del segnale Wi-Fi mentre si cammina per casa, stanza per stanza.
-7. (N) Net Check: gateway, DNS, Internet e tempi di risposta, con la causa probabile del guasto.
-8. (E) LAN Devices: nomi scelti dall'utente e ultima volta visti.
-9. (E) BLE Finder: suono sempre più rapido avvicinandosi.
-10. (E) IR Analyzer: confronto fra due segnali.
+1. (N) Sensors: temperature and humidity from BLE BTHome thermometers nearby, only listening.
+2. (E) Universal: air conditioners with temperature, mode and fan.
+3. (E) Remotes: gestures, such as a flick to the right for the next channel.
+4. (E) BLE Remote: air pointer with the gyroscope.
+5. (E) Remotes: macros at a chosen time.
+6. (N) Signal Walk: chart of the Wi-Fi signal while walking around the house, room by room.
+7. (N) Net Check: gateway, DNS, Internet and response times, with the likely cause of the fault.
+8. (E) LAN Devices: names chosen by the user and when last seen.
+9. (E) BLE Finder: a sound that gets faster when closer.
+10. (E) IR Analyzer: comparison of two signals.
 
 ### Tools
 
-1. (N) Backup: segnali, note, record e impostazioni su telefono, e ritorno.
-2. (N) Stopwatch: cronometro con giri.
-3. (N) Tuner: accordatore per strumenti.
-4. (N) Metronome: suono, luce e battito dato coi tasti.
-5. (N) Spectrum: frequenze del suono in tempo reale.
-6. (N) Light: torcia con schermo e LED, colori e SOS.
-7. (N) Vibration: ampiezza e frequenza delle vibrazioni, per esempio della lavatrice.
-8. (N) Grove Sensors: lettura delle unità M5Stack trovate da I2C Scan.
-9. (N) Counter: contatore a più voci.
-10. (E) Bubble Level: goniometro, con angolo relativo a uno zero scelto.
+1. (N) Backup: signals, notes, scores and settings to the phone, and back.
+2. (N) Stopwatch: stopwatch with laps.
+3. (N) Tuner: for musical instruments.
+4. (N) Metronome: sound, light and tempo tapped with the buttons.
+5. (N) Spectrum: frequencies of the sound in real time.
+6. (N) Light: torch with display and LED, colors and SOS.
+7. (N) Vibration: size and frequency of vibrations, such as those of a washing machine.
+8. (N) Grove Sensors: readings from the M5Stack units found by I2C Scan.
+9. (N) Counter: counter with several entries.
+10. (E) Bubble Level: protractor, with an angle relative to a chosen zero.
 
 ### Games
 
-1. (E) Gone Fishing e Aquarium: i pesci pescati vivono nel salvaschermo.
-2. (E) Tiny Planet: lune, anelli e pianeti da sbloccare.
-3. (N) Trophies: medaglie e record di tutti i giochi in un posto.
-4. (N) Daily Challenge: un gioco al giorno, uguale per tutti, con serie di giorni.
-5. (N) Captain's Voyage: barca a vela fra isole, vento da sfruttare.
-6. (N) Deep Dive: sottomarino al buio, col sonar.
-7. (N) Mini Golf: si inclina per mirare, colpo di polso per tirare.
-8. (N) Pinball: PREV/NEXT per le palette, scossa per spingere.
-9. (N) Beat Tap: ritmo coi tre tasti.
-10. (E) Flight School: i quattro giochi di volo in una carriera con brevetti.
+1. (E) Gone Fishing and Aquarium: the fish that were caught live in the screensaver.
+2. (E) Tiny Planet: moons, rings and planets to unlock.
+3. (N) Trophies: medals and records of all the games in one place.
+4. (N) Daily Challenge: one game a day, the same for everyone, with a streak of days.
+5. (N) Captain's Voyage: a sailing boat among islands, with the wind to use.
+6. (N) Deep Dive: a submarine in the dark, with sonar.
+7. (N) Mini Golf: tilt to aim, flick to shoot.
+8. (N) Pinball: PREV/NEXT for the flippers, a shake to nudge.
+9. (N) Beat Tap: rhythm with the three buttons.
+10. (E) Flight School: the four flying games in a career with licenses.
 
 ## LED
 
-Oggi si accende solo nella prova di Settings e in Light. È un solo LED a colori, comandato via I2C: va bene per colori fissi e
-lampi, non per effetti molto rapidi. Proposte, da scegliere:
+Today it turns on only in the test of Settings and in Light. It is a single color LED, driven over I2C: good for steady
+colors and flashes, not for very fast effects. Proposals to choose from:
 
-1. Avvisi: batteria scarica, carica completa, sveglia o timer che suona, promemoria perso.
-2. Pomodoro: un colore per il lavoro e uno per la pausa, per vederlo da lontano.
-3. Telecomandi e macro: lampo verde a segnale inviato, rosso se fallisce.
-4. Registrazione: rosso fisso finché il microfono registra.
-5. Wi-Fi Guard: rosso quando trova qualcosa. BLE Finder: lampeggia più in fretta avvicinandosi.
-6. Tuner: rosso, giallo e verde mentre ci si avvicina alla nota.
-7. Giochi: a tempo in Beat Tap, lampo a medaglie e record.
-8. Meteo: azzurro al mattino se serve l'ombrello.
-9. Night Clock: luce di cortesia rossa e fioca al posto dello schermo.
-10. Settings: acceso o spento, luminosità e silenzio di notte. Serve prima di tutte le altre.
+1. Notifications: battery low, fully charged, alarm or timer ringing, missed reminder.
+2. Pomodoro: one color for work and one for the break, to see it from afar.
+3. Remotes and macros: green flash when a signal is sent, red if it fails.
+4. Recording: steady red while the microphone records.
+5. Wi-Fi Guard: red when it finds something. BLE Finder: blinks faster when closer.
+6. Tuner: red, yellow and green while getting closer to the note.
+7. Games: on the beat in Beat Tap, a flash for medals and records.
+8. Weather: light blue in the morning if an umbrella is needed.
+9. Night Clock: a dim red courtesy light in place of the display.
+10. Settings: on or off, brightness and silence at night. Needed before all the others.

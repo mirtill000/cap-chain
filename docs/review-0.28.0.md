@@ -1,48 +1,48 @@
-# Correzioni e consumi, versione 0.28.0
+# Fixes and consumption, version 0.28.0
 
-Analisi della 0.27.0 chiesta dall'utente, che ha poi scelto i punti 1-6 e B, C, D, e chiesto un acquario più realistico
-(`docs/system.md`). Stato: compilato, provato con test della logica e nel simulatore. Niente è ancora provato sul dispositivo.
+Analysis of 0.27.0 asked by the user, who then chose points 1-6 and B, C, D, and asked for a more realistic aquarium
+(`docs/system.md`). Status: compiled, tested with logic tests and in the simulator. Nothing has been tried on the device yet.
 
-## Correzioni
+## Fixes
 
-| | Difetto | Ora |
+| | Defect | Now |
 |---|---|---|
-| 1 | Con due sveglie rimandate, la seconda cancellava la prima | ognuna suona di nuovo dopo i suoi 5 minuti |
-| 2 | Una sveglia rimandata, poi spenta, cambiata o eliminata, suonava lo stesso | il rinvio cade con lei. Una "Once", che si spegne da sola, resta in attesa |
-| 3 | Un timer finito durante una registrazione spariva se poi arrivava una sveglia | suonano uno dopo l'altra; vale anche per promemoria e rinvii |
-| 4 | Una lettura fallita della batteria mostrava 0% e poteva bloccare Update | resta l'ultimo valore letto |
-| 5 | Percentuale proporzionale alla tensione, da 3,3 a 4,2 V | curva tipica di una cella al litio, media su 8 secondi (`main/hal/battery_gauge.h`) |
-| 6 | Orologio, sensore di movimento, LED, infrarossi o audio guasti: riavvii senza fine | si accende lo stesso, senza quella funzione; il log dice quale. Alimentazione, tasti e schermo restano indispensabili |
+| 1 | With two snoozed alarms, the second deleted the first | each rings again after its own 5 minutes |
+| 2 | An alarm that was snoozed, then turned off, changed or deleted, rang anyway | the snooze goes with it. A "Once" alarm, which turns itself off, stays pending |
+| 3 | A timer that ended during a recording disappeared if an alarm came afterwards | they ring one after the other; the same for reminders and snoozes |
+| 4 | A failed battery reading showed 0% and could block Update | the last value read stays |
+| 5 | Percentage proportional to the voltage, from 3.3 to 4.2 V | typical curve of a lithium cell, average over 8 seconds (`main/hal/battery_gauge.h`) |
+| 6 | Faulty clock, motion sensor, LED, infrared or audio: endless restarts | it turns on anyway, without that feature; the log tells which. Power, buttons and display remain essential |
 
-La curva della batteria è quella usuale delle celle al litio, non una misura di questa batteria: a metà carica può indicare
-un valore diverso da prima.
+The battery curve is the usual one of lithium cells, not a measurement of this battery: at half charge it may show a different
+value from before.
 
-## Consumi e memoria
+## Consumption and memory
 
-- **Ciclo principale:** dopo mezzo secondo senza immagini nuove, tasti, letture di movimento, suoni, microfono o infrarossi
-  il ciclo gira ogni 8 ms invece di 1. `Hal::feedTheDog()`, costanti `IdleAfterMs` e `IdleCycleMs`.
-- **Sensore di movimento:** si spegne dopo 3 secondi senza letture (`imuUpdate()` in `main/hal/hal_imu.cpp`). La prima lettura
-  lo riaccende e aspetta una volta 70 ms, così nessuna app vede valori vecchi. Motion Guard e la sveglia da scuotere lo
-  leggono di continuo e lo tengono acceso.
-- **Data e ora in Settings:** le etichette sono scritte dal compilatore e restano nella flash, circa 6 KB di memoria interna in
-  meno dopo aver aperto la pagina. Testi identici ai precedenti, confrontati uno per uno.
+- **Main loop:** after half a second without new pictures, buttons, motion readings, sounds, microphone or infrared the loop runs
+  every 8 ms instead of 1. `Hal::feedTheDog()`, constants `IdleAfterMs` and `IdleCycleMs`.
+- **Motion sensor:** it turns off after 3 seconds without readings (`imuUpdate()` in `main/hal/hal_imu.cpp`). The first reading
+  turns it back on and waits once for 70 ms, so that no app sees old values. Motion Guard and the alarm to shake read it all the
+  time and keep it on.
+- **Date and time in Settings:** the labels are written by the compiler and stay in flash, about 6 KB of internal memory less
+  after opening the page. Texts identical to the previous ones, compared one by one.
 
-Non fatti, perché non richiesti: disegno e invio dell'immagine in parallelo, corsa rara alla chiusura del Wi-Fi.
+Not done, because not requested: drawing and sending the picture in parallel, a rare race when Wi-Fi closes.
 
-## Test
+## Tests
 
-- `tests/alarm_service_test.cpp`: il servizio vero con orologio, memoria e schermata finti (`tests/alarm_stub/`).
-- `tests/battery_gauge_test.cpp`: curva, letture fallite, disturbi.
-- `tests/aquarium_test.cpp`: scosse da 3 a 7 al secondo, fino a 90 gradi.
+- `tests/alarm_service_test.cpp`: the real service with fake clock, memory and screen (`tests/alarm_stub/`).
+- `tests/battery_gauge_test.cpp`: curve, failed readings, disturbances.
+- `tests/aquarium_test.cpp`: shakes from 3 to 7 per second, up to 90 degrees.
 
-## Prove sul dispositivo
+## Tests on the device
 
-| Cosa fare | Esito atteso |
+| What to do | Expected result |
 |---|---|
-| Due sveglie a due minuti di distanza, rimandarle entrambe | suonano entrambe dopo 5 minuti |
-| Rimandare una sveglia e poi eliminarla | non suona più |
-| Dashboard ferma un minuto, poi premere in fretta i tasti | nessuna pressione persa |
-| Aprire Bubble Level, Dice, Pomodoro e un gioco dopo un minuto di menu | il movimento risponde subito; nel log `BMI270 off` durante il menu |
-| Motion Guard e sveglia "Shake" a schermo spento | funzionano come prima |
-| Percentuale della batteria | scende senza salti, mai 0% per un attimo |
-| Scuotere forte l'acquario | i pesci restano visibili |
+| Two alarms two minutes apart, snooze both | both ring after 5 minutes |
+| Snooze an alarm and then delete it | it no longer rings |
+| Dashboard left alone for a minute, then press the buttons quickly | no press lost |
+| Open Bubble Level, Dice, Pomodoro and a game after a minute of menu | movement answers at once; `BMI270 off` in the log during the menu |
+| Motion Guard and "Shake" alarm with the display off | they work as before |
+| Battery percentage | it goes down without jumps, never 0% for a moment |
+| Shake the aquarium hard | the fish stay visible |

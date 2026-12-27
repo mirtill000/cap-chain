@@ -1,44 +1,43 @@
 # Remotes
 
-Estende IR Copy: telecomandi con nome, pulsanti con nome e macro. Si trova nella cartella Lab. IR Copy resta identica:
-i suoi segnali compaiono in Remotes come telecomando "IR Copy" e si possono usare nelle macro.
+Extends IR Copy: remotes with a name, buttons with a name and macros. It is in the Lab folder. IR Copy stays identical: its
+signals appear in Remotes as the "IR Copy" remote and can be used in macros.
 
-Stato: provato sul dispositivo; "funzionante" riferito dall'utente, senza dettagli su apparecchi e macro.
+Status: tried on the device; "working" reported by the user, without details on appliances and macros.
 
-## Uso
+## Use
 
-- **New remote**, nome, **Add button**, nome, poi premere il tasto del telecomando originale verso il Chain Captain.
-- OK invia subito; tenendolo premuto il segnale si ripete, utile per il volume.
-- **Edit** rinomina, copia di nuovo o elimina. Eliminare un pulsante lo toglie anche dalle macro.
-- **New macro**, **Add step**: ogni passo invia un segnale e poi attende da 0 a 20 s. Il tasto rosso la interrompe.
+- **New remote**, name, **Add button**, name, then press the button of the original remote towards the Chain Captain.
+- OK sends at once; while it is held the signal repeats, useful for the volume.
+- **Edit** renames, copies again or deletes. Deleting a button also removes it from the macros.
+- **New macro**, **Add step**: each step sends a signal and then waits from 0 to 20 s. The red button interrupts it.
 
-Limiti: 12 telecomandi da 32 pulsanti, 128 segnali in tutto, 12 macro da 16 passi, nomi di 16 caratteri.
+Limits: 12 remotes of 32 buttons, 128 signals in all, 12 macros of 16 steps, names of 16 characters.
 
-## File `.ir` di Flipper Zero
+## Flipper Zero `.ir` files
 
-**Files, Send and receive** mostra un codice QR: il telefono, sulla stessa rete, apre una pagina servita dal dispositivo
-da cui scaricare ogni telecomando o aggiungerne uno. L'indirizzo contiene un codice casuale e la pagina esiste solo
-finché la schermata è aperta; la connessione è in chiaro nella rete locale.
+**Files, Send and receive** shows a QR code: the phone, on the same network, opens a page served by the device from which to
+download each remote or add one. The address contains a random code and the page exists only while the screen is open; the
+connection is in plain text inside the local network.
 
-- Importa `raw` e, fra i `parsed`, NEC, NECext, NEC42, Samsung32, SIRC, SIRC15, SIRC20, RC5, RC5X, RC6,
-  Kaseikyo, Pioneer, RCA. Gli altri
-  protocolli e le portanti fuori da 20-60 kHz sono contati come "Not supported".
-- I primi 32 pulsanti di un file, finché ci sono posti liberi. Un segnale `raw` più lungo di 1024 impulsi si ferma
-  all'ultima pausa di almeno 5 ms; se non ce n'è, è scartato.
-- Esporta come `parsed` i singoli blocchi NEC, NECext e Samsung32, il resto come `raw` con tutte le durate.
-- I tempi dei protocolli sono confrontati con il codificatore di `ir-ctl` (v4l-utils) e con quello del firmware Unleashed
+- It imports `raw` and, among the `parsed`, NEC, NECext, NEC42, Samsung32, SIRC, SIRC15, SIRC20, RC5, RC5X, RC6, Kaseikyo,
+  Pioneer, RCA. Other protocols and carriers outside 20-60 kHz are counted as "Not supported".
+- The first 32 buttons of a file, as long as there are free places. A `raw` signal longer than 1024 pulses stops at the last
+  pause of at least 5 ms; if there is none, it is discarded.
+- It exports single NEC, NECext and Samsung32 blocks as `parsed`, the rest as `raw` with all the durations.
+- The timings of the protocols are compared with the encoder of `ir-ctl` (v4l-utils) and with that of the Unleashed firmware
   (`docs/universal.md`).
 
-## Limiti noti
+## Known limits
 
-- Si copia un solo blocco: la cattura finisce dopo 12 ms di silenzio o 512 impulsi, come in IR Copy. I climatizzatori che
-  usano più blocchi distanziati possono non funzionare.
-- Ai segnali Sony (SIRC) si aggiungono le ripetizioni richieste: tre invii ogni 45 ms.
-- RC5 e RC6 (Philips e altri) alternano un bit a ogni pressione: due invii uguali di seguito possono contare come uno.
-- La portante è sempre 38 kHz.
+- Only one block is copied: the capture ends after 12 ms of silence or 512 pulses, as in IR Copy. Air conditioners that use
+  several spaced blocks may not work.
+- Sony signals (SIRC) get the repetitions they require: three sends every 45 ms.
+- RC5 and RC6 (Philips and others) toggle a bit at each press: two equal sends in a row may count as one.
+- The carrier is always 38 kHz.
 
-## File
+## Files
 
-Segnali in `ir/slotN.bin`, stesso formato di IR Copy: 0-4 di IR Copy, 16-143 di Remotes. Nomi e macro in
-`ir/remotes.dat` (testo con somma di controllo), copia precedente in `remotes.bak`; un file rovinato diventa
-`remotes.bad`. Il codice è in `main/apps/app_remotes/`; letture e scritture passano da `common::Worker`.
+Signals in `ir/slotN.bin`, same format as IR Copy: 0-4 of IR Copy, 16-143 of Remotes. Names and macros in `ir/remotes.dat` (text
+with a checksum), previous copy in `remotes.bak`; a damaged file becomes `remotes.bad`. The code is in `main/apps/app_remotes/`;
+reads and writes go through `common::Worker`.

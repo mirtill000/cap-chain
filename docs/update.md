@@ -1,60 +1,60 @@
-# Aggiornamenti firmati
+# Signed updates
 
-L'app Update (cartella Tools) scarica `capitano.ota` dall'ultima release GitHub di `mirtill000/cap-chain`. La cerca solo
-quando si preme Check, usando la rete Wi-Fi già salvata.
+The Update app (Tools folder) downloads `capitano.ota` from the latest GitHub release of `mirtill000/cap-chain`. It looks for it
+only when Check is pressed, using the Wi-Fi network already saved.
 
-Stato: installato sul dispositivo e provato in emulazione QEMU ESP32-S3 (vedi sotto). Un aggiornamento scaricato da una
-release vera e "Go back" non sono ancora confermati sul dispositivo.
+Status: installed on the device and tried in QEMU ESP32-S3 emulation (see below). An update downloaded from a real release and
+"Go back" are not confirmed on the device yet.
 
-## Pubblicare una versione
+## Publishing a version
 
-Sul proprio computer, nella copia del repository con il branch `capitano` aggiornato:
+On your own computer, in the copy of the repository with an up-to-date `capitano` branch:
 
 ```bash
 ~/.platformio/penv/bin/python tools/release.py     # Windows: %USERPROFILE%\.platformio\penv\Scripts\python tools\release.py
 ```
 
-Il comando controlla che la copia sia uguale a quella su GitHub e che la versione non sia già pubblicata, compila, firma,
-pubblica la release e verifica che si scarichi. Chiede conferma prima di creare la chiave, di pubblicare la chiave
-pubblica e di pubblicare la release. Se `gh` non è installato apre la pagina di GitHub, dove trascinare il file. Per una
-versione nuova si aumenta prima `PROJECT_VER` in `CMakeLists.txt` (sempre `MAJOR.MINOR.PATCH`).
+The command checks that the copy is equal to that on GitHub and that the version is not already published, compiles, signs,
+publishes the release and verifies that it downloads. It asks for confirmation before creating the key, before publishing the
+public key and before publishing the release. If `gh` is not installed it opens the GitHub page, where the file can be dragged.
+For a new version first increase `PROJECT_VER` in `CMakeLists.txt` (always `MAJOR.MINOR.PATCH`).
 
-**La prima volta** crea la chiave. Il firmware già sul dispositivo non la conosce: installare quella versione una volta
-via USB con `pio run -t upload`. Update la troverà "up to date"; dalla versione successiva si aggiorna da solo.
+**The first time** it creates the key. The firmware already on the device does not know it: install that version once via USB
+with `pio run -t upload`. Update will find it "up to date"; from the next version on it updates by itself.
 
-- La chiave privata resta in `~/.capitano/ota_private.pem`. Non va mai nel repository, in chat o nei log; conservarne una
-  copia: senza, gli aggiornamenti possono arrivare solo via USB.
-- Senza chiave pubblica nel firmware l'app mostra "Updates are off".
+- The private key stays in `~/.capitano/ota_private.pem`. It must never go into the repository, a chat or the logs; keep a copy
+  of it: without it, updates can only arrive via USB.
+- Without a public key in the firmware the app shows "Updates are off".
 
-Gli stessi passi a mano: `tools/ota.py keygen`, commit e push di `main/hal/ota_public_key.h`, `pio run`,
-`tools/ota.py pack .pio/build/capitano/firmware.bin`, poi una release non pre-release con `capitano.ota` allegato.
+The same steps by hand: `tools/ota.py keygen`, commit and push of `main/hal/ota_public_key.h`, `pio run`,
+`tools/ota.py pack .pio/build/capitano/firmware.bin`, then a release that is not a pre-release with `capitano.ota` attached.
 
-## Sicurezza
+## Security
 
-- Firma ECDSA P-256 sull'intestazione (versione, dimensione, SHA-256), verificata prima di leggere il resto. Poi si
-  controllano SHA-256, nome del progetto e versione dell'immagine; solo alla fine cambia la partizione di avvio.
-- Nessun secure boot o eFuse: chi ha il dispositivo in mano può sempre scrivere via USB.
-- Si installano solo versioni più nuove. Sotto il 30% di batteria, senza alimentazione, l'installazione non parte.
+- ECDSA P-256 signature on the header (version, size, SHA-256), verified before reading the rest. Then SHA-256, project name and
+  version of the image are checked; only at the end the boot partition changes.
+- No secure boot or eFuse: whoever holds the device can always write via USB.
+- Only newer versions are installed. Under 30% of battery, without power, the installation does not start.
 
-## Ritorno alla versione precedente
+## Going back to the previous version
 
-- **Automatico:** una versione nuova è confermata dopo 15 s di funzionamento. Se si blocca o si spegne prima, il
-  bootloader riavvia la precedente.
-- **Manuale:** Update, "Go back". Disponibile dopo il primo aggiornamento installato dall'app.
-- Un flash via USB scrive sempre `ota_0` e la rende attiva.
+- **Automatic:** a new version is confirmed after 15 s of running. If it freezes or turns off before that, the bootloader starts
+  the previous one.
+- **Manual:** Update, "Go back". Available after the first update installed from the app.
+- A flash via USB always writes `ota_0` and makes it active.
 
-## Prove in QEMU
+## Tests in QEMU
 
-Con i sorgenti reali `ota_receiver.cpp` e `storage_migration.cpp`, un'app di prova, chiavi temporanee e un server locale:
+With the real sources `ota_receiver.cpp` and `storage_migration.cpp`, a test app, temporary keys and a local server:
 
-| Prova | Esito |
+| Test | Outcome |
 |---|---|
-| Copia dei dati V0.2 (6 file, 65 KB) nel nuovo storage | file identici |
-| Corrente tolta a metà copia | ripresa e file identici |
-| Vecchia zona vuota o illeggibile | avvio regolare, nessuna nuova prova |
-| Release assente, firma di un'altra chiave, intestazione alterata | rifiutati prima di scrivere |
-| Immagine alterata, download interrotto, versione diversa da quella firmata | avvio invariato |
-| Aggiornamento valido con redirect lungo | installato e confermato |
-| Versione che va in crash all'avvio | ritorno automatico alla precedente |
+| Copy of the V0.2 data (6 files, 65 KB) into the new storage | identical files |
+| Power cut halfway through the copy | resumed, and identical files |
+| Old area empty or unreadable | normal startup, no new attempt |
+| Missing release, signature of another key, altered header | refused before writing |
+| Altered image, interrupted download, version different from the signed one | startup unchanged |
+| Valid update with a long redirect | installed and confirmed |
+| Version that crashes at startup | automatic return to the previous one |
 
-Non coperti: HTTPS verso GitHub, Wi-Fi, memoria libera reale, schermata di copia.
+Not covered: HTTPS to GitHub, Wi-Fi, real free memory, copy screen.
