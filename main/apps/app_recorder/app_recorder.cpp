@@ -6,6 +6,7 @@
 #include "app_recorder.h"
 
 #include <apps/app_alarms/alarm_service.h>
+#include <apps/app_alarms/note_sound.h>
 #include <apps/common/audio/audio.h>
 #include <apps/common/screen_off/screen_off.h>
 #include <apps/common/toast/toast.h>
@@ -20,9 +21,19 @@ namespace {
 constexpr std::string_view Tag                       = "Recorder";
 constexpr std::uint32_t LongPressMs                  = 450;
 constexpr std::uint32_t MinimumRecordingWindowTimeMs = 1000;
-constexpr std::uint32_t MinimumPlaybackWindowTimeMs  = 700;
+constexpr std::uint32_t MinimumPlaybackWindowTimeMs  = 2500;
 constexpr std::uint32_t MaximumRecordingMs           = RecorderMaxSeconds * 1000U;
-static_assert(recorder::SlotCount == RecorderSlotCount);
+static_assert(recorder::SlotCount == RecorderSlotCount && recorder::SlotCount == alarms::MaximumNotes);
+
+// The colors of this app for the page of the alarms.
+constexpr ::view::ListTheme ReminderTheme = {
+    .background = 0xE3E5FF,
+    .surface    = 0xF8F8FF,
+    .text       = 0x4B4F86,
+    .secondary  = 0x6B6FA2,
+    .accent     = 0x696DA6,
+    .track      = 0xCFD2FF,
+};
 
 }  // namespace
 
@@ -70,12 +81,20 @@ void AppRecorder::onOpen()
         _recorded[slot] = hal.hasRecorderClip(slot);
         _view->setSlotRecorded(slot, _recorded[slot]);
     }
+    showReminders();
 }
 
 void AppRecorder::onRunning()
 {
     auto& hal               = GetHAL();
     const std::uint32_t now = hal.millis();
+    _worker.poll();
+    if (_editor) {
+        updateReminder();
+        return;
+    }
+    // One may have rung meanwhile.
+    showReminders();
     hal.updateButtonStates();
 
     if (_view != nullptr && _view->exiting()) {
@@ -124,6 +143,9 @@ void AppRecorder::onRunning()
                 _view->closeOperation();
             }
         }
+    } else if (_playing_slot != NoSlot && hal.btnA.wasPressed()) {
+        editReminder(_playing_slot);
+        return;
     } else if (_playing_slot != NoSlot) {
         if (!_playback_finished) {
             const RecorderPlaybackResult result = hal.pollRecorderPlayback();
@@ -152,6 +174,9 @@ void AppRecorder::onRunning()
 void AppRecorder::onClose()
 {
     mclog::tagInfo(Tag, "on close");
+    _editor.reset();
+    // What is being saved goes on.
+    _worker.detach();
     auto& hal = GetHAL();
     hal.cancelRecorderCapture();
     hal.stopRecorderPlayback();
@@ -167,6 +192,79 @@ void AppRecorder::onClose()
     _recording_close_pending = false;
     _playback_finished       = false;
     _view.reset();
+}
+
+void AppRecorder::editReminder(std::size_t slot)
+{
+    audio::play_ui_sfx(audio::UiSfx::Confirm);
+    stopPlayback();
+    const int note      = static_cast<int>(slot);
+    const auto* current = alarms::reminderOf(alarms::service().saved(), note);
+    alarms::Alarm reminder;
+    if (current != nullptr) {
+        reminder = *current;
+    } else {
+        // In about an hour.
+        DateTime time;
+        const int minutes = GetHAL().getDateTime(time) ? time.hour * 60 + time.minute + 60 : 12 * 60;
+        reminder.hour     = minutes / 60 % 24;
+        reminder.minute   = minutes % 60 / 5 * 5;
+        reminder.note     = note;
+    }
+    _edited_slot = slot;
+    _editor.emplace(reminder, current == nullptr, ReminderTheme);
+    _key_manager = {};
+}
+
+void AppRecorder::updateReminder()
+{
+    using Result      = alarms::AlarmEditor::Result;
+    const auto result = _editor->update(_key_manager.update());
+    if (result == Result::Editing) {
+        return;
+    }
+    if (result != Result::Unchanged) {
+        auto saved = alarms::service().saved();
+        alarms::setReminder(saved, static_cast<int>(_edited_slot),
+                            result == Result::Deleted ? std::nullopt : std::optional(_editor->alarm()));
+        DateTime time;
+        if (!alarms::service().save(saved)) {
+            ::view::pop_a_toast("Reminder was not saved", ::view::ToastType::Error);
+        } else if (result == Result::Saved) {
+            saveSound(_edited_slot);
+            if (!GetHAL().getDateTime(time)) {
+                ::view::pop_a_toast("Set the clock in Settings", ::view::ToastType::Warning);
+            }
+        }
+    }
+    _editor.reset();
+    showReminders();
+    _view->redraw();
+}
+
+void AppRecorder::saveSound(std::size_t slot)
+{
+    if (!_recorded[slot]) {
+        return;
+    }
+    _worker.post([note = static_cast<int>(slot),
+                  rate = GetHAL().getAudioSampleRate()]() { return alarms::saveNote(note, rate); },
+                 [](bool saved) {
+                     if (!saved) {
+                         ::view::pop_a_toast("Note was not saved", ::view::ToastType::Error);
+                     }
+                 });
+}
+
+void AppRecorder::showReminders()
+{
+    if (_view == nullptr) {
+        return;
+    }
+    for (std::size_t slot = 0; slot < recorder::SlotCount; ++slot) {
+        const auto* reminder = alarms::reminderOf(alarms::service().saved(), static_cast<int>(slot));
+        _view->setReminder(slot, reminder == nullptr ? "" : alarms::timeText(reminder->hour, reminder->minute));
+    }
 }
 
 void AppRecorder::updateButtonGestures(std::uint32_t currentTime)
@@ -200,6 +298,12 @@ void AppRecorder::updateButtonGestures(std::uint32_t currentTime)
         _pressed_slot                   = NoSlot;
         _view->setPressedSlot(-1);
         if (!_long_press_consumed) {
+            if (!_recorded[released_slot] &&
+                alarms::reminderOf(alarms::service().saved(), static_cast<int>(released_slot)) != nullptr) {
+                // The device was off: only the reminder still has the note.
+                editReminder(released_slot);
+                return;
+            }
             startPlayback(released_slot, currentTime);
         }
     }
@@ -248,6 +352,9 @@ void AppRecorder::finishRecording()
         } else {
             _recording_close_pending = true;
         }
+    }
+    if (saved && alarms::reminderOf(alarms::service().saved(), static_cast<int>(slot)) != nullptr) {
+        saveSound(slot);
     }
     if (!saved) {
         ::view::pop_a_toast("Recording was not saved", ::view::ToastType::Error);

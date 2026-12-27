@@ -9,6 +9,7 @@
 #include "ring_view.h"
 
 #include <cstdint>
+#include <deque>
 #include <memory>
 #include <optional>
 #include <string>
@@ -79,6 +80,8 @@ private:
     // Remembers the next ring, and asks the power chip to turn on the device for it.
     void plan(std::int64_t seconds);
     void miss(std::int64_t at);
+    // As soon as possible.
+    void ring(const Due& due);
     void ring(std::uint32_t now);
     void answer(RingView::Answer answer, std::uint32_t now);
 
@@ -94,6 +97,7 @@ private:
     std::uint32_t _checked_at = 0;
     std::optional<Due> _due;
     std::optional<Due> _ringing;
+    std::deque<Due> _notes;
     std::optional<Snooze> _snooze;
     std::unique_ptr<RingView> _view;
     bool _held = false;

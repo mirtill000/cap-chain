@@ -5,6 +5,7 @@
  */
 #pragma once
 
+#include "alarm_editor.h"
 #include "alarm_rules.h"
 #include "alarm_theme.h"
 
@@ -41,32 +42,14 @@ private:
         Try,
     };
 
-    enum class Field : std::uint8_t {
-        Hour,
-        Minute,
-        Repeat,
-        State,
-    };
-
-    enum class AlarmState : std::uint8_t {
-        On,
-        Off,
-        // Only for a saved alarm.
-        Delete,
-    };
-
     void show(Page page);
     void refreshList();
     void updateList(std::uint32_t now, input::KeyEvent event);
     void editAlarm(std::optional<std::size_t> index);
     void updateAlarm(input::KeyEvent event);
-    void changeField(int change);
-    void saveAlarm();
-    // Home keeps what was changed, except a deletion that was not confirmed.
-    void leaveAlarm();
+    void saveAlarm(bool deleted);
     // Takes the place of the title for a few seconds.
     void showNote(std::string note);
-    void drawAlarm() const;
     void updateStyle(input::KeyEvent event);
     void drawStyle() const;
     void updateTimer(std::uint32_t now, input::KeyEvent event);
@@ -82,9 +65,7 @@ private:
     std::uint32_t _noted_at = 0;
 
     std::optional<std::size_t> _edited;
-    alarms::Alarm _draft;
-    AlarmState _draft_state = AlarmState::On;
-    Field _field            = Field::Hour;
+    std::optional<alarms::AlarmEditor> _editor;
 
     StyleField _style_field = StyleField::WakeUp;
 

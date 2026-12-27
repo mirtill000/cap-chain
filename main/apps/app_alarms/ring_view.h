@@ -10,10 +10,12 @@
 #include <apps/app_pomodoro_timer/pomodoro_alarm.h>
 #include <apps/common/key_manager/key_manager.h>
 #include <apps/common/motion/motion_sensor.h>
+#include <apps/common/worker/worker.h>
 #include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace lgfx {
 inline namespace v1 {
@@ -41,6 +43,8 @@ public:
         // Light and sound start low.
         bool gentle       = false;
         StopWith stopWith = StopWith::Button;
+        // The voice note that OK plays.
+        int note = NoNote;
     };
 
     RingView(std::string title, std::string subtitle, const Style& style, std::uint32_t now);
@@ -52,6 +56,10 @@ public:
     Answer update(std::uint32_t now);
 
 private:
+    bool playNote();
+    void readNote();
+    // False at the end of the note.
+    bool feedNote();
     void draw(std::uint32_t elapsed);
     // Of light and sound, as time goes from 0 to 1.
     void setStrength(float time);
@@ -68,6 +76,12 @@ private:
     // Without an answer from the sensor OK stops it.
     std::optional<StopTask> _task;
     motion::MotionSensor _sensor;
+    // The note is read in parts: the first one while it rings.
+    common::Worker _worker;
+    std::vector<std::int16_t> _part;
+    std::uint32_t _next_block = 0;
+    bool _read_all            = false;
+    bool _playing             = false;
     input::KeyManager _key_manager;
     // The picture of the app, and this one: the canvas keeps its fonts and colors.
     std::unique_ptr<lgfx::LGFX_Sprite> _behind;

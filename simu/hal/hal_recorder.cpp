@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <array>
 #include <mooncake_log.h>
+#include <mutex>
 #include <vector>
 
 namespace {
@@ -26,6 +27,7 @@ struct RecorderState {
 // Explicitly released by recorderShutdown before the audio backend shuts down.
 // Avoid cross-translation-unit static destruction ordering.
 RecorderState& recorder = *new RecorderState;
+std::mutex recorderMutex;
 
 void clearPending()
 {
@@ -99,6 +101,18 @@ bool Hal::hasRecorderClip(std::size_t slot) const
     return slot < recorder.clips.size() && !recorder.clips[slot].empty();
 }
 
+std::size_t Hal::readRecorderClip(std::size_t slot, std::size_t first, std::int16_t* samples, std::size_t count) const
+{
+    std::lock_guard<std::mutex> lock(recorderMutex);
+    if (slot >= recorder.clips.size() || first >= recorder.clips[slot].size()) {
+        return 0;
+    }
+    const auto& clip = recorder.clips[slot];
+    count            = std::min(count, clip.size() - first);
+    std::copy_n(clip.begin() + static_cast<std::ptrdiff_t>(first), count, samples);
+    return count;
+}
+
 bool Hal::startRecorderCapture(std::size_t slot)
 {
     if (!recorder.initialized || slot >= recorder.clips.size() || recorder.mode == Mode::Capturing) return false;
@@ -137,7 +151,10 @@ bool Hal::finishRecorderCapture()
     if (recorder.mode != Mode::Capturing) return false;
     SDL_PauseAudioDevice(recorder.device, 1);
     const bool captured = pumpCapturedAudio() && !recorder.pending.empty();
-    if (captured) recorder.clips[recorder.slot].swap(recorder.pending);
+    if (captured) {
+        std::lock_guard<std::mutex> lock(recorderMutex);
+        recorder.clips[recorder.slot].swap(recorder.pending);
+    }
     cancelRecorderCapture();
     return captured;
 }

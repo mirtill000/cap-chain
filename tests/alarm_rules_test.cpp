@@ -158,6 +158,27 @@ void testWaking()
     CHECK(read.wakeUp == WakeUp::Gentle && read.stopWith == StopWith::Level && read.alarms.size() == 1);
     CHECK(parse("W 7 1\n").stopWith == StopWith::Button);
 
+    // Reminders have their own places.
+    Saved full;
+    for (int count = 0; count < 7; ++count) {
+        if (canAddAlarm(full)) {
+            full.alarms.push_back({7, count});
+        }
+    }
+    CHECK(full.alarms.size() == MaximumAlarms);
+    setReminder(full, 2, Alarm{18, 30});
+    setReminder(full, 2, Alarm{19, 45});
+    CHECK(full.alarms.size() == MaximumAlarms + 1);
+    CHECK(reminderOf(full, 2)->hour == 19 && reminderOf(full, 1) == nullptr && reminderOf(full, NoNote) == nullptr);
+    CHECK(parse(serialize(full)).alarms == full.alarms);
+    CHECK(parse("N 18:00 0 3\nN 18:00 0 -1\n").alarms.empty());
+    std::size_t index = 0;
+    endOnce(full, index);
+    CHECK(index == 1 && !full.alarms[0].on);
+    index = MaximumAlarms;
+    endOnce(full, index);
+    CHECK(index == MaximumAlarms && full.alarms.size() == MaximumAlarms);
+
     constexpr float Frame = 0.02F;
     const motion::Vector flat{0.0F, 0.0F, 1.0F};
     const motion::Vector upright{0.0F, -1.0F, 0.0F};

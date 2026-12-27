@@ -243,6 +243,14 @@ void RecorderView::setSlotRecorded(std::size_t slot, bool recorded)
     refreshSlotStyles();
 }
 
+void RecorderView::setReminder(std::size_t slot, const std::string& time)
+{
+    if (slot < _reminders.size() && _reminders[slot] != time) {
+        _reminders[slot]  = time;
+        _render_requested = true;
+    }
+}
+
 void RecorderView::setWaveform(const std::array<std::uint8_t, 9>& waveform)
 {
     if (_waveform == waveform) {
@@ -420,6 +428,12 @@ void RecorderView::draw(std::uint32_t currentTime)
         canvas.setBaseColor(fill);
         const char label[] = {static_cast<char>('1' + slot), '\0'};
         canvas.drawString(label, frame.labelX + _render_state.slotOffset[slot], frame.labelY);
+        if (!_reminders[slot].empty()) {
+            // In the middle of the part of the card that can be seen.
+            const int middle = SlotFrames[slot].x < 0 ? 31 : 208;
+            canvas.setFont(&DetailFont);
+            canvas.drawString(_reminders[slot].c_str(), middle + _render_state.slotOffset[slot], frame.labelY + 25);
+        }
     };
 
     for (std::size_t slot = 0; slot < SlotCount; ++slot) {
@@ -484,6 +498,11 @@ void RecorderView::draw(std::uint32_t currentTime)
             if (_operation == OperationKind::Recording) {
                 canvas.setFont(&DetailFont);
                 canvas.drawString("Release to stop", x + width / 2, y + height - 27);
+            } else {
+                canvas.setFont(&DetailFont);
+                const auto& reminder = _reminders[_operation_slot];
+                canvas.drawString(reminder.empty() ? "OK for a reminder" : ("Reminder at " + reminder).c_str(),
+                                  x + width / 2, y + height - 27);
             }
             canvas.setClipRect(0, 0, canvas.width(), canvas.height());
         }

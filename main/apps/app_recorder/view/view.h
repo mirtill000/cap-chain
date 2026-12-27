@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <smooth_ui_toolkit.hpp>
+#include <string>
 #include <uitk/short_namespace.hpp>
 
 namespace recorder {
@@ -33,6 +34,8 @@ public:
     void redraw();
     void setPressedSlot(int slot);
     void setSlotRecorded(std::size_t slot, bool recorded);
+    // Its time, or an empty text.
+    void setReminder(std::size_t slot, const std::string& time);
     void setWaveform(const std::array<std::uint8_t, 9>& waveform);
     void showOperation(std::size_t slot, OperationKind kind);
     void closeOperation();
@@ -64,6 +67,7 @@ private:
     void draw(std::uint32_t currentTime);
 
     std::array<bool, SlotCount> _recorded{};
+    std::array<std::string, SlotCount> _reminders;
     std::array<std::uint8_t, 9> _waveform{};
     std::array<float, 9> _smooth_waveform{};
     std::array<uitk::AnimateValue, SlotCount> _slot_style;

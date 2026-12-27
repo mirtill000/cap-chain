@@ -109,14 +109,19 @@ void Service::checkClock()
     }
     Saved updated = saved();
     bool changed  = false;
-    for (auto& alarm : updated.alarms) {
-        if (ringsBetween(alarm, last, minute)) {
-            // Two at the same time ring once.
-            _due = Due{alarm, 0, last + *minutesToRing(alarm, last)};
-            if (alarm.repeat == Repeat::Once) {
-                alarm.on = false;
-                changed  = true;
-            }
+    for (std::size_t index = 0; index < updated.alarms.size();) {
+        const Alarm alarm = updated.alarms[index];
+        if (!ringsBetween(alarm, last, minute)) {
+            ++index;
+            continue;
+        }
+        // Two at the same time ring once, but no note is lost.
+        ring({alarm, 0, last + *minutesToRing(alarm, last)});
+        if (alarm.repeat == Repeat::Once) {
+            endOnce(updated, index);
+            changed = true;
+        } else {
+            ++index;
         }
     }
     if (changed) {
@@ -134,19 +139,23 @@ void Service::checkPast(std::int64_t minute)
     Saved updated = saved();
     bool changed  = false;
     std::optional<std::int64_t> too_late;
-    for (auto& alarm : updated.alarms) {
-        const auto time = lastRing(alarm, *_next, minute);
+    for (std::size_t index = 0; index < updated.alarms.size();) {
+        const Alarm alarm = updated.alarms[index];
+        const auto time   = lastRing(alarm, *_next, minute);
         if (!time) {
+            ++index;
             continue;
         }
         if (minute - *time > LatestRing) {
             too_late = std::max(*time, too_late.value_or(0));
-        } else if (!_due || _due->at < *time) {
-            _due = Due{alarm, 0, *time};
+        } else {
+            ring({alarm, 0, *time});
         }
         if (alarm.repeat == Repeat::Once) {
-            alarm.on = false;
-            changed  = true;
+            endOnce(updated, index);
+            changed = true;
+        } else {
+            ++index;
         }
     }
     if (too_late) {
@@ -169,6 +178,15 @@ void Service::plan(std::int64_t seconds)
     const std::int64_t left = _next ? *_next * MinuteSize + WakeDelay - seconds : 0;
     if (!GetHAL().setWakeTimer(static_cast<std::uint32_t>(left))) {
         mclog::tagWarn(Tag, "the device cannot turn itself on");
+    }
+}
+
+void Service::ring(const Due& due)
+{
+    if (due.alarm && due.alarm->note != NoNote) {
+        _notes.push_back(due);
+    } else if (!_due || _due->at <= due.at) {
+        _due = due;
     }
 }
 
@@ -215,6 +233,10 @@ bool Service::update(std::uint32_t now)
         _checked_at = now;
         checkClock();
     }
+    if (!_due && _view == nullptr && !_notes.empty()) {
+        _due = _notes.front();
+        _notes.pop_front();
+    }
     if (!_due) {
         // An alarm has the precedence: the other one waits for the answer.
         if (_snooze && now - _snooze->from >= SnoozeMs) {
@@ -242,11 +264,15 @@ void Service::ring(std::uint32_t now)
     mclog::tagInfo(Tag, "ringing: {}", _ringing->alarm ? "alarm" : "timer");
     const auto& alarm = _ringing->alarm;
     RingView::Style style;
-    if (alarm) {
+    const bool note = alarm && alarm->note != NoNote;
+    if (note) {
+        style.loud = true;
+        style.note = alarm->note;
+    } else if (alarm) {
         style = {true, saved().wakeUp == WakeUp::Gentle && !_ringing->again, saved().stopWith};
     }
     _view = std::make_unique<RingView>(alarm ? timeText(alarm->hour, alarm->minute) : "Time is up",
-                                       alarm ? "Alarm" : "Timer", style, now);
+                                       note ? "Quick Notes" : (alarm ? "Alarm" : "Timer"), style, now);
 }
 
 void Service::answer(RingView::Answer answer, std::uint32_t now)
@@ -267,6 +293,19 @@ void Service::answer(RingView::Answer answer, std::uint32_t now)
             miss(due.at);
         }
         return;
+    }
+    if (due.alarm && due.alarm->note != NoNote) {
+        // It has its own time, so that an alarm can wait too.
+        Saved updated             = saved();
+        const std::int64_t minute = pet::secondsNow(0) / MinuteSize + SnoozeMinutes;
+        if (due.alarm->repeat == Repeat::Once && reminderOf(updated, due.alarm->note) == nullptr) {
+            Alarm later  = *due.alarm;
+            later.hour   = static_cast<int>(minute % (24 * 60) / 60);
+            later.minute = static_cast<int>(minute % 60);
+            setReminder(updated, later.note, later);
+            save(updated);
+            return;
+        }
     }
     if (due.alarm) {
         due.again = true;

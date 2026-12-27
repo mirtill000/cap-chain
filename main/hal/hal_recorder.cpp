@@ -189,6 +189,18 @@ bool Hal::hasRecorderClip(std::size_t slot) const
     return slot < recorder.clips.size() && !recorder.clips[slot].empty();
 }
 
+std::size_t Hal::readRecorderClip(std::size_t slot, std::size_t first, std::int16_t* samples, std::size_t count) const
+{
+    std::lock_guard<std::mutex> lock(recorderMutex);
+    if (slot >= recorder.clips.size() || first >= recorder.clips[slot].size()) {
+        return 0;
+    }
+    const auto& clip = recorder.clips[slot];
+    count            = std::min(count, clip.size() - first);
+    std::copy_n(clip.begin() + static_cast<std::ptrdiff_t>(first), count, samples);
+    return count;
+}
+
 bool Hal::startRecorderCapture(std::size_t slot)
 {
     if (!recorder.initialized || slot >= recorder.clips.size() || recorder.mode == Mode::Capturing) {

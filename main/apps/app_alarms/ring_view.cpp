@@ -6,9 +6,12 @@
 #include "ring_view.h"
 
 #include "alarm_theme.h"
+#include "note_sound.h"
 
 #include <M5GFX.h>
 #include <algorithm>
+#include <apps/common/audio/adpcm_clip.h>
+#include <apps/common/audio/audio.h>
 #include <apps/common/screen_off/idle_timer.h>
 #include <apps/common/screen_off/screen_off.h>
 #include <assets/assets.h>
@@ -93,6 +96,9 @@ RingView::RingView(std::string title, std::string subtitle, const Style& style, 
         _task.emplace(style.stopWith);
         _sensor.start();
     }
+    if (style.note != NoNote) {
+        readNote();
+    }
     // After the volume: at zero it would not even try.
     _sound.start(now);
 }
@@ -100,6 +106,10 @@ RingView::RingView(std::string title, std::string subtitle, const Style& style, 
 RingView::~RingView()
 {
     _sound.stop();
+    _worker.detach();
+    if (_playing) {
+        audio::stop_pcm();
+    }
     if (_usual_volume) {
         GetHAL().setSpeakerVolume(*_usual_volume);
     }
@@ -129,6 +139,45 @@ void RingView::setStrength(float time)
     }
 }
 
+void RingView::readNote()
+{
+    auto samples = std::make_shared<std::vector<std::int16_t>>();
+    _worker.post([samples, note = _style.note, block = _next_block]() { return loadNote(note, block, *samples); },
+                 [this, samples](bool read) {
+                     _read_all = !read;
+                     _next_block += NoteBlocks;
+                     _part = std::move(*samples);
+                 });
+}
+
+bool RingView::feedNote()
+{
+    if (!_part.empty()) {
+        audio::append_pcm(_part);
+        _part.clear();
+    }
+    if (_read_all) {
+        return audio::pcm_playing();
+    }
+    if (!_worker.busy() && audio::pcm_remaining() < NoteBlocks * audio::AdpcmBlockSamples) {
+        readNote();
+    }
+    return true;
+}
+
+// False without the note: there is nothing to hear.
+bool RingView::playNote()
+{
+    if (_read_all && _part.empty()) {
+        return false;
+    }
+    _sound.stop();
+    audio::stop_pcm();
+    _playing = true;
+    _title   = "Note " + std::to_string(_style.note + 1);
+    return true;
+}
+
 RingView::Answer RingView::update(std::uint32_t now)
 {
     screen_off::stayOn();
@@ -146,11 +195,17 @@ RingView::Answer RingView::update(std::uint32_t now)
             _task.reset();
         }
     }
-    _sound.update(now);
+    _worker.poll();
+    if (_playing && !feedNote()) {
+        return Answer::Stop;
+    }
+    if (!_playing) {
+        _sound.update(now);
+    }
     switch (_key_manager.update()) {
         case input::KeyEvent::OkPressed:
         case input::KeyEvent::Home:
-            if (!_task) {
+            if (!_task && !(_style.note != NoNote && !_playing && playNote())) {
                 return Answer::Stop;
             }
             break;
@@ -160,7 +215,7 @@ RingView::Answer RingView::update(std::uint32_t now)
         default:
             break;
     }
-    if (now - _started_at >= DurationMs + (_style.gentle ? GentleMs : 0)) {
+    if (!_playing && now - _started_at >= DurationMs + (_style.gentle ? GentleMs : 0)) {
         return Answer::Ignored;
     }
     if (_canvas != nullptr && now - _drawn_at >= FrameMs) {
@@ -202,7 +257,7 @@ void RingView::draw(std::uint32_t elapsed)
         }
     } else {
         text(TitleFont, Theme.secondary, _subtitle, 178);
-        text(TextFont, Theme.text, "OK to stop", 204);
+        text(TextFont, Theme.text, _style.note != NoNote && !_playing ? "OK to listen" : "OK to stop", 204);
     }
     text(TextFont, Theme.secondary, "Arrows for 5 more minutes", 224);
 }

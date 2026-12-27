@@ -613,6 +613,8 @@ public:
     bool beginRecorder();
     void endRecorder();
     bool hasRecorderClip(std::size_t slot) const;
+    // Copies a part of a clip, from any task. Returns how many samples: zero at the end.
+    std::size_t readRecorderClip(std::size_t slot, std::size_t first, std::int16_t* samples, std::size_t count) const;
     bool startRecorderCapture(std::size_t slot);
     RecorderCaptureResult pollRecorderCapture();
     bool finishRecorderCapture();

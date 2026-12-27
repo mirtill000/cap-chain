@@ -16,7 +16,10 @@
 namespace alarms {
 
 inline constexpr std::size_t MaximumAlarms = 5;
-inline constexpr int MaximumTimerMinutes   = 99;
+// Those of Quick Notes, one for each note.
+inline constexpr int MaximumNotes        = 3;
+inline constexpr int NoNote              = -1;
+inline constexpr int MaximumTimerMinutes = 99;
 
 enum class Repeat : std::uint8_t {
     Once,
@@ -31,10 +34,13 @@ struct Alarm {
     int minute    = 0;
     Repeat repeat = Repeat::Once;
     bool on       = true;
+    // The voice note to play, from 0.
+    int note = NoNote;
 
     bool operator==(const Alarm& other) const
     {
-        return hour == other.hour && minute == other.minute && repeat == other.repeat && on == other.on;
+        return hour == other.hour && minute == other.minute && repeat == other.repeat && on == other.on &&
+               note == other.note;
     }
 };
 
@@ -59,6 +65,14 @@ struct Saved {
     WakeUp wakeUp     = WakeUp::AtOnce;
     StopWith stopWith = StopWith::Button;
 };
+
+// Without counting the reminders.
+bool canAddAlarm(const Saved& saved);
+const Alarm* reminderOf(const Saved& saved, int note);
+// Takes the place of the one of the same note. Nothing removes it.
+void setReminder(Saved& saved, int note, const std::optional<Alarm>& reminder);
+// A reminder that rang once is over, an alarm is off.
+void endOnce(Saved& saved, std::size_t& index);
 
 const char* repeatName(Repeat repeat);
 const char* wakeUpName(WakeUp wakeUp);

@@ -159,12 +159,15 @@ void AppAlarms::refreshList()
                     -1});
     for (const auto& alarm : service().saved().alarms) {
         std::string subtitle = alarm.on ? repeatName(alarm.repeat) : "Off";
+        if (alarm.note != NoNote) {
+            subtitle = "Note " + std::to_string(alarm.note + 1) + (alarm.on ? "" : ", off");
+        }
         if (const auto minutes = minutesToRing(alarm, clock < 0 ? -1 : clock / 60); minutes) {
             subtitle += ", " + leftText(*minutes);
         }
         rows.push_back({timeText(alarm.hour, alarm.minute), std::move(subtitle), -1});
     }
-    if (service().saved().alarms.size() < MaximumAlarms) {
+    if (canAddAlarm(service().saved())) {
         rows.push_back({"New alarm", "Up to " + std::to_string(MaximumAlarms), -1});
     }
     rows.push_back(
@@ -197,8 +200,7 @@ void AppAlarms::updateList(std::uint32_t now, input::KeyEvent event)
         if (selected == 0) {
             show(Page::Timer);
             updateTimer(now, input::KeyEvent::None);
-        } else if (selected ==
-                   service().saved().alarms.size() + (service().saved().alarms.size() < MaximumAlarms ? 2 : 1)) {
+        } else if (selected == service().saved().alarms.size() + (canAddAlarm(service().saved()) ? 2 : 1)) {
             _style_field = StyleField::WakeUp;
             show(Page::Style);
             updateStyle(input::KeyEvent::None);
@@ -216,87 +218,36 @@ void AppAlarms::updateList(std::uint32_t now, input::KeyEvent event)
 
 void AppAlarms::editAlarm(std::optional<std::size_t> index)
 {
-    _edited      = index;
-    _draft       = index ? service().saved().alarms[*index] : Alarm{};
-    _draft_state = _draft.on ? AlarmState::On : AlarmState::Off;
-    _field       = Field::Hour;
+    _edited = index;
+    _editor.emplace(index ? service().saved().alarms[*index] : Alarm{}, !index, Theme);
     show(Page::Alarm);
     updateAlarm(input::KeyEvent::None);
 }
 
 void AppAlarms::updateAlarm(input::KeyEvent event)
 {
-    switch (event) {
-        case input::KeyEvent::Home:
-            audio::play_ui_sfx(audio::UiSfx::Back);
-            if (_field == Field::Hour) {
-                leaveAlarm();
-                show(Page::List);
-                return;
-            }
-            _field = static_cast<Field>(static_cast<int>(_field) - 1);
-            _dirty = true;
-            break;
-        case input::KeyEvent::OkPressed:
-            audio::play_ui_sfx(audio::UiSfx::Confirm);
-            if (_field == Field::State) {
-                saveAlarm();
-                show(Page::List);
-                return;
-            }
-            _field = static_cast<Field>(static_cast<int>(_field) + 1);
-            _dirty = true;
-            break;
-        case input::KeyEvent::Previous:
-        case input::KeyEvent::Next:
-            audio::play_ui_sfx(audio::UiSfx::Navigate);
-            changeField(event == input::KeyEvent::Next ? 1 : -1);
-            break;
-        case input::KeyEvent::PreviousRepeat:
-        case input::KeyEvent::NextRepeat:
-            if (_field == Field::Hour || _field == Field::Minute) {
-                changeField(event == input::KeyEvent::NextRepeat ? 1 : -1);
-            }
-            break;
-        default:
-            break;
+    const auto result = _editor->update(event);
+    if (result == AlarmEditor::Result::Editing) {
+        return;
     }
-    if (_dirty) {
-        _dirty = false;
-        drawAlarm();
-        GetHAL().presentGfx();
+    if (result != AlarmEditor::Result::Unchanged) {
+        saveAlarm(result == AlarmEditor::Result::Deleted);
     }
+    show(Page::List);
 }
 
-void AppAlarms::changeField(int change)
+void AppAlarms::saveAlarm(bool deleted)
 {
-    _dirty = true;
-    switch (_field) {
-        case Field::Hour:
-            _draft.hour = turn(_draft.hour, change, 24);
-            break;
-        case Field::Minute:
-            _draft.minute = turn(_draft.minute, change, 60);
-            break;
-        case Field::Repeat:
-            _draft.repeat = turn(_draft.repeat, change, static_cast<int>(Repeat::Count));
-            break;
-        case Field::State:
-            _draft_state = turn(_draft_state, change, _edited ? 3 : 2);
-            break;
-    }
-}
-
-void AppAlarms::saveAlarm()
-{
-    Saved saved = service().saved();
-    _draft.on   = _draft_state == AlarmState::On;
-    if (_draft_state == AlarmState::Delete) {
-        saved.alarms.erase(saved.alarms.begin() + static_cast<std::ptrdiff_t>(*_edited));
+    Saved saved       = service().saved();
+    const Alarm alarm = _editor->alarm();
+    if (deleted) {
+        if (_edited) {
+            saved.alarms.erase(saved.alarms.begin() + static_cast<std::ptrdiff_t>(*_edited));
+        }
     } else if (_edited) {
-        saved.alarms[*_edited] = _draft;
+        saved.alarms[*_edited] = alarm;
     } else {
-        saved.alarms.push_back(_draft);
+        saved.alarms.push_back(alarm);
     }
     if (!service().save(saved)) {
         audio::play_ui_sfx(audio::UiSfx::Boundary);
@@ -304,68 +255,12 @@ void AppAlarms::saveAlarm()
         return;
     }
     const std::int64_t clock = pet::secondsNow(-1);
-    const auto minutes       = minutesToRing(_draft, clock < 0 ? -1 : clock / 60);
-    if (_draft_state == AlarmState::Delete) {
+    const auto minutes       = minutesToRing(alarm, clock < 0 ? -1 : clock / 60);
+    if (deleted) {
         showNote("Deleted");
     } else {
         showNote(minutes ? "Rings " + leftText(*minutes) : "Saved");
     }
-}
-
-void AppAlarms::leaveAlarm()
-{
-    const Alarm original = _edited ? service().saved().alarms[*_edited] : Alarm{};
-    if (_draft_state == AlarmState::Delete) {
-        _draft_state = original.on ? AlarmState::On : AlarmState::Off;
-    }
-    _draft.on = _draft_state == AlarmState::On;
-    if (!(_draft == original)) {
-        saveAlarm();
-    }
-}
-
-void AppAlarms::drawAlarm() const
-{
-    auto& canvas = GetHAL().gfxCanvas();
-    canvas.fillScreen(Theme.background);
-    canvas.setTextSize(1);
-    canvas.setTextDatum(lgfx::textdatum_t::middle_center);
-    const auto text = [&canvas](const lgfx::LVGLFont& font, const std::string& value, int x, int y, std::uint32_t color,
-                                std::uint32_t base) {
-        canvas.setFont(&font);
-        canvas.setTextColor(color);
-        canvas.setBaseColor(base);
-        canvas.drawString(value.c_str(), x, y);
-    };
-    const auto card = [&](Field field, const lgfx::LVGLFont& font, const std::string& value, int x, int y, int width,
-                          int height) {
-        const bool selected = field == _field;
-        const auto color    = selected ? Theme.accent : Theme.surface;
-        canvas.fillSmoothRoundRect(x, y, width, height, 18, color);
-        text(font, value, x + width / 2, y + height / 2, selected ? 0xFFFFFFU : Theme.text, color);
-    };
-
-    const bool all_hours = GetHAL().deviceSettings().use24HourClock;
-    char hour[4]         = {};
-    char minute[4]       = {};
-    std::snprintf(hour, sizeof(hour), all_hours ? "%02u" : "%u",
-                  static_cast<unsigned>(all_hours ? _draft.hour : (_draft.hour + 11) % 12 + 1) % 100U);
-    std::snprintf(minute, sizeof(minute), "%02u", static_cast<unsigned>(_draft.minute) % 100U);
-    text(SmallFont, _edited ? "Alarm" : "New alarm", 120, 18, Theme.secondary, Theme.background);
-    card(Field::Hour, ClockFont, hour, 16, 34, 96, 78);
-    card(Field::Minute, ClockFont, minute, 128, 34, 96, 78);
-    for (const int y : {62, 84}) {
-        canvas.fillSmoothCircle(120, y, 4, Theme.text);
-    }
-    if (!all_hours) {
-        text(SmallFont, _draft.hour < 12 ? "AM" : "PM", 204, 18, Theme.secondary, Theme.background);
-    }
-    card(Field::Repeat, TitleFont, repeatName(_draft.repeat), 16, 122, 208, 40);
-    card(Field::State, TitleFont,
-         _draft_state == AlarmState::On ? "On" : (_draft_state == AlarmState::Off ? "Off" : "Delete"), 16, 170, 208,
-         40);
-    text(SmallFont, _field == Field::State ? "OK to confirm" : "OK for the next", 120, 226, Theme.secondary,
-         Theme.background);
 }
 
 /* ---------------------------------- Style --------------------------------- */
