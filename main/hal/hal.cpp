@@ -8,6 +8,7 @@
 #include "hal_internal.h"
 #include "storage_migration.h"
 
+#include <atomic>
 #include <esp_err.h>
 #include <esp_heap_caps.h>
 #include <esp_log.h>
@@ -23,6 +24,7 @@ namespace {
 
 constexpr std::string_view Tag = "HAL";
 std::unique_ptr<Hal> hal_instance;
+std::atomic<int> background_tasks{0};
 
 bool isLeapYear(std::uint16_t year)
 {
@@ -106,18 +108,26 @@ std::uint32_t Hal::randomU32()
     return esp_random();
 }
 
+bool hal::internal::backgroundIsBusy()
+{
+    return background_tasks > 0;
+}
+
 bool Hal::runInBackground(std::function<void()> work)
 {
     constexpr std::uint32_t StackSize = 8192;
-    auto* context                     = new std::function<void()>(std::move(work));
-    const auto entry                  = [](void* argument) {
+    ++background_tasks;
+    auto* context    = new std::function<void()>(std::move(work));
+    const auto entry = [](void* argument) {
         auto* function = static_cast<std::function<void()>*>(argument);
         (*function)();
         delete function;
+        --background_tasks;
         vTaskDelete(nullptr);
     };
     if (xTaskCreate(entry, "background", StackSize, context, 2, nullptr) != pdPASS) {
         delete context;
+        --background_tasks;
         return false;
     }
     return true;

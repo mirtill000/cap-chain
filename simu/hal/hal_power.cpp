@@ -5,6 +5,7 @@
  */
 #include "hal.h"
 
+#include <apps/common/audio/audio.h>
 #include <cstdlib>
 #include <mooncake_log.h>
 
@@ -60,6 +61,25 @@ bool Hal::setWakeTimer(std::uint32_t seconds)
         mclog::tagInfo("HAL", "wake timer: {} s", seconds);
     }
     return true;
+}
+
+void Hal::releaseWifi()
+{
+}
+
+// CHAIN_CAPTAIN_SIMU_REST=1 is a battery: the log tells when the processor would begin and stop to rest.
+void Hal::rest(bool allowed)
+{
+    static const bool battery = std::getenv("CHAIN_CAPTAIN_SIMU_REST") != nullptr;
+    static bool resting       = false;
+    allowed                   = allowed && battery && !_any_button_down && audio::quiet() && !_ir_power_enabled;
+    if (allowed != resting) {
+        resting = allowed;
+        mclog::tagInfo("HAL", "{}", resting ? "resting" : "awake");
+    }
+    if (resting) {
+        delay(90);
+    }
 }
 
 bool Hal::setPowerButtonDoubleClickEnabled(bool enabled)

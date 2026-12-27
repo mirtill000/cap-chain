@@ -274,6 +274,10 @@ void AppLauncher::onLauncherRunning()
         // Nothing to draw, but the buttons must be read to wake it.
         _key_manager.update();
         if (!GetHAL().anyButtonDown()) {
+            if (const auto now = GetHAL().millis(); now - _wifi_checked_at >= 5000U) {
+                _wifi_checked_at = now;
+                GetHAL().releaseWifi();
+            }
             return;
         }
     }

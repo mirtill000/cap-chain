@@ -79,6 +79,7 @@ std::atomic<std::size_t> queue_read{0};
 std::atomic<std::size_t> queue_write{0};
 std::atomic<int> output_volume_q15{Q15One};
 std::atomic<bool> output_muted{false};
+std::atomic<bool> voices_playing{false};
 std::uint32_t output_sample_rate = 22050;
 std::mutex pcm_mutex;
 std::vector<std::int16_t> pcm_samples;
@@ -457,6 +458,12 @@ void stop_pcm()
     }
 }
 
+bool quiet()
+{
+    return queue_read.load(std::memory_order_acquire) == queue_write.load(std::memory_order_acquire) &&
+           !voices_playing.load(std::memory_order_relaxed) && !pcm_playing();
+}
+
 bool pcm_playing()
 {
     std::lock_guard<std::mutex> lock(pcm_mutex);
@@ -506,6 +513,10 @@ void render(std::int16_t* output, std::size_t sampleCount)
             std::clamp(mixed, static_cast<std::int32_t>(std::numeric_limits<std::int16_t>::min()),
                        static_cast<std::int32_t>(std::numeric_limits<std::int16_t>::max())));
     }
+    const auto active = [](const Voice& voice) { return voice.active; };
+    voices_playing.store(std::any_of(voices.begin(), voices.end(), active) ||
+                             std::any_of(effect_voices.begin(), effect_voices.end(), active),
+                         std::memory_order_relaxed);
 }
 
 }  // namespace audio

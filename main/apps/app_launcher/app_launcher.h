@@ -54,6 +54,7 @@ private:
     screensaver::Controller _screensaver;
     std::uint32_t _last_input_poll = 0;
     std::uint32_t _used_at         = 0;
+    std::uint32_t _wifi_checked_at = 0;
     // The colors that are shown.
     bool _night = false;
 

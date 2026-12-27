@@ -72,6 +72,11 @@ BleStart bleStart(void (*onReady)(), bool (*prepare)())
     return BleStart::Started;
 }
 
+bool bleIsRunning()
+{
+    return running;
+}
+
 void bleStop()
 {
     if (!running) {

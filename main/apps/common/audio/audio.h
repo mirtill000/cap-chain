@@ -51,6 +51,8 @@ void play_ui_sfx(UiSfx sound);
 void play_note(std::uint8_t midiNote, float durationSec = 0.03F, float volumeScale = 0.5F);
 void play_tone(int frequency, float durationSec = 0.02F, float volumeScale = 0.5F);
 void play_effect(const Effect& effect);
+// Nothing is playing or waiting to be played.
+bool quiet();
 // Also ends the effects.
 void stop();
 void play_pcm(const std::vector<std::int16_t>& samples);

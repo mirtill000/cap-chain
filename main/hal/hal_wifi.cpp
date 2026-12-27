@@ -147,6 +147,12 @@ public:
         return true;
     }
 
+    bool isReleased() const
+    {
+        std::lock_guard<std::mutex> state_lock(_state_mutex);
+        return !_initialized || _driver_released;
+    }
+
     void update(std::uint32_t now)
     {
         {
@@ -675,6 +681,11 @@ void wifiUpdate(std::uint32_t now)
 bool wifiRelease()
 {
     return wifiRuntime().release();
+}
+
+bool wifiIsReleased()
+{
+    return wifiRuntime().isReleased();
 }
 
 bool wifiInit()

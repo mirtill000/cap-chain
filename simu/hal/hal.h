@@ -556,6 +556,11 @@ public:
     GroveScan scanGroveI2c();
     // Turns the device on after these seconds, if it is off by then. Zero cancels it.
     bool setWakeTimer(std::uint32_t seconds);
+    // To be called in every cycle: when it is allowed, on battery and with nothing going on, the processor sleeps for a
+    // moment. A button wakes it.
+    void rest(bool allowed);
+    // Gives back the Wi-Fi driver, that keeps the processor awake, when no app is using Wi-Fi.
+    void releaseWifi();
     bool setPowerButtonDoubleClickEnabled(bool enabled);
     bool isPowerButtonDoubleClickEnabled() const
     {

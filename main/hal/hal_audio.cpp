@@ -22,6 +22,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cinttypes>
 #include <cmath>
 #include <mutex>
@@ -45,6 +46,8 @@ i2s_chan_handle_t rx_channel               = nullptr;
 const audio_codec_data_if_t* audio_data_if = nullptr;
 esp_codec_dev_handle_t codec_device        = nullptr;
 std::mutex codec_output_mutex;
+std::atomic<bool> capture_path{false};
+std::atomic<bool> output_resting{false};
 
 class AudioOutput {
 public:
@@ -101,6 +104,10 @@ private:
 
         std::array<std::int16_t, AudioChunkFrames> samples{};
         while (true) {
+            if (output_resting) {
+                vTaskDelay(1);
+                continue;
+            }
             audio::render(samples.data(), samples.size());
             bool written = false;
             {
@@ -275,6 +282,7 @@ bool audioSetCapturePath(bool capturing)
         return false;
     }
 
+    capture_path = capturing;
     if (capturing) {
         if (esp_codec_dev_set_out_mute(codec_device, true) != ESP_CODEC_DEV_OK ||
             gpio_set_level(AudioPaPin, 0) != ESP_OK) {
@@ -289,6 +297,29 @@ bool audioSetCapturePath(bool capturing)
     }
     vTaskDelay(pdMS_TO_TICKS(10));
     return esp_codec_dev_set_out_mute(codec_device, GetHAL().isSpeakerMuted()) == ESP_CODEC_DEV_OK;
+}
+
+bool audioIsCapturing()
+{
+    return capture_path;
+}
+
+// The same steps as for a recording, that also turns the amplifier off and on again.
+bool audioSetResting(bool resting)
+{
+    if (!resting) {
+        output_resting = false;
+        return audioSetCapturePath(false);
+    }
+    if (!audioSetCapturePath(true)) {
+        audioSetCapturePath(false);
+        return false;
+    }
+    output_resting = true;
+    capture_path   = false;
+    // The stream may be writing its last part.
+    std::lock_guard<std::mutex> lock(codec_output_mutex);
+    return true;
 }
 
 }  // namespace hal::internal

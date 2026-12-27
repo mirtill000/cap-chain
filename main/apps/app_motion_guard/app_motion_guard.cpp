@@ -74,6 +74,8 @@ void AppMotionGuard::onOpen()
     _last_alarm.clear();
     _drawn_at = 0;
     _sensor.start();
+    // The guard lasts longer on the battery.
+    GetHAL().releaseWifi();
 }
 
 void AppMotionGuard::onClose()

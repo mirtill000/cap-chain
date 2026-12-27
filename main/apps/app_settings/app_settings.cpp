@@ -19,6 +19,7 @@
 #include <array>
 #include <apps/common/audio/audio.h>
 #include <apps/common/night/night.h>
+#include <apps/common/power_save/power_save.h>
 #include <apps/common/screen_off/screen_off.h>
 #include <apps/common/screensaver/screensaver.h>
 #include <assets/assets.h>
@@ -527,6 +528,13 @@ void AppSettings::openDevicePage(DevicePage page)
                     }
                     return true;
                 });
+            display.addItem<SwitchItem>("Power Save", power_save::enabled(), [this](bool enabled) {
+                if (!power_save::setEnabled(enabled)) {
+                    mclog::tagError(getAppInfo().name, "failed to save the power saving");
+                    return false;
+                }
+                return true;
+            });
             display.addItem<ActionItem>("Preview Screensaver", [this]() { _preview_screensaver_requested = true; });
             break;
         }

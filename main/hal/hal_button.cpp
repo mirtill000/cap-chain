@@ -9,6 +9,7 @@
 
 #include <M5PM1.h>
 #include <driver/gpio.h>
+#include <utility>
 
 namespace {
 
@@ -20,6 +21,7 @@ constexpr gpio_num_t ButtonCPin    = GPIO_NUM_5;
 
 std::uint32_t last_pwr_poll = 0;
 bool pwr_pressed            = false;
+bool pwr_woke               = false;
 
 }  // namespace
 
@@ -34,6 +36,18 @@ esp_err_t buttonInit()
     config.pull_down_en  = GPIO_PULLDOWN_DISABLE;
     config.intr_type     = GPIO_INTR_DISABLE;
     return gpio_config(&config);
+}
+
+void powerButtonWoke()
+{
+    pwr_woke = true;
+}
+
+void buttonsEnableWake()
+{
+    for (const auto pin : {ButtonAPin, ButtonBPin, ButtonCPin}) {
+        gpio_wakeup_enable(pin, GPIO_INTR_LOW_LEVEL);
+    }
 }
 
 }  // namespace hal::internal
@@ -80,7 +94,7 @@ void Hal::updateButtonStates()
     const bool a     = gpio_get_level(ButtonAPin) == 0;
     const bool b     = gpio_get_level(ButtonBPin) == 0;
     const bool c     = gpio_get_level(ButtonCPin) == 0;
-    _any_button_down = pwr_pressed || a || b || c;
+    _any_button_down = pwr_pressed || a || b || c || std::exchange(pwr_woke, false);
 
     btnPwr.update(now, pwr_pressed && !_buttons_held_back);
     btnA.update(now, a && !_buttons_held_back);

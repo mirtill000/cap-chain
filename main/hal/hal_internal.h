@@ -37,6 +37,17 @@ void otaUpdate(std::uint32_t now);
 
 bool audioIsReady();
 bool audioSetCapturePath(bool capturing);
+// The microphone is in use.
+bool audioIsCapturing();
+// Stops the stream to the codec and turns the amplifier off. No sound may be playing.
+bool audioSetResting(bool resting);
+bool bleIsRunning();
+bool backgroundIsBusy();
+// The driver is not there.
+bool wifiIsReleased();
+// The red button was pressed while the processor was sleeping.
+void powerButtonWoke();
+void buttonsEnableWake();
 
 i2c_master_bus_handle_t i2cBus();
 M5PM1* pmic();
