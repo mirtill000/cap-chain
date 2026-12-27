@@ -48,6 +48,7 @@ void AppImuBubbleLevel::onOpen()
     _magic_direction               = 0;
     _magic_count                   = 0;
     _magic_view.reset();
+    _angle_view.reset();
 
     _view = std::make_unique<view::ImuBubbleLevelView>();
     _view->init(initial_imu_data);
@@ -81,10 +82,21 @@ void AppImuBubbleLevel::onRunning()
         if (_magic_count >= MagicTriggerCount) {
             audio::play_ui_sfx(audio::UiSfx::Confirm);
             _view.reset();
+            _angle_view.reset();
             _magic_view = std::make_unique<view::MagicView>();
             _magic_view->init();
             _magic_count     = 0;
             _magic_direction = 0;
+        } else if ((direction > 0) != (_angle_view != nullptr)) {
+            audio::play_ui_sfx(audio::UiSfx::Navigate);
+            if (direction > 0) {
+                _angle_view = std::make_unique<view::AngleView>();
+                _angle_view->setImuData(_latest_imu_data);
+            } else {
+                _angle_view.reset();
+                // The level is drawn again.
+                _view->init(_latest_imu_data);
+            }
         }
     }
 
@@ -102,6 +114,19 @@ void AppImuBubbleLevel::onRunning()
         _magic_view->update(now, _latest_imu_data);
         _magic_view->draw(GetHAL().gfxCanvas());
         GetHAL().presentGfx();
+        return;
+    }
+
+    if (_angle_view != nullptr) {
+        if (event == input::KeyEvent::OkPressed) {
+            audio::play_ui_sfx(audio::UiSfx::Confirm);
+            _angle_view->setZero();
+        }
+        if (imu_updated) {
+            _angle_view->setImuData(imu_data);
+            _angle_view->draw(GetHAL().gfxCanvas());
+            GetHAL().presentGfx();
+        }
         return;
     }
 
@@ -125,6 +150,7 @@ void AppImuBubbleLevel::onClose()
     mclog::tagInfo(getAppInfo().name, "on close");
 
     _view.reset();
+    _angle_view.reset();
     _magic_view.reset();
     _last_imu_update_tick = 0;
 }

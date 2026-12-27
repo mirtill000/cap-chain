@@ -5,6 +5,7 @@
  */
 #pragma once
 
+#include "view/angle_view.h"
 #include "view/magic_view.h"
 #include "view/view.h"
 
@@ -26,6 +27,8 @@ private:
     std::uint32_t _theme_color = 0xFFA879;
     std::unique_ptr<view::ImuBubbleLevelView> _view;
     std::unique_ptr<view::MagicView> _magic_view;
+    // Shown in place of the level, with NEXT.
+    std::unique_ptr<view::AngleView> _angle_view;
     input::KeyManager _key_manager;
     std::uint32_t _last_imu_update_tick = 0;
     ImuData _latest_imu_data;
