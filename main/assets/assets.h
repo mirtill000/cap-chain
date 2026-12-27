@@ -75,7 +75,6 @@ extern const gfx_image_dsc_t image_app_wifi_channels;
 extern const gfx_image_dsc_t image_app_wifi_guard;
 extern const gfx_image_dsc_t image_app_wifi_scan;
 extern const gfx_image_dsc_t image_app_wifi_signal;
-extern const gfx_image_dsc_t image_boot_captain;
 extern const gfx_image_dsc_t image_fish_blossom;
 extern const gfx_image_dsc_t image_fish_minty;
 extern const gfx_image_dsc_t image_fish_moonfin;

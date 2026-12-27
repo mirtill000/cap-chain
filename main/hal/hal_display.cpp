@@ -464,16 +464,7 @@ void Hal::migrateOldStorage()
             shown = true;
             setBackLightBrightness(_device_settings.backlightBrightness);
         }
-        auto& canvas = gfxCanvas();
-        splash::draw(canvas, 0.0F, {}, false);
-        const lgfx::LVGLFont font{&font_noto_sans_semibold_14};
-        canvas.setTextDatum(lgfx::textdatum_t::middle_center);
-        canvas.setBaseColor(splash::PanelColor);
-        canvas.setTextColor(splash::PanelText);
-        canvas.setFont(&font);
-        canvas.drawString("Moving your data, keep it on", 120, 200);
-        canvas.fillSmoothRoundRect(40, 216, 160, 10, 5, 0x899BB9U);
-        canvas.fillSmoothRoundRect(40, 216, std::max(10, 160 * percent / 100), 10, 5, splash::PanelText);
+        splash::drawProgress(gfxCanvas(), "Moving your data, keep it on", percent);
         presentGfx();
     });
     if (shown) {

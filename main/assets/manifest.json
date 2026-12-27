@@ -2,13 +2,6 @@
     "version": 1,
     "images": [
         {
-            "source": "images/boot/captain.svg",
-            "symbol": "image_boot_captain",
-            "format": "GFX_INDEXED_RUNS",
-            "width": 132,
-            "height": 140
-        },
-        {
             "source": "images/screensaver/rps/rock.svg",
             "symbol": "image_rps_rock",
             "format": "GFX_RGB565_SWAPPED",

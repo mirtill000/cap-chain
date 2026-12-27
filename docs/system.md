@@ -4,9 +4,9 @@ Versione 0.19.0, richiesti dall'utente. Stato: compilato e visto nel simulatore;
 
 ## Schermata di avvio
 
-- `common/splash`: un capitano che galleggia, il nome "Capitano" e la versione vera (`PROJECT_VER`). Sostituisce il logo
-  originale. Le onde si muovono mentre lo schermo si accende.
-- Usa gli stessi colori del launcher. Durante lo spostamento dei dati dalla vecchia partizione la barra è nella parte bassa.
+- `common/splash`: una pagina del menu, con la stessa tessera, la barra col nome "Capitano" e la versione vera
+  (`PROJECT_VER`) al posto dell'ora. Nella tessera un timone gira e si ferma. Dalla 0.24.1, al posto del capitano della
+  0.19.0. Segue Night Mode. Durante lo spostamento dei dati dalla vecchia partizione la barra è nella parte bassa.
 - Nel simulatore si vede con `CHAIN_CAPTAIN_SIMU_SPLASH=4` (secondi).
 
 ## Aquarium
