@@ -45,6 +45,8 @@ public:
         StopWith stopWith = StopWith::Button;
         // The voice note that OK plays.
         int note = NoNote;
+        // The subtitle is a text to read, up to two lines.
+        bool text = false;
     };
 
     RingView(std::string title, std::string subtitle, const Style& style, std::uint32_t now);

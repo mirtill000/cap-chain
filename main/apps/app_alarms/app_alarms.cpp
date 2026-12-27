@@ -161,6 +161,10 @@ void AppAlarms::refreshList()
         std::string subtitle = alarm.on ? repeatName(alarm.repeat) : "Off";
         if (alarm.note != NoNote) {
             subtitle = "Note " + std::to_string(alarm.note + 1) + (alarm.on ? "" : ", off");
+        } else if (!alarm.text.empty()) {
+            // The time that is left would not fit.
+            rows.push_back({timeText(alarm.hour, alarm.minute), alarm.text, -1});
+            continue;
         }
         if (const auto minutes = minutesToRing(alarm, clock < 0 ? -1 : clock / 60); minutes) {
             subtitle += ", " + leftText(*minutes);

@@ -37,8 +37,15 @@ namespace alarms {
 bool canAddAlarm(const Saved& saved)
 {
     return std::count_if(saved.alarms.begin(), saved.alarms.end(), [](const Alarm& alarm) {
-               return alarm.note == NoNote;
+               return !alarm.isReminder();
            }) < static_cast<std::ptrdiff_t>(MaximumAlarms);
+}
+
+bool canAddReminder(const Saved& saved)
+{
+    return std::count_if(saved.alarms.begin(), saved.alarms.end(), [](const Alarm& alarm) {
+               return !alarm.text.empty();
+           }) < static_cast<std::ptrdiff_t>(MaximumReminders);
 }
 
 const Alarm* reminderOf(const Saved& saved, int note)
@@ -61,7 +68,7 @@ void setReminder(Saved& saved, int note, const std::optional<Alarm>& reminder)
 
 void endOnce(Saved& saved, std::size_t& index)
 {
-    if (saved.alarms[index].note == NoNote) {
+    if (!saved.alarms[index].isReminder()) {
         saved.alarms[index++].on = false;
     } else {
         saved.alarms.erase(saved.alarms.begin() + static_cast<std::ptrdiff_t>(index));
@@ -101,6 +108,7 @@ const char* stopWithName(StopWith stopWith)
 
 // "T 10" for the timer, "W 1 2" for waking up and stopping, then "A 07:30 2 1" for each alarm: time, repeat and whether
 // it is on. "N 18:00 0 2" is a reminder: the last number is the note.
+// "R 18:00 0 call home" is one with a text.
 std::string serialize(const Saved& saved)
 {
     char line[32] = {};
@@ -116,6 +124,12 @@ std::string serialize(const Saved& saved)
             std::snprintf(line, sizeof(line), "N %02d:%02d %d %d\n", alarm.hour, alarm.minute,
                           static_cast<int>(alarm.repeat), alarm.note);
             text += line;
+            continue;
+        }
+        if (!alarm.text.empty()) {
+            std::snprintf(line, sizeof(line), "R %02d:%02d %d ", alarm.hour, alarm.minute,
+                          static_cast<int>(alarm.repeat));
+            text += line + alarm.text + "\n";
             continue;
         }
         std::snprintf(line, sizeof(line), "A %02d:%02d %d %d\n", alarm.hour, alarm.minute,
@@ -151,14 +165,23 @@ Saved parse(std::string_view text)
         } else {
             // The last number of a note is the note.
             char kind = 0;
-            if (std::sscanf(line.c_str(), "%c %3d:%3d %3d %3d", &kind, &hour, &minute, &repeat, &on) != 5 || hour < 0 ||
-                hour >= 24 || minute < 0 || minute >= 60 || repeat < 0 || repeat >= static_cast<int>(Repeat::Count)) {
+            int start = 0;
+            const int count =
+                std::sscanf(line.c_str(), "%c %3d:%3d %3d %n%3d", &kind, &hour, &minute, &repeat, &start, &on);
+            if (count < (kind == 'R' ? 4 : 5) || hour < 0 || hour >= 24 || minute < 0 || minute >= 60 || repeat < 0 ||
+                repeat >= static_cast<int>(Repeat::Count)) {
                 continue;
             }
             const Alarm alarm{hour, minute, static_cast<Repeat>(repeat), kind == 'N' || on != 0,
                               kind == 'N' ? on : NoNote};
             if (kind == 'A' && canAddAlarm(saved)) {
                 saved.alarms.push_back(alarm);
+            } else if (kind == 'R' && start > 0 && canAddReminder(saved)) {
+                saved.alarms.push_back({hour, minute, static_cast<Repeat>(repeat), true, NoNote,
+                                        line.substr(static_cast<std::size_t>(start))});
+                if (saved.alarms.back().text.empty()) {
+                    saved.alarms.pop_back();
+                }
             } else if (kind == 'N' && on >= 0 && on < MaximumNotes) {
                 setReminder(saved, on, alarm);
             }

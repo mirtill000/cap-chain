@@ -14,6 +14,7 @@
 #include <apps/common/audio/audio.h>
 #include <apps/common/screen_off/idle_timer.h>
 #include <apps/common/screen_off/screen_off.h>
+#include <apps/common/text_view/text_view.h>
 #include <assets/assets.h>
 #include <cmath>
 #include <cstring>
@@ -33,6 +34,8 @@ constexpr int FirstLight  = 4;
 
 const lgfx::LVGLFont TextFont{&font_noto_sans_semibold_16};
 const lgfx::LVGLFont TitleFont{&font_noto_sans_semibold_20};
+// With the accents.
+const lgfx::LVGLFont NoteFont{&font_noto_sans_semibold_18};
 const lgfx::LVGLFont ValueFont{&font_noto_sans_semibold_32};
 // Digits only.
 const lgfx::LVGLFont ClockFont{&font_noto_sans_semibold_64};
@@ -255,6 +258,14 @@ void RingView::draw(std::uint32_t elapsed)
         if (const int filled = static_cast<int>(_task->progress() * Width); filled > 0) {
             canvas.fillSmoothRoundRect(120 - Width / 2, 195, std::max(filled, 10), 10, 5, Theme.accent);
         }
+    } else if (_style.text) {
+        const auto lines = ::view::wrapText(canvas, &NoteFont, _subtitle, ScreenSize - 24);
+        const int count  = std::min(static_cast<int>(lines.size()), 2);
+        for (int line = 0; line < count; ++line) {
+            text(NoteFont, Theme.text, lines[static_cast<std::size_t>(line)], (count == 1 ? 184 : 175) + line * 22);
+        }
+        text(TextFont, Theme.secondary, "OK to stop, arrows for later", 222);
+        return;
     } else {
         text(TitleFont, Theme.secondary, _subtitle, 178);
         text(TextFont, Theme.text, _style.note != NoNote && !_playing ? "OK to listen" : "OK to stop", 204);

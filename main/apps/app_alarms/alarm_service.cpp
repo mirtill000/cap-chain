@@ -183,7 +183,7 @@ void Service::plan(std::int64_t seconds)
 
 void Service::ring(const Due& due)
 {
-    if (due.alarm && due.alarm->note != NoNote) {
+    if (due.alarm && due.alarm->isReminder()) {
         _notes.push_back(due);
     } else if (!_due || _due->at <= due.at) {
         _due = due;
@@ -264,15 +264,18 @@ void Service::ring(std::uint32_t now)
     mclog::tagInfo(Tag, "ringing: {}", _ringing->alarm ? "alarm" : "timer");
     const auto& alarm = _ringing->alarm;
     RingView::Style style;
-    const bool note = alarm && alarm->note != NoNote;
-    if (note) {
+    const bool reminder = alarm && alarm->isReminder();
+    if (reminder) {
         style.loud = true;
         style.note = alarm->note;
+        style.text = !alarm->text.empty();
     } else if (alarm) {
         style = {true, saved().wakeUp == WakeUp::Gentle && !_ringing->again, saved().stopWith};
     }
-    _view = std::make_unique<RingView>(alarm ? timeText(alarm->hour, alarm->minute) : "Time is up",
-                                       note ? "Quick Notes" : (alarm ? "Alarm" : "Timer"), style, now);
+    const std::string subtitle =
+        !alarm ? "Timer" : (!alarm->text.empty() ? alarm->text : (reminder ? "Quick Notes" : "Alarm"));
+    _view =
+        std::make_unique<RingView>(alarm ? timeText(alarm->hour, alarm->minute) : "Time is up", subtitle, style, now);
 }
 
 void Service::answer(RingView::Answer answer, std::uint32_t now)
@@ -294,15 +297,21 @@ void Service::answer(RingView::Answer answer, std::uint32_t now)
         }
         return;
     }
-    if (due.alarm && due.alarm->note != NoNote) {
+    if (due.alarm && due.alarm->isReminder()) {
         // It has its own time, so that an alarm can wait too.
         Saved updated             = saved();
         const std::int64_t minute = pet::secondsNow(0) / MinuteSize + SnoozeMinutes;
-        if (due.alarm->repeat == Repeat::Once && reminderOf(updated, due.alarm->note) == nullptr) {
+        const bool free =
+            due.alarm->text.empty() ? reminderOf(updated, due.alarm->note) == nullptr : canAddReminder(updated);
+        if (due.alarm->repeat == Repeat::Once && free) {
             Alarm later  = *due.alarm;
             later.hour   = static_cast<int>(minute % (24 * 60) / 60);
             later.minute = static_cast<int>(minute % 60);
-            setReminder(updated, later.note, later);
+            if (later.text.empty()) {
+                setReminder(updated, later.note, later);
+            } else {
+                updated.alarms.push_back(later);
+            }
             save(updated);
             return;
         }

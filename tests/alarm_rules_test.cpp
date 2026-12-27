@@ -55,6 +55,27 @@ void testRepeat()
     CHECK(rings == 7);
 }
 
+void testTexts()
+{
+    Saved saved;
+    saved.alarms.push_back({7, 30, Repeat::Weekdays, true});
+    saved.alarms.push_back({18, 5, Repeat::Once, true, NoNote, "12 eggs, caff\xC3\xA8"});
+    saved.alarms.push_back({9, 0, Repeat::EveryDay, true, NoNote, "Pills"});
+    const Saved read = parse(serialize(saved));
+    CHECK(read.alarms == saved.alarms);
+    CHECK(parse("R 18:00 0 \nR 18:00 0\nR 25:00 0 x\nR 18:00 9 x\n").alarms.empty());
+    CHECK(canAddReminder(saved) && canAddAlarm(saved));
+    std::size_t index = 1;
+    endOnce(saved, index);
+    CHECK(index == 1 && saved.alarms.size() == 2 && saved.alarms[1].text == "Pills");
+    for (int count = 0; count < 4; ++count) {
+        CHECK(canAddReminder(saved));
+        saved.alarms.push_back({9, count, Repeat::Once, true, NoNote, "x"});
+    }
+    CHECK(!canAddReminder(saved) && canAddAlarm(saved));
+    CHECK(parse(serialize(saved) + "R 10:00 0 one more\n").alarms.size() == saved.alarms.size());
+}
+
 void testLeft()
 {
     CHECK(minutesToRing({7, 30, Repeat::EveryDay, true}, at(21, 7, 0)) == 30);
@@ -222,6 +243,7 @@ int main()
 {
     testWaking();
     testRepeat();
+    testTexts();
     testLeft();
     testPast();
     testSave();

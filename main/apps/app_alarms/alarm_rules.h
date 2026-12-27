@@ -19,6 +19,9 @@ inline constexpr std::size_t MaximumAlarms = 5;
 // Those of Quick Notes, one for each note.
 inline constexpr int MaximumNotes        = 3;
 inline constexpr int NoNote              = -1;
+// Those with a text, set by the assistant. They are apart from the alarms.
+inline constexpr std::size_t MaximumReminders    = 5;
+inline constexpr std::size_t MaximumReminderSize = 40;
 inline constexpr int MaximumTimerMinutes = 99;
 
 enum class Repeat : std::uint8_t {
@@ -36,11 +39,19 @@ struct Alarm {
     bool on       = true;
     // The voice note to play, from 0.
     int note = NoNote;
+    // What to remember, on one line.
+    std::string text = {};
+
+    // It goes away once it has rung.
+    bool isReminder() const
+    {
+        return note != NoNote || !text.empty();
+    }
 
     bool operator==(const Alarm& other) const
     {
         return hour == other.hour && minute == other.minute && repeat == other.repeat && on == other.on &&
-               note == other.note;
+               note == other.note && text == other.text;
     }
 };
 
@@ -68,6 +79,8 @@ struct Saved {
 
 // Without counting the reminders.
 bool canAddAlarm(const Saved& saved);
+// With a text.
+bool canAddReminder(const Saved& saved);
 const Alarm* reminderOf(const Saved& saved, int note);
 // Takes the place of the one of the same note. Nothing removes it.
 void setReminder(Saved& saved, int note, const std::optional<Alarm>& reminder);
