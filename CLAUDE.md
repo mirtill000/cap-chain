@@ -45,6 +45,7 @@ Stati: `da fare`, `in corso`, `compilato`, `visto nel simulatore`, `provato sul 
 | L | Pesci dell'acquario ridisegnati e luce che scende durante il salvaschermo (0.23.0) | compilato e visto nel simulatore | `docs/system.md`, `docs/ui/aquarium/` |
 | E | Dodici evolutive 0.24.0: sveglia dolce e da scuotere, promemoria sulle note, Beacon Reader, Motion Guard, Ski Slalom, Power Save, dashboard a sei riquadri, Favorites, Night Mode, Aquarium con l'ora vera, Snow Globe | compilato e visto nel simulatore | `docs/phase-11.md`, `docs/ui/phase11/` |
 | A | Lists e Assistant con Gemini (0.25.0): spesa, cose da fare, note, domande a voce, promemoria con testo | compilato e visto nel simulatore, mai con una chiave vera | `docs/ai-assistant.md`, `docs/ui/phase12/` |
+| P | LAN Ports con fingerprint di servizi e dispositivo, nuova icona di Assistant (0.26.0) | compilato e visto nel simulatore | `docs/lan-ports.md`, `docs/ui/lan-ports/` |
 
 ### Ripresa
 
@@ -52,7 +53,7 @@ Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa bloc
 
 - **Assistente AI:** passi 1-3 fatti nella 0.25.0, prove in `docs/ai-assistant.md`. Prossimi, su richiesta: Note taker e voce.
   La chiave la mette l'utente dal telefono: mai in chat, nel repository o nei log.
-- **Prossimo passo:** la 0.24.0 la stava installando l'utente, esito non riferito; ok al flash della 0.25.0. Prove di `docs/phase-11.md`, prima di tutto Power Save (il sonno del
+- **Prossimo passo:** la 0.24.0 la stava installando l'utente, esito non riferito; ok al flash della 0.26.0. Prove di `docs/lan-ports.md` e di `docs/phase-11.md`, prima di tutto Power Save (il sonno del
   processore non si prova nel simulatore; se dà problemi si spegne in Settings, Display). Poi quelle di `docs/system.md` e
   `docs/phase-10.md` (nessun esito riferito per 0.19.0, 0.20.0 e 0.23.0).
   Se l'utente dice che la sveglia non accende il dispositivo da spento, vedi i limiti in `docs/alarm.md`: provare a spegnere
@@ -69,6 +70,7 @@ Aggiornare questa sezione prima di ogni interruzione: cosa è a metà, cosa bloc
   in `main/CMakeLists.txt`: il resto è compilato per dimensione.
 - `fetch_repos.py` applica a esp-wifi-connect due patch separate e comprime la sua pagina: la prima non va cambiata, chi
   l'ha già applicata riceverebbe un errore.
+- Per parlare con un dispositivo della rete: `Hal::startServiceCheck()`; controllo della sottorete in `hal/neighbour.h`.
 - Mancano ancora le prove delle Fasi 4-8: dal log le righe `HAL-OTA: running`, `HAL-WIFI-SCAN`, `HAL-BLE`, `HAL-MEMO` e
   gli fps dei giochi. Home, Wake-on-LAN, Ping e Password solo su richiesta.
 - Chi aggiorna dalla 0.15.0 o precedente con PlatformIO deve cancellare `.pio` e `sdkconfig.capitano` (`build` e

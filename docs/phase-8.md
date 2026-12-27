@@ -43,6 +43,7 @@ comandavano solo da lì. Il codice è nella storia: l'ultimo commit che lo conti
 ## Scelte e limiti
 
 - **Pet** vive con l'orologio, anche ad app chiusa. Non si ammala e non muore; dopo sette giorni di assenza non peggiora.
+- Dalla 0.26.0 LAN Ports riconosce anche i servizi: `docs/lan-ports.md`. Quanto segue descrive la 0.11.0.
 - **LAN Ports** apre e chiude una connessione TCP verso 28 porte comuni di un solo dispositivo, scelto fra quelli trovati, e
   non invia dati. L'HAL rifiuta gli indirizzi fuori dalla sottorete. Il consenso è separato da quello di LAN Devices. Il nome
   accanto alla porta è il servizio abituale, non quello riconosciuto.

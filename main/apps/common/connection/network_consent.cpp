@@ -16,7 +16,7 @@ constexpr std::size_t MaximumNetworks = 16;
 
 const char* savedKey(common::NetworkUse use)
 {
-    return use == common::NetworkUse::CheckPorts ? "port_networks" : "lan_networks";
+    return use == common::NetworkUse::CheckPorts ? "service_nets" : "lan_networks";
 }
 
 std::vector<std::string> load(common::NetworkUse use)

@@ -5,6 +5,8 @@
  */
 #pragma once
 
+#include "service_question.h"
+
 #include <apps/common/debug/display_fps.h>
 #include <apps/common/audio/adpcm_clip.h>
 #include <apps/common/ble/beacon.h>
@@ -526,6 +528,13 @@ public:
     int portCheckProgress() const;
     // The ports that answered, in order.
     std::vector<std::uint16_t> openPorts() const;
+    // Asks each service what it is, without passwords or commands. Only for addresses of the connected network.
+    bool startServiceCheck(const std::array<std::uint8_t, 4>& address, std::vector<ServiceRequest> requests);
+    // Frees the answers.
+    void stopServiceCheck();
+    // From 0 to 100.
+    int serviceCheckProgress() const;
+    std::vector<ServiceAnswer> serviceAnswers() const;
     WifiStatus getWifiStatus() const;
 
     // Waits for the whole answer: call it away from the main loop. Certificates are verified.

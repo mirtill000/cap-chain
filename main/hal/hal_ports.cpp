@@ -4,12 +4,12 @@
  * SPDX-License-Identifier: MIT
  */
 #include "hal.h"
+#include "neighbour.h"
 
 #include <algorithm>
 #include <atomic>
 #include <cerrno>
 #include <esp_log.h>
-#include <esp_netif.h>
 #include <esp_timer.h>
 #include <fcntl.h>
 #include <freertos/FreeRTOS.h>
@@ -23,10 +23,9 @@ namespace {
 
 constexpr char Tag[]                    = "HAL-PORTS";
 constexpr std::uint32_t TaskStackSize   = 4096;
-constexpr std::size_t MaximumPorts      = 64;
-constexpr std::size_t ConnectionsAtOnce = 4;
+constexpr std::size_t MaximumPorts      = 1100;
+constexpr std::size_t ConnectionsAtOnce = 6;
 constexpr std::int64_t AnswerUs         = 800 * 1000;
-constexpr std::uint32_t MaximumMask     = 0xFFFFFF00U;
 
 struct Request {
     std::uint32_t address = 0;
@@ -43,18 +42,6 @@ std::vector<std::uint16_t> open_ports;
 std::atomic<bool> running{false};
 std::atomic<bool> cancelled{false};
 std::atomic<int> progress{0};
-
-// Both in host order. The same limits of the search for devices.
-bool isNeighbour(std::uint32_t address)
-{
-    esp_netif_t* station    = esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
-    esp_netif_ip_info_t own = {};
-    if (station == nullptr || esp_netif_get_ip_info(station, &own) != ESP_OK || own.ip.addr == 0) {
-        return false;
-    }
-    const std::uint32_t mask = lwip_ntohl(own.netmask.addr) | MaximumMask;
-    return (address & mask) == (lwip_ntohl(own.ip.addr) & mask);
-}
 
 void addOpen(std::uint16_t port)
 {
@@ -159,10 +146,8 @@ void checkTask(void* argument)
 
 bool Hal::startPortCheck(const std::array<std::uint8_t, 4>& address, std::vector<std::uint16_t> ports)
 {
-    const std::uint32_t target = static_cast<std::uint32_t>(address[0]) << 24U |
-                                 static_cast<std::uint32_t>(address[1]) << 16U |
-                                 static_cast<std::uint32_t>(address[2]) << 8U | address[3];
-    if (running || ports.empty() || ports.size() > MaximumPorts || !isWifiConnected() || !isNeighbour(target)) {
+    const std::uint32_t target = neighbour::hostOrder(address);
+    if (running || ports.empty() || ports.size() > MaximumPorts || !isWifiConnected() || !neighbour::contains(target)) {
         return false;
     }
     {

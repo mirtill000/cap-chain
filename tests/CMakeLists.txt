@@ -150,3 +150,7 @@ if(ARDUINOJSON)
     # The test reads a whole recording again.
     target_compile_definitions(assistant_test PRIVATE ARDUINOJSON_STRING_LENGTH_SIZE=4)
 endif()
+capitano_test(service_clues_test
+    "${ROOT}/main/apps/app_lan_ports/service_clues.cpp"
+    "${ROOT}/main/apps/common/text_view/plain_text.cpp"
+)

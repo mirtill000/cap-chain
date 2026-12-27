@@ -5,13 +5,17 @@
  */
 #pragma once
 
+#include "service_clues.h"
+
 #include <apps/common/connection/connection.h>
 #include <apps/common/key_manager/key_manager.h>
 #include <apps/common/list_view/list_view.h>
+#include <apps/common/text_view/text_view.h>
 #include <cstdint>
 #include <hal/hal.h>
 #include <memory>
 #include <mooncake.h>
+#include <string>
 #include <vector>
 
 namespace lan_ports {
@@ -27,7 +31,8 @@ inline constexpr ::view::ListTheme Theme = {
 
 }  // namespace lan_ports
 
-// Services offered by one device of the connected network, after asking on each new network.
+// Open ports of one device of the connected network, what answers there and what the device seems to be. The user is
+// asked on each new network.
 class AppLanPorts : public mooncake::AppAbility {
 public:
     AppLanPorts();
@@ -42,22 +47,46 @@ private:
         Connecting,
         Consent,
         Devices,
+        // How many ports.
+        Range,
         Ports,
+        Details,
+    };
+
+    enum class Stage : std::uint8_t {
+        Checking,
+        Identifying,
+        Done,
+        Failed,
     };
 
     void connected();
     void search();
     void showDevices();
-    void check();
+    void showRange();
+    void check(bool all);
+    void showPorts();
+    void updateCheck();
+    void startIdentifying();
+    void stopCheck();
+    void showDetails();
+    void goBack();
     void refresh();
+    void refreshPorts();
     void drawMessage() const;
 
     std::uint32_t _theme_color = lan_ports::Theme.background;
     common::Connection _connection;
     std::unique_ptr<::view::ListView> _list;
+    std::unique_ptr<::view::TextView> _text;
     input::KeyManager _key_manager;
     std::vector<LanDevice> _devices;
     LanDevice _device;
+    std::vector<std::uint16_t> _ports;
+    std::vector<ServiceAnswer> _answers;
+    lan_ports::Identity _identity;
+    Stage _stage                = Stage::Done;
+    std::size_t _shown_row      = 0;
     Page _page                  = Page::Connecting;
     std::size_t _shown          = 0;
     bool _searching             = false;
