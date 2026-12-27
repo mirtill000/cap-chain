@@ -53,6 +53,10 @@ Saved parse(std::string_view text);
 bool ringsBetween(const Alarm& alarm, std::int64_t after, std::int64_t until);
 // Minutes left, from 1. Nothing when the alarm is off.
 std::optional<int> minutesToRing(const Alarm& alarm, std::int64_t now);
+// The first time at which any alarm rings after now.
+std::optional<std::int64_t> nextRing(const Saved& saved, std::int64_t now);
+// The last time at which the alarm had to ring, both ends included: the device was off. Once is only the first time.
+std::optional<std::int64_t> lastRing(const Alarm& alarm, std::int64_t from, std::int64_t until);
 
 // Counts down with the milliseconds of the device.
 class Countdown {

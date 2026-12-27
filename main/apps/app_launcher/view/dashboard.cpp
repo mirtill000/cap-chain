@@ -8,6 +8,8 @@
 #include <M5GFX.h>
 #include <algorithm>
 #include <array>
+#include <apps/app_alarms/alarm_service.h>
+#include <apps/app_alarms/alarm_theme.h>
 #include <apps/app_pet/pet_clock.h>
 #include <apps/app_pet/pet_draw.h>
 #include <apps/app_remotes/view/theme.h>
@@ -195,6 +197,10 @@ void DashboardView::handleInput(input::KeyEvent event)
             if (_selected != Item::Menu) {
                 audio::play_ui_sfx(audio::UiSfx::Navigate);
                 select(Item::Menu);
+            } else if (!_missed.empty()) {
+                audio::play_ui_sfx(audio::UiSfx::Back);
+                alarms::service().clearMissed();
+                _dirty = refresh() || _dirty;
             }
             break;
         case input::KeyEvent::OkPressed:
@@ -294,11 +300,18 @@ bool DashboardView::refresh()
             outlook = weather::outlookAt(*_forecast, seconds / 60);
         }
     }
-    const bool changed = time != _time || half != _half || date != _date || outlook.kind != _outlook.kind ||
-                         outlook.maximum != _outlook.maximum || outlook.minimum != _outlook.minimum;
+    std::string missed;
+    if (const auto minute = alarms::service().missed(); minute) {
+        const int time_of_day = static_cast<int>(*minute % (24 * 60));
+        missed                = alarms::timeText(time_of_day / 60, time_of_day % 60);
+    }
+    const bool changed = time != _time || missed != _missed || half != _half || date != _date ||
+                         outlook.kind != _outlook.kind || outlook.maximum != _outlook.maximum ||
+                         outlook.minimum != _outlook.minimum;
     _time    = std::move(time);
     _half    = std::move(half);
     _date    = std::move(date);
+    _missed  = std::move(missed);
     _outlook = outlook;
     return changed;
 }
@@ -368,7 +381,11 @@ void DashboardView::draw()
     // The date takes the place of the small time.
     _status_bar.draw(canvas);
     canvas.fillRect(60, 0, 120, 24, BackgroundColor);
-    drawText(canvas, SmallFont, StatusColor, BackgroundColor, _date, ScreenSize / 2, 6);
+    if (_missed.empty()) {
+        drawText(canvas, SmallFont, StatusColor, BackgroundColor, _date, ScreenSize / 2, 6);
+    } else {
+        drawMissed(canvas);
+    }
 
     if (_covering) {
         const float grown     = std::clamp(_cover.directValue(), 0.0F, 1.0F);
@@ -380,6 +397,20 @@ void DashboardView::draw()
                                        mix(start.height, Screen), std::max(1, mix(start.radius, 0.0F)), _cover_color);
         }
     }
+}
+
+void DashboardView::drawMissed(lgfx::LGFX_Sprite& canvas) const
+{
+    constexpr int Height   = 22;
+    constexpr int Longest  = 142;
+    const std::string text = "Missed alarm " + _missed;
+    canvas.setFont(&SmallFont);
+    const bool fits         = canvas.textWidth(text.c_str()) <= Longest;
+    const std::string shown = fits ? text : "Missed " + _missed;
+    const int width         = canvas.textWidth(shown.c_str()) + 18;
+    canvas.fillSmoothRoundRect((ScreenSize - width) / 2, 3, width, Height, Height / 2, alarms::Theme.accent);
+    canvas.setTextDatum(lgfx::textdatum_t::top_center);
+    drawText(canvas, SmallFont, 0xFFFFFFU, alarms::Theme.accent, shown, ScreenSize / 2, 6);
 }
 
 void DashboardView::drawClock(lgfx::LGFX_Sprite& canvas, int shift) const

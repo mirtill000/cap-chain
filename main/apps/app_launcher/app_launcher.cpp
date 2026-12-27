@@ -11,6 +11,7 @@
 #include <cmath>
 #include <apps/common/splash/splash.h>
 #endif
+#include <apps/app_alarms/alarm_service.h>
 #include <apps/common/audio/audio.h>
 #include <apps/common/screen_off/screen_off.h>
 #include <apps/common/toast/toast.h>
@@ -23,6 +24,8 @@ namespace {
 // Of the selector: it covers the screen between the dashboard and the carousel.
 constexpr std::uint32_t MenuColor       = 0x899BB9;
 constexpr std::uint32_t InputIntervalMs = 20;
+// Then the display turns off as in the apps.
+constexpr std::uint32_t ScreensaverMs = 5 * 60 * 1000;
 
 }  // namespace
 
@@ -44,6 +47,7 @@ void AppLauncher::onLauncherOpen()
     _screensaver.reset(GetHAL().millis());
     _key_manager     = {};
     _last_input_poll = GetHAL().millis();
+    _used_at         = _last_input_poll;
 
 #ifdef ESP_PLATFORM
     if (_boot_splash_pending) {
@@ -95,6 +99,7 @@ void AppLauncher::_create_view(std::optional<std::uint32_t> transitionColor)
 
 void AppLauncher::_create_screen()
 {
+    alarms::service().start();
     if (!_on_dashboard) {
         _create_view();
         return;
@@ -223,8 +228,16 @@ void AppLauncher::_update_folder()
 
 void AppLauncher::onLauncherRunning()
 {
-    // It has its own screensaver.
-    screen_off::stayOn();
+    // The screensaver comes first.
+    if (GetHAL().millis() - _used_at < ScreensaverMs) {
+        screen_off::stayOn();
+    } else if (screen_off::isOff()) {
+        // Nothing to draw, but the buttons must be read to wake it.
+        _key_manager.update();
+        if (!GetHAL().anyButtonDown()) {
+            return;
+        }
+    }
 #ifdef ESP_PLATFORM
     if (_boot_fading || _boot_holding) {
         const float seconds = static_cast<float>(GetHAL().millis() - _boot_fade_start) / 1000.0F;
@@ -268,9 +281,12 @@ void AppLauncher::onLauncherRunning()
         _last_input_poll = now;
     }
     const bool activity =
-        event != input::KeyEvent::None || hal.btnPwr.isPressed() || hal.btnA.isPressed() || hal.btnB.isPressed() ||
-        hal.btnC.isPressed() ||
+        event != input::KeyEvent::None || hal.anyButtonDown() || hal.btnPwr.isPressed() || hal.btnA.isPressed() ||
+        hal.btnB.isPressed() || hal.btnC.isPressed() ||
         (_view ? _view->isOpening() || _view->isPressing() : _dashboard->isOpening() || _dashboard->isWorking());
+    if (activity) {
+        _used_at = now;
+    }
     const bool was_active = _screensaver.active();
     const bool consumed   = _screensaver.update(now, activity);
     if (was_active && !_screensaver.active()) {

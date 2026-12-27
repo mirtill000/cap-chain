@@ -564,6 +564,8 @@ public:
     void endGroveI2c();
     // Asks every address: call it away from the main loop.
     GroveScan scanGroveI2c();
+    // Turns the device on after these seconds, if it is off by then. Zero cancels it.
+    bool setWakeTimer(std::uint32_t seconds);
     bool setPowerButtonDoubleClickEnabled(bool enabled);
     bool isPowerButtonDoubleClickEnabled() const
     {

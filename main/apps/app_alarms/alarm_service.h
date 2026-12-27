@@ -26,6 +26,11 @@ public:
     {
         _held = true;
     }
+    // Nothing rings before the first screen is ready, with its light.
+    void start()
+    {
+        _started = true;
+    }
     // Something would ring now.
     bool waiting() const
     {
@@ -36,6 +41,11 @@ public:
     {
         return _snooze.has_value();
     }
+
+    // Time of an alarm that nobody answered, or that found the device off, in minutes of local time. Kept until
+    // cleared.
+    std::optional<std::int64_t> missed();
+    void clearMissed();
 
     const Saved& saved();
     bool save(const Saved& saved);
@@ -50,6 +60,8 @@ private:
         std::optional<Alarm> alarm;
         // Times in a row without an answer.
         int ignored = 0;
+        // When it had to ring, in minutes of local time.
+        std::int64_t at = 0;
     };
     struct Snooze {
         Due due;
@@ -57,12 +69,23 @@ private:
     };
 
     void checkClock();
+    // What happened to the alarms while the device was off.
+    void checkPast(std::int64_t minute);
+    // Remembers the next ring, and asks the power chip to turn on the device for it.
+    void plan(std::int64_t seconds);
+    void miss(std::int64_t at);
     void ring(std::uint32_t now);
     void answer(RingView::Answer answer, std::uint32_t now);
 
     std::optional<Saved> _saved;
     Countdown _timer;
     std::optional<std::int64_t> _last_minute;
+    std::optional<std::int64_t> _next;
+    std::optional<std::int64_t> _missed;
+    bool _missed_loaded = false;
+    // The alarms changed since the last plan.
+    bool _planned             = false;
+    bool _started             = false;
     std::uint32_t _checked_at = 0;
     std::optional<Due> _due;
     std::optional<Due> _ringing;

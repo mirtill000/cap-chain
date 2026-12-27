@@ -9,6 +9,7 @@
 #include <apps/common/key_manager/key_manager.h>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 
 namespace lgfx {
@@ -31,7 +32,8 @@ public:
         Ignored,
     };
 
-    RingView(std::string title, std::string subtitle, std::uint32_t now);
+    // A loud one is heard even when the volume is low or zero.
+    RingView(std::string title, std::string subtitle, bool loud, std::uint32_t now);
     ~RingView();
 
     RingView(const RingView&)            = delete;
@@ -45,6 +47,8 @@ private:
     std::string _title;
     std::string _subtitle;
     PomodoroAlarm _sound;
+    // To give back at the end.
+    std::optional<int> _usual_volume;
     input::KeyManager _key_manager;
     // The picture of the app, and this one: the canvas keeps its fonts and colors.
     std::unique_ptr<lgfx::LGFX_Sprite> _behind;

@@ -90,7 +90,12 @@ esp_err_t powerInit()
         ESP_LOGE(Tag, "M5PM1 initialization failed");
         return ESP_FAIL;
     }
-    pmic_ready = true;
+    pmic_ready               = true;
+    std::uint8_t wake_source = 0;
+    if (pmic_device.getWakeSource(&wake_source, M5PM1_CLEAN_ONCE) == M5PM1_OK) {
+        ESP_LOGI(Tag, "turned on by 0x%02x%s", static_cast<unsigned>(wake_source),
+                 (wake_source & M5PM1_WAKE_SRC_TIM) != 0 ? ", the timer of an alarm" : "");
+    }
     if (pmic_device.setI2cSleepTime(0) != M5PM1_OK || pmic_device.setChargeEnable(true) != M5PM1_OK ||
         pmic_device.setLedEnLevel(true) != M5PM1_OK || pmic_device.setBoostEnable(false) != M5PM1_OK ||
         pmic_device.setSingleResetDisable(true) != M5PM1_OK || pmic_device.setDoubleOffDisable(false) != M5PM1_OK) {
@@ -229,6 +234,15 @@ bool Hal::setPortPowerEnabled(bool enabled)
     }
     _port_power_enabled = enabled;
     return true;
+}
+
+bool Hal::setWakeTimer(std::uint32_t seconds)
+{
+    auto* device = hal::internal::pmic();
+    if (device == nullptr) {
+        return false;
+    }
+    return (seconds == 0 ? device->timerClear() : device->timerSet(seconds, M5PM1_TIM_ACTION_POWERON)) == M5PM1_OK;
 }
 
 bool Hal::setPowerButtonDoubleClickEnabled(bool enabled)

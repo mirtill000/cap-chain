@@ -24,6 +24,7 @@ using namespace alarms;
 namespace {
 
 constexpr std::uint32_t RefreshMs = 500;
+constexpr std::uint32_t NoteMs    = 5000;
 constexpr std::uint32_t MinuteMs  = 60 * 1000;
 constexpr int BarX                = 28;
 constexpr int BarWidth            = 184;
@@ -85,7 +86,19 @@ void AppAlarms::onOpen()
     _key_manager   = {};
     _timer_minutes = service().saved().timerMinutes;
     _list          = std::make_unique<::view::ListView>(Theme);
+    _note.clear();
+    if (const auto missed = service().missed(); missed) {
+        const int minute = static_cast<int>(*missed % (24 * 60));
+        showNote("Missed " + timeText(minute / 60, minute % 60));
+        service().clearMissed();
+    }
     show(Page::List);
+}
+
+void AppAlarms::showNote(std::string note)
+{
+    _note     = std::move(note);
+    _noted_at = GetHAL().millis();
 }
 
 void AppAlarms::onRunning()
@@ -149,9 +162,14 @@ void AppAlarms::refreshList()
         rows.push_back({timeText(alarm.hour, alarm.minute), std::move(subtitle), -1});
     }
     if (service().saved().alarms.size() < MaximumAlarms) {
-        rows.push_back({"New alarm", "While the device is on", -1});
+        rows.push_back({"New alarm", "Up to " + std::to_string(MaximumAlarms), -1});
     }
-    _list->setHeader(clock < 0 ? "Set the clock first" : (service().snoozing() ? "Rings again soon" : "Alarm & Timer"),
+    if (!_note.empty() && now - _noted_at >= NoteMs) {
+        _note.clear();
+    }
+    _list->setHeader(clock < 0        ? "Set the clock first"
+                     : !_note.empty() ? _note
+                                      : (service().snoozing() ? "Rings again soon" : "Alarm & Timer"),
                      false);
     _list->setRows(std::move(rows));
 }
@@ -200,6 +218,7 @@ void AppAlarms::updateAlarm(input::KeyEvent event)
         case input::KeyEvent::Home:
             audio::play_ui_sfx(audio::UiSfx::Back);
             if (_field == Field::Hour) {
+                leaveAlarm();
                 show(Page::List);
                 return;
             }
@@ -269,6 +288,27 @@ void AppAlarms::saveAlarm()
     }
     if (!service().save(saved)) {
         audio::play_ui_sfx(audio::UiSfx::Boundary);
+        showNote("Not saved");
+        return;
+    }
+    const std::int64_t clock = pet::secondsNow(-1);
+    const auto minutes       = minutesToRing(_draft, clock < 0 ? -1 : clock / 60);
+    if (_draft_state == AlarmState::Delete) {
+        showNote("Deleted");
+    } else {
+        showNote(minutes ? "Rings " + leftText(*minutes) : "Saved");
+    }
+}
+
+void AppAlarms::leaveAlarm()
+{
+    const Alarm original = _edited ? service().saved().alarms[*_edited] : Alarm{};
+    if (_draft_state == AlarmState::Delete) {
+        _draft_state = original.on ? AlarmState::On : AlarmState::Off;
+    }
+    _draft.on = _draft_state == AlarmState::On;
+    if (!(_draft == original)) {
+        saveAlarm();
     }
 }
 

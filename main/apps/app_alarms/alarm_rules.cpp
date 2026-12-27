@@ -102,6 +102,40 @@ std::optional<int> minutesToRing(const Alarm& alarm, std::int64_t now)
     return std::nullopt;
 }
 
+std::optional<std::int64_t> nextRing(const Saved& saved, std::int64_t now)
+{
+    std::optional<std::int64_t> next;
+    for (const auto& alarm : saved.alarms) {
+        if (const auto left = minutesToRing(alarm, now); left && (!next || now + *left < *next)) {
+            next = now + *left;
+        }
+    }
+    return next;
+}
+
+std::optional<std::int64_t> lastRing(const Alarm& alarm, std::int64_t from, std::int64_t until)
+{
+    if (from <= 0) {
+        return std::nullopt;
+    }
+    const auto left = minutesToRing(alarm, from - 1);
+    if (!left || from - 1 + *left > until) {
+        return std::nullopt;
+    }
+    std::int64_t last = from - 1 + *left;
+    if (alarm.repeat == Repeat::Once) {
+        return last;
+    }
+    // Every alarm rings at least once in eight days.
+    for (std::int64_t day = until / MinutesPerDay; day >= until / MinutesPerDay - 7; --day) {
+        const std::int64_t time = day * MinutesPerDay + alarm.hour * 60 + alarm.minute;
+        if (time <= until && ringsOnDay(alarm.repeat, day)) {
+            return std::max(last, time);
+        }
+    }
+    return last;
+}
+
 bool ringsBetween(const Alarm& alarm, std::int64_t after, std::int64_t until)
 {
     if (until <= after || until - after > LongestStep) {

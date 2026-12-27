@@ -50,6 +50,11 @@ void stayOn()
     show(Level::Full);
 }
 
+bool isOff()
+{
+    return shown == Level::Off;
+}
+
 void useWakingPress()
 {
     uses_waking_press = true;

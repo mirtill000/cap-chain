@@ -7,7 +7,7 @@
 
 #include <cstdint>
 
-// Dims and turns off the display inside the apps. The first press only wakes it.
+// Dims and turns off the display. The first press only wakes it.
 namespace screen_off {
 
 // Call it at each frame that needs the display, such as those of a game. It also wakes the display.
@@ -16,6 +16,8 @@ void stayOn();
 void useWakingPress();
 // The buttons look released until all of them are.
 void waitForRelease();
+
+bool isOff();
 
 // Called by the main loop after the app.
 void update(std::uint32_t now);

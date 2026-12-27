@@ -64,6 +64,30 @@ void testLeft()
     CHECK(!minutesToRing({7, 0, Repeat::Once, false}, at(21, 7, 0)));
 }
 
+// The device was off.
+void testPast()
+{
+    Saved saved;
+    CHECK(!nextRing(saved, at(21, 7, 0)));
+    saved.alarms = {{8, 0, Repeat::EveryDay, true}, {7, 30, Repeat::Weekdays, true}, {7, 10, Repeat::Once, false}};
+    CHECK(nextRing(saved, at(21, 7, 0)) == at(21, 7, 30));
+    CHECK(nextRing(saved, at(21, 7, 30)) == at(21, 8, 0));
+    CHECK(nextRing(saved, at(25, 8, 0)) == at(26, 8, 0));
+
+    const Alarm weekdays{7, 30, Repeat::Weekdays, true};
+    CHECK(lastRing(weekdays, at(21, 7, 30), at(21, 7, 30)) == at(21, 7, 30));
+    CHECK(!lastRing(weekdays, at(21, 7, 31), at(22, 7, 29)));
+    CHECK(lastRing(weekdays, at(21, 7, 30), at(23, 12, 0)) == at(23, 7, 30));
+    // Sunday: the last one was on Friday.
+    CHECK(lastRing(weekdays, at(21, 7, 30), at(27, 12, 0)) == at(25, 7, 30));
+    CHECK(!lastRing(weekdays, at(26, 7, 30), at(27, 12, 0)));
+    // It rings only the first time, days ago.
+    CHECK(lastRing({7, 30, Repeat::Once, true}, at(21, 7, 30), at(25, 12, 0)) == at(21, 7, 30));
+    CHECK(!lastRing({7, 30, Repeat::EveryDay, false}, at(21, 7, 30), at(25, 12, 0)));
+    CHECK(!lastRing(weekdays, at(23, 0, 0), at(21, 0, 0)));
+    CHECK(!lastRing(weekdays, 0, at(21, 0, 0)));
+}
+
 void testSave()
 {
     Saved saved;
@@ -125,6 +149,7 @@ int main()
 {
     testRepeat();
     testLeft();
+    testPast();
     testSave();
     testCountdown();
     return finish();

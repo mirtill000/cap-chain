@@ -55,6 +55,10 @@ private:
     void updateAlarm(input::KeyEvent event);
     void changeField(int change);
     void saveAlarm();
+    // Home keeps what was changed, except a deletion that was not confirmed.
+    void leaveAlarm();
+    // Takes the place of the title for a few seconds.
+    void showNote(std::string note);
     void drawAlarm() const;
     void updateTimer(std::uint32_t now, input::KeyEvent event);
     void drawTimer(std::uint32_t now) const;
@@ -65,6 +69,8 @@ private:
     Page _page                  = Page::List;
     bool _dirty                 = true;
     std::uint32_t _refreshed_at = 0;
+    std::string _note;
+    std::uint32_t _noted_at = 0;
 
     std::optional<std::size_t> _edited;
     alarms::Alarm _draft;

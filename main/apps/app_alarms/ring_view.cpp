@@ -20,6 +20,7 @@ namespace {
 constexpr int ScreenSize           = 240;
 constexpr std::uint32_t FrameMs    = 33;
 constexpr std::uint32_t DurationMs = 2 * 60 * 1000;
+constexpr int MinimumVolume        = 40;
 
 const lgfx::LVGLFont TextFont{&font_noto_sans_semibold_16};
 const lgfx::LVGLFont TitleFont{&font_noto_sans_semibold_20};
@@ -55,7 +56,7 @@ void drawBell(lgfx::LGFX_Sprite& canvas, int x, int y, std::uint32_t color)
 
 namespace alarms {
 
-RingView::RingView(std::string title, std::string subtitle, std::uint32_t now)
+RingView::RingView(std::string title, std::string subtitle, bool loud, std::uint32_t now)
     : _title(std::move(title)), _subtitle(std::move(subtitle)), _started_at(now), _drawn_at(now - FrameMs)
 {
     // Without memory it only plays.
@@ -66,12 +67,21 @@ RingView::RingView(std::string title, std::string subtitle, std::uint32_t now)
     }
     // A key held for the app does not answer.
     screen_off::waitForRelease();
+    if (const int volume = GetHAL().getSpeakerVolume(); loud && volume < MinimumVolume) {
+        if (GetHAL().setSpeakerVolume(MinimumVolume)) {
+            _usual_volume = volume;
+        }
+    }
+    // After the volume: at zero it would not even try.
     _sound.start(now);
 }
 
 RingView::~RingView()
 {
     _sound.stop();
+    if (_usual_volume) {
+        GetHAL().setSpeakerVolume(*_usual_volume);
+    }
     if (_canvas != nullptr) {
         copy(*_behind, GetHAL().gfxCanvas());
         GetHAL().presentGfx();

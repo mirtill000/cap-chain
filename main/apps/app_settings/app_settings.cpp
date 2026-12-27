@@ -499,7 +499,7 @@ void AppSettings::openDevicePage(DevicePage page)
             for (const auto& time : ScreenOffTimes) {
                 time_labels.push_back(time.label);
             }
-            display.addItem<RollerItem>("Screen Off in Apps", std::move(time_labels), selected_time, false,
+            display.addItem<RollerItem>("Screen Off", std::move(time_labels), selected_time, false,
                                         RollerItem::ChangedCallback{}, [this](int index) {
                                             DeviceSettings next_settings = GetHAL().deviceSettings();
                                             next_settings.screenOffSeconds =

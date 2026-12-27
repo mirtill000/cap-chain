@@ -90,6 +90,7 @@ private:
     void select(Item item);
     bool refresh();
     void draw();
+    void drawMissed(lgfx::LGFX_Sprite& canvas) const;
     void drawClock(lgfx::LGFX_Sprite& canvas, int shift) const;
     void drawWeather(lgfx::LGFX_Sprite& canvas, int shift) const;
     void drawShortcut(lgfx::LGFX_Sprite& canvas, int shift) const;
@@ -116,6 +117,8 @@ private:
     std::string _time;
     std::string _half;
     std::string _date;
+    // An alarm that nobody heard, until Home or its app.
+    std::string _missed;
     std::optional<weather::Place> _place;
     std::optional<weather::Forecast> _forecast;
     weather::Outlook _outlook;

@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <apps/app_pet/pet_clock.h>
+#include <charconv>
 #include <cstdio>
 #include <hal/hal.h>
 #include <mooncake_log.h>
@@ -16,12 +17,36 @@ namespace {
 
 constexpr char Tag[]              = "Alarms";
 constexpr char SavedKey[]         = "alarms";
+constexpr char NextKey[]          = "alarm_next";
+constexpr char MissedKey[]        = "alarm_missed";
 constexpr std::uint32_t CheckMs   = 1000;
 constexpr int SnoozeMinutes       = 5;
 constexpr std::uint32_t SnoozeMs  = SnoozeMinutes * 60 * 1000;
 constexpr int MaximumIgnored      = 3;
 constexpr std::int64_t NoSeconds  = -1;
 constexpr std::int64_t MinuteSize = 60;
+// After more minutes than these an alarm is missed, not late.
+constexpr std::int64_t LatestRing = 15;
+// The power chip acts later than the alarm. When the device is on, it has already been asked for the next one.
+constexpr std::int64_t WakeDelay = 20;
+
+std::optional<std::int64_t> loadMinute(const char* key)
+{
+    const std::string text = GetHAL().loadAppText(key);
+    std::int64_t minute    = 0;
+    const auto result      = std::from_chars(text.data(), text.data() + text.size(), minute);
+    if (result.ec != std::errc() || result.ptr != text.data() + text.size() || minute <= 0) {
+        return std::nullopt;
+    }
+    return minute;
+}
+
+void saveMinute(const char* key, const std::optional<std::int64_t>& minute)
+{
+    if (!GetHAL().saveAppText(key, minute ? std::to_string(*minute) : std::string())) {
+        mclog::tagWarn(Tag, "failed to save {}", key);
+    }
+}
 
 }  // namespace
 
@@ -55,7 +80,8 @@ const Saved& Service::saved()
 
 bool Service::save(const Saved& saved)
 {
-    _saved = saved;
+    _saved   = saved;
+    _planned = false;
     if (!GetHAL().saveAppText(SavedKey, serialize(saved))) {
         mclog::tagWarn(Tag, "failed to save");
         return false;
@@ -70,9 +96,15 @@ void Service::checkClock()
         return;
     }
     const std::int64_t minute = seconds / MinuteSize;
-    const std::int64_t last   = _last_minute.value_or(minute);
-    _last_minute              = minute;
+    if (!_last_minute) {
+        checkPast(minute);
+    }
+    const std::int64_t last = _last_minute.value_or(minute);
+    _last_minute            = minute;
     if (minute == last) {
+        if (!_planned) {
+            plan(seconds);
+        }
         return;
     }
     Saved updated = saved();
@@ -80,7 +112,7 @@ void Service::checkClock()
     for (auto& alarm : updated.alarms) {
         if (ringsBetween(alarm, last, minute)) {
             // Two at the same time ring once.
-            _due = Due{alarm};
+            _due = Due{alarm, 0, last + *minutesToRing(alarm, last)};
             if (alarm.repeat == Repeat::Once) {
                 alarm.on = false;
                 changed  = true;
@@ -90,11 +122,84 @@ void Service::checkClock()
     if (changed) {
         save(updated);
     }
+    plan(seconds);
+}
+
+void Service::checkPast(std::int64_t minute)
+{
+    _next = loadMinute(NextKey);
+    if (!_next || *_next > minute) {
+        return;
+    }
+    Saved updated = saved();
+    bool changed  = false;
+    std::optional<std::int64_t> too_late;
+    for (auto& alarm : updated.alarms) {
+        const auto time = lastRing(alarm, *_next, minute);
+        if (!time) {
+            continue;
+        }
+        if (minute - *time > LatestRing) {
+            too_late = std::max(*time, too_late.value_or(0));
+        } else if (!_due || _due->at < *time) {
+            _due = Due{alarm, 0, *time};
+        }
+        if (alarm.repeat == Repeat::Once) {
+            alarm.on = false;
+            changed  = true;
+        }
+    }
+    if (too_late) {
+        miss(*too_late);
+    }
+    if (changed) {
+        save(updated);
+    }
+}
+
+void Service::plan(std::int64_t seconds)
+{
+    _planned        = true;
+    const auto next = nextRing(saved(), seconds / MinuteSize);
+    if (next != _next) {
+        _next = next;
+        saveMinute(NextKey, _next);
+    }
+    // Each minute, because its clock is not the one of the alarms.
+    const std::int64_t left = _next ? *_next * MinuteSize + WakeDelay - seconds : 0;
+    if (!GetHAL().setWakeTimer(static_cast<std::uint32_t>(left))) {
+        mclog::tagWarn(Tag, "the device cannot turn itself on");
+    }
+}
+
+void Service::miss(std::int64_t at)
+{
+    mclog::tagInfo(Tag, "missed");
+    _missed        = at;
+    _missed_loaded = true;
+    saveMinute(MissedKey, _missed);
+}
+
+std::optional<std::int64_t> Service::missed()
+{
+    if (!_missed_loaded) {
+        _missed_loaded = true;
+        _missed        = loadMinute(MissedKey);
+    }
+    return _missed;
+}
+
+void Service::clearMissed()
+{
+    if (missed()) {
+        _missed.reset();
+        saveMinute(MissedKey, _missed);
+    }
 }
 
 bool Service::update(std::uint32_t now)
 {
-    const bool held = std::exchange(_held, false);
+    const bool held = std::exchange(_held, false) || !_started;
     if (now - _checked_at >= CheckMs) {
         _checked_at = now;
         checkClock();
@@ -126,7 +231,7 @@ void Service::ring(std::uint32_t now)
     mclog::tagInfo(Tag, "ringing: {}", _ringing->alarm ? "alarm" : "timer");
     const auto& alarm = _ringing->alarm;
     _view             = std::make_unique<RingView>(alarm ? timeText(alarm->hour, alarm->minute) : "Time is up",
-                                       alarm ? "Alarm" : "Timer", now);
+                                       alarm ? "Alarm" : "Timer", alarm.has_value(), now);
 }
 
 void Service::answer(RingView::Answer answer, std::uint32_t now)
@@ -140,6 +245,9 @@ void Service::answer(RingView::Answer answer, std::uint32_t now)
     const bool again = answer == RingView::Answer::Later ||
                        (answer == RingView::Answer::Ignored && due.alarm && due.ignored < MaximumIgnored);
     if (!again) {
+        if (due.alarm && answer == RingView::Answer::Ignored) {
+            miss(due.at);
+        }
         return;
     }
     if (due.alarm) {

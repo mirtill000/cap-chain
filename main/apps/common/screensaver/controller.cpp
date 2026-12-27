@@ -93,7 +93,9 @@ bool Controller::update(std::uint32_t now, bool inputActive)
     if (!active()) {
         return false;
     }
-    if (!_preview_mode && !_dimmed && idle >= DimTimeout) {
+    // Otherwise the display dims and turns off by itself.
+    const bool always_on = GetHAL().deviceSettings().screenOffSeconds == 0;
+    if (!_preview_mode && !_dimmed && always_on && idle >= DimTimeout) {
         _dimmed = GetHAL().setBackLightBrightness(std::min(_restore_brightness, DimBrightness));
         mclog::tagInfo("Screensaver", "dim after 10 minutes idle");
     }

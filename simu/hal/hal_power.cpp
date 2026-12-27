@@ -5,6 +5,9 @@
  */
 #include "hal.h"
 
+#include <cstdlib>
+#include <mooncake_log.h>
+
 int Hal::getBatteryLevel()
 {
     return _battery_level;
@@ -47,6 +50,15 @@ bool Hal::isBatteryChargingEnabled()
 bool Hal::setPortPowerEnabled(bool enabled)
 {
     _port_power_enabled = enabled;
+    return true;
+}
+
+// There is nothing to turn on: the log tells what the power chip would do.
+bool Hal::setWakeTimer(std::uint32_t seconds)
+{
+    if (std::getenv("CHAIN_CAPTAIN_SIMU_WAKE_LOG") != nullptr) {
+        mclog::tagInfo("HAL", "wake timer: {} s", seconds);
+    }
     return true;
 }
 

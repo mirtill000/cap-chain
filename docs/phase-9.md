@@ -17,7 +17,7 @@ Tutte le funzioni sono compilate e viste nel simulatore (`docs/ui/phase9/`); nes
 
 ## Come si usano
 
-- **Schermo:** Settings, Display, "Screen Off in Apps": da 1 a 10 minuti o Never, all'inizio 2 minuti. In Remote il tasto
+- **Schermo:** Settings, Display, "Screen Off": da 1 a 10 minuti o Never, all'inizio 2 minuti. In Remote il tasto
   che riaccende lo schermo viene anche inviato.
 - **Dashboard:** il riquadro di destra si sceglie in Settings, Dashboard. Fermarsi un secondo su Weather aggiorna la
   previsione, se ha più di 30 minuti.
@@ -30,12 +30,12 @@ Tutte le funzioni sono compilate e viste nel simulatore (`docs/ui/phase9/`); nes
 
 ## Limiti
 
-- **La sveglia suona solo a dispositivo acceso.** Da spento non si riaccende; il timer e i 5 minuti in più si perdono con
+- Dalla 0.22.0 la sveglia prova ad accendere il dispositivo: vedi `docs/alarm.md`, anche per volume e schermo. Il timer e i 5 minuti in più si perdono con
   lo spegnimento, le sveglie no.
 - Durante una registrazione o l'installazione di un aggiornamento la sveglia aspetta la fine; Noise invece si chiude.
 - Se il ritardo supera 10 minuti, o se l'ora
   viene spostata, quella volta la sveglia non suona.
-- Il volume è quello di Settings: a zero la sveglia si vede soltanto. Con il solo muto suona lo stesso, come Pomodoro.
+- Il volume del timer è quello di Settings: a zero si vede soltanto. Con il solo muto suona lo stesso, come Pomodoro.
 
 ## Controlli
 
