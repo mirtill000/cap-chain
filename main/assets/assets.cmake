@@ -19,6 +19,7 @@ set(CHAIN_CAPTAIN_ASSET_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_daily_challenge.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_dice.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_final_approach.c"
+    "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_flight_school.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_gone_fishing.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_gyro_pong.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_i2c_scan.c"

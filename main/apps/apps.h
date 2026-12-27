@@ -14,6 +14,7 @@
 #include "app_daily_challenge/app_daily_challenge.h"
 #include "app_dice/app_dice.h"
 #include "app_final_approach/app_final_approach.h"
+#include "app_flight_school/app_flight_school.h"
 #include "app_gone_fishing/app_gone_fishing.h"
 #include "app_gyro_pong/app_gyro_pong.h"
 #include "app_i2c_scan/app_i2c_scan.h"
