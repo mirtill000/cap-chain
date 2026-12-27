@@ -85,6 +85,7 @@ void AppLight::onOpen()
 void AppLight::onRunning()
 {
     screen_off::stayOn();
+    screen_off::keepLight();
     const std::uint32_t now = GetHAL().millis();
     const auto event        = _key_manager.update();
     if (event == input::KeyEvent::Home) {

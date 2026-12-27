@@ -14,7 +14,9 @@
 #include <apps/app_pet/pet_draw.h>
 #include <apps/app_remotes/view/theme.h>
 #include <apps/app_weather/weather_view.h>
+#include <apps/common/gfx/image.h>
 #include <apps/common/gfx/image_reader.h>
+#include <apps/common/night/night.h>
 #include <apps/common/audio/audio.h>
 #include <apps/common/list_view/list_view.h>
 #include <assets/assets.h>
@@ -47,14 +49,6 @@ constexpr int PanelY      = 203;
 constexpr int PanelWidth  = 254;
 constexpr int PanelHeight = 45;
 constexpr int PanelRadius = 23;
-
-constexpr std::uint32_t BackgroundColor = 0xCBDEEE;
-constexpr std::uint32_t SelectorColor   = 0x899BB9;
-constexpr std::uint32_t PanelColor      = 0x6C7FA2;
-constexpr std::uint32_t TileColor       = 0xF4F4F5;
-constexpr std::uint32_t TextColor       = 0x4A5A78;
-constexpr std::uint32_t SecondaryColor  = 0x7C8FAE;
-constexpr std::uint32_t StatusColor     = 0x63717D;
 
 constexpr std::uint32_t WeatherColor = weather::Theme.background;
 
@@ -246,7 +240,7 @@ std::string DashboardView::nameOf(Item item) const
 
 std::uint32_t DashboardView::colorOf(Item item) const
 {
-    return item == Item::Menu ? SelectorColor : (item == Item::Weather ? WeatherColor : _tile.color);
+    return item == Item::Menu ? night::palette().selector : (item == Item::Weather ? WeatherColor : _tile.color);
 }
 
 void DashboardView::updateWeather(std::uint32_t now)
@@ -359,30 +353,33 @@ void DashboardView::update(std::uint32_t now)
 void DashboardView::draw()
 {
     auto& canvas = GetHAL().gfxCanvas();
-    canvas.fillScreen(BackgroundColor);
+    canvas.fillScreen(night::palette().background);
     canvas.setTextSize(1);
     const float hidden = 1.0F - _entrance.directValue();
     // The lower ones come from farther away.
     drawClock(canvas, roundToInt(hidden * 120.0F));
 
-    canvas.fillSmoothRoundRect(roundToInt(_selector[0].directValue()), roundToInt(_selector[1].directValue()),
-                               std::max(2, roundToInt(_selector[2].directValue())),
-                               std::max(2, roundToInt(_selector[3].directValue())),
-                               _selected == Item::Menu ? PanelRadius : TileRadius + SelectorPadding,
-                               _selected == Item::Menu && _selector[1].done() ? PanelColor : SelectorColor);
+    canvas.fillSmoothRoundRect(
+        roundToInt(_selector[0].directValue()), roundToInt(_selector[1].directValue()),
+        std::max(2, roundToInt(_selector[2].directValue())), std::max(2, roundToInt(_selector[3].directValue())),
+        _selected == Item::Menu ? PanelRadius : TileRadius + SelectorPadding,
+        _selected == Item::Menu && _selector[1].done() ? night::palette().panel : night::palette().selector);
     drawWeather(canvas, roundToInt(hidden * 180.0F));
     drawShortcut(canvas, roundToInt(hidden * 220.0F));
 
     const int panel = PanelY + roundToInt(std::max(0.0F, hidden) * 40.0F);
-    canvas.fillSmoothRoundRect(PanelX, panel, PanelWidth, PanelHeight, PanelRadius, PanelColor);
+    canvas.fillSmoothRoundRect(PanelX, panel, PanelWidth, PanelHeight, PanelRadius, night::palette().panel);
     canvas.setTextDatum(lgfx::textdatum_t::top_center);
-    drawText(canvas, TitleFont, 0xFFFFFF, PanelColor, nameOf(_selected), ScreenSize / 2, panel + 11);
+    drawText(canvas, TitleFont, 0xFFFFFF, night::palette().panel, nameOf(_selected), ScreenSize / 2, panel + 11);
 
     // The date takes the place of the small time.
-    _status_bar.draw(canvas);
-    canvas.fillRect(60, 0, 120, 24, BackgroundColor);
+    StatusBarPalette status;
+    status.background = night::palette().background;
+    status.foreground = night::palette().status;
+    _status_bar.draw(canvas, status);
+    canvas.fillRect(60, 0, 120, 24, night::palette().background);
     if (_missed.empty()) {
-        drawText(canvas, SmallFont, StatusColor, BackgroundColor, _date, ScreenSize / 2, 6);
+        drawText(canvas, SmallFont, night::palette().status, night::palette().background, _date, ScreenSize / 2, 6);
     } else {
         drawMissed(canvas);
     }
@@ -416,13 +413,14 @@ void DashboardView::drawMissed(lgfx::LGFX_Sprite& canvas) const
 void DashboardView::drawClock(lgfx::LGFX_Sprite& canvas, int shift) const
 {
     const int y = ClockY + shift;
-    canvas.fillSmoothRoundRect(Margin, y, ScreenSize - Margin * 2, ClockHeight, TileRadius, TileColor);
+    canvas.fillSmoothRoundRect(Margin, y, ScreenSize - Margin * 2, ClockHeight, TileRadius, night::palette().tile);
     canvas.setTextDatum(lgfx::textdatum_t::middle_center);
-    drawText(canvas, ClockFont, TextColor, TileColor, _time, ScreenSize / 2 - (_half.empty() ? 0 : 20),
-             y + ClockHeight / 2 - 2);
+    drawText(canvas, ClockFont, night::palette().text, night::palette().tile, _time,
+             ScreenSize / 2 - (_half.empty() ? 0 : 20), y + ClockHeight / 2 - 2);
     if (!_half.empty()) {
         canvas.setTextDatum(lgfx::textdatum_t::middle_right);
-        drawText(canvas, TextFont, SecondaryColor, TileColor, _half, ScreenSize - Margin - 10, y + ClockHeight - 18);
+        drawText(canvas, TextFont, night::palette().secondary, night::palette().tile, _half, ScreenSize - Margin - 10,
+                 y + ClockHeight - 18);
     }
 }
 
@@ -431,26 +429,30 @@ void DashboardView::drawWeather(lgfx::LGFX_Sprite& canvas, int shift) const
     using Kind  = weather::Outlook::Kind;
     const int y = TileY + shift;
     const int x = Margin;
-    canvas.fillSmoothRoundRect(x, y, TileWidth, TileHeight, TileRadius, TileColor);
+    canvas.fillSmoothRoundRect(x, y, TileWidth, TileHeight, TileRadius, night::palette().tile);
     canvas.setTextDatum(lgfx::textdatum_t::middle_center);
     const int center = x + TileWidth / 2;
     // What happened to the update takes the place of the lower line.
     const auto caption = [this](std::string text) { return _weather_note.empty() ? std::move(text) : _weather_note; };
     if (_outlook.kind == Kind::None) {
-        weather::drawSky(canvas, center, y + 28, 44, TileColor, weather::Sky::PartlyCloudy, false);
-        drawText(canvas, SmallFont, SecondaryColor, TileColor, caption(_place ? "Update" : "Set city"), center, y + 58);
+        weather::drawSky(canvas, center, y + 28, 44, night::palette().tile, weather::Sky::PartlyCloudy, false);
+        drawText(canvas, SmallFont, night::palette().secondary, night::palette().tile,
+                 caption(_place ? "Update" : "Set city"), center, y + 58);
         return;
     }
-    weather::drawSky(canvas, x + 27, y + 28, 40, TileColor, _outlook.sky, _outlook.night);
+    weather::drawSky(canvas, x + 27, y + 28, 40, night::palette().tile, _outlook.sky, _outlook.night);
     if (_outlook.kind == Kind::Now) {
-        drawText(canvas, TitleFont, TextColor, TileColor, degrees(_outlook.temperature), x + 71, y + 28);
-        drawText(canvas, SmallFont, SecondaryColor, TileColor,
+        drawText(canvas, TitleFont, night::palette().text, night::palette().tile, degrees(_outlook.temperature), x + 71,
+                 y + 28);
+        drawText(canvas, SmallFont, night::palette().secondary, night::palette().tile,
                  caption(std::to_string(_outlook.maximum) + " / " + std::to_string(_outlook.minimum)), center, y + 58);
         return;
     }
     // An old forecast only tells the day.
-    drawText(canvas, TitleFont, TextColor, TileColor, degrees(_outlook.maximum), x + 71, y + 28);
-    drawText(canvas, SmallFont, SecondaryColor, TileColor, caption("Low " + degrees(_outlook.minimum)), center, y + 58);
+    drawText(canvas, TitleFont, night::palette().text, night::palette().tile, degrees(_outlook.maximum), x + 71,
+             y + 28);
+    drawText(canvas, SmallFont, night::palette().secondary, night::palette().tile,
+             caption("Low " + degrees(_outlook.minimum)), center, y + 58);
 }
 
 void DashboardView::drawShortcut(lgfx::LGFX_Sprite& canvas, int shift) const
@@ -458,7 +460,7 @@ void DashboardView::drawShortcut(lgfx::LGFX_Sprite& canvas, int shift) const
     using Kind       = launcher::Shortcut::Kind;
     const int y      = TileY + shift;
     const int center = ShortcutX + TileWidth / 2;
-    canvas.fillSmoothRoundRect(ShortcutX, y, TileWidth, TileHeight, TileRadius, TileColor);
+    canvas.fillSmoothRoundRect(ShortcutX, y, TileWidth, TileHeight, TileRadius, night::palette().tile);
     std::string text;
     if (_tile.shortcut.kind == Kind::Pet) {
         pet::draw(canvas, _pet, center, y + 49, 38, {});
@@ -474,8 +476,8 @@ void DashboardView::drawShortcut(lgfx::LGFX_Sprite& canvas, int shift) const
     }
     canvas.setTextDatum(lgfx::textdatum_t::middle_center);
     canvas.setFont(&SmallFont);
-    drawText(canvas, SmallFont, SecondaryColor, TileColor, fitText(canvas, &SmallFont, text, TileWidth - 14), center,
-             y + 60);
+    drawText(canvas, SmallFont, night::palette().secondary, night::palette().tile,
+             fitText(canvas, &SmallFont, text, TileWidth - 14), center, y + 60);
 }
 
 // Each point is the average of four.
@@ -491,6 +493,7 @@ void DashboardView::shrinkIcon()
     gfx::ImageReader reader(*icon);
     _icon.reserve(static_cast<std::size_t>(IconSize) * IconSize);
     for (int y = 0; y < IconSize && reader.read(rows.data(), rows.size()); ++y) {
+        gfx::replaceIconBackground(rows.data(), rows.size(), night::palette().tile);
         const auto* pixels = reinterpret_cast<const lgfx::swap565_t*>(rows.data());
         for (int x = 0; x < IconSize; ++x) {
             const auto* corner = pixels + x * 2;

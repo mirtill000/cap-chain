@@ -14,7 +14,7 @@
 
 namespace settings {
 
-SavedNetworksPage::SavedNetworksPage() : _list(NetworkTheme)
+SavedNetworksPage::SavedNetworksPage() : _list(networkTheme())
 {
 }
 
@@ -32,7 +32,7 @@ void SavedNetworksPage::init()
 
 std::uint32_t SavedNetworksPage::transitionBackgroundColor() const
 {
-    return NetworkTheme.background;
+    return networkTheme().background;
 }
 
 void SavedNetworksPage::refresh()

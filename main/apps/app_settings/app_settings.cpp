@@ -16,6 +16,7 @@
 #include <apps/app_remotes/remote_book.h>
 #include <array>
 #include <apps/common/audio/audio.h>
+#include <apps/common/night/night.h>
 #include <apps/common/screen_off/screen_off.h>
 #include <apps/common/screensaver/screensaver.h>
 #include <assets/assets.h>
@@ -112,6 +113,7 @@ void AppSettings::onOpen()
         return;
     }
 
+    _theme_color = settings::view::currentTheme().background;
     openRootMenu();
 
     // For the tile of the dashboard.
@@ -510,6 +512,15 @@ void AppSettings::openDevicePage(DevicePage page)
                                             }
                                             return true;
                                         });
+            display.addItem<RollerItem>(
+                "Night Mode", std::vector<std::string_view>(std::begin(night::Names), std::end(night::Names)),
+                static_cast<int>(night::mode()), false, RollerItem::ChangedCallback{}, [this](int index) {
+                    if (!night::setMode(static_cast<night::Mode>(index))) {
+                        mclog::tagError(getAppInfo().name, "failed to save the night mode");
+                        return false;
+                    }
+                    return true;
+                });
             display.addItem<ActionItem>("Preview Screensaver", [this]() { _preview_screensaver_requested = true; });
             break;
         }

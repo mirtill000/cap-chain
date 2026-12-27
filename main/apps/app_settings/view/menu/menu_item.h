@@ -42,6 +42,9 @@ struct Theme {
 
 inline constexpr Theme DefaultTheme{};
 
+// Darker in the night mode.
+const Theme& currentTheme();
+
 struct ItemVisualState {
     Frame frame;
     const Theme& theme;

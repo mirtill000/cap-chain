@@ -114,3 +114,4 @@ capitano_test(beat_rules_test
 capitano_test(polygon_test
     "${ROOT}/main/apps/common/gfx/polygon.cpp"
 )
+capitano_test(night_test)

@@ -123,7 +123,9 @@ private:
     std::vector<MenuSection> _sections;
     std::vector<SectionLayout> _section_layouts;
     std::vector<ItemLayout> _item_layouts;
-    Theme _theme = DefaultTheme;
+    Theme _theme = currentTheme();
+    // It does not follow the night mode.
+    bool _own_theme = false;
     OverlayDrawCallback _overlay_draw_callback;
     OverlayDrawCallback _underlay_draw_callback;
     RenderState _render_state;

@@ -12,13 +12,10 @@
 namespace settings {
 
 // The colors of the menus for the shared lists.
-inline constexpr ::view::ListTheme NetworkTheme = {
-    .background = view::DefaultTheme.background,
-    .surface    = view::DefaultTheme.surface,
-    .text       = view::DefaultTheme.text,
-    .secondary  = view::DefaultTheme.secondaryText,
-    .accent     = view::DefaultTheme.accent,
-    .track      = view::DefaultTheme.track,
-};
+inline ::view::ListTheme networkTheme()
+{
+    const auto& theme = view::currentTheme();
+    return {theme.background, theme.surface, theme.text, theme.secondaryText, theme.accent, theme.track};
+}
 
 }  // namespace settings

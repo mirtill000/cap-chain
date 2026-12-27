@@ -53,6 +53,8 @@ private:
     screensaver::Controller _screensaver;
     std::uint32_t _last_input_poll = 0;
     std::uint32_t _used_at         = 0;
+    // The colors that are shown.
+    bool _night = false;
 
     // Folders are carousels inside the launcher, so a closed app returns to the
     // folder it was opened from. Switching waits until the view has finished updating.

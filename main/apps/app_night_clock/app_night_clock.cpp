@@ -102,6 +102,7 @@ void AppNightClock::onOpen()
 void AppNightClock::onRunning()
 {
     screen_off::stayOn();
+    screen_off::keepLight();
     const std::uint32_t now = GetHAL().millis();
     // An alarm must be seen: it rings with the usual brightness, then the night comes back.
     if (alarms::service().waiting()) {

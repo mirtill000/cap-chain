@@ -8,6 +8,7 @@
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
+#include <apps/common/night/night.h>
 #include <assets/assets.h>
 #include <cmath>
 #include <hal/hal.h>
@@ -131,6 +132,27 @@ void setSpringResponse(AnimateVector2& animation, float visualDuration, float bo
 
 namespace settings::view {
 
+const Theme& currentTheme()
+{
+    static constexpr Theme NightTheme = {
+        .background       = 0x1F1928,
+        .surface          = 0x382D46,
+        .surfaceEditing   = 0x9E7FBA,
+        .text             = 0xE6DAF1,
+        .textEditing      = 0xFFFFFF,
+        .secondaryText    = 0xA994B8,
+        .selector         = 0x9E7FBA,
+        .track            = 0x524362,
+        .trackEditing     = 0x806696,
+        .accent           = 0xB296CC,
+        .accentEditing    = 0xE9DAF8,
+        .controlHighlight = 0xFFFFFF,
+        .disabledSurface  = 0x2C2636,
+        .disabledText     = 0x6F657C,
+    };
+    return night::active() ? NightTheme : DefaultTheme;
+}
+
 bool MenuView::RenderState::operator==(const RenderState& other) const
 {
     return cameraX == other.cameraX && cameraY == other.cameraY && selectorX == other.selectorX &&
@@ -242,6 +264,7 @@ void MenuView::destroy()
 void MenuView::setTheme(const Theme& theme)
 {
     _theme            = theme;
+    _own_theme        = true;
     _render_requested = true;
 }
 
@@ -488,6 +511,10 @@ void MenuView::configurePageTransitionAnimations()
 
 void MenuView::onUpdate(std::uint32_t currentTime)
 {
+    if (!_own_theme && _theme.background != currentTheme().background) {
+        _theme            = currentTheme();
+        _render_requested = true;
+    }
     const float current_time = static_cast<float>(currentTime) / 1000.0F;
     _selector_transition_mix.update(current_time);
     _edit_mix.update(current_time);

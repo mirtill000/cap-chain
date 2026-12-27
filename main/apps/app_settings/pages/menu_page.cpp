@@ -68,7 +68,7 @@ TransitionSurface MenuPage::transitionSurface() const
 
 std::uint32_t MenuPage::transitionBackgroundColor() const
 {
-    return view::DefaultTheme.background;
+    return view::currentTheme().background;
 }
 
 }  // namespace settings

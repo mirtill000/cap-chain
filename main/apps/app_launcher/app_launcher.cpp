@@ -13,6 +13,7 @@
 #endif
 #include <apps/app_alarms/alarm_service.h>
 #include <apps/common/audio/audio.h>
+#include <apps/common/night/night.h>
 #include <apps/common/screen_off/screen_off.h>
 #include <apps/common/toast/toast.h>
 #include <hal/hal.h>
@@ -22,7 +23,11 @@
 namespace {
 
 // Of the selector: it covers the screen between the dashboard and the carousel.
-constexpr std::uint32_t MenuColor       = 0x899BB9;
+std::uint32_t menuColor()
+{
+    return night::palette().selector;
+}
+
 constexpr std::uint32_t InputIntervalMs = 20;
 // Then the display turns off as in the apps.
 constexpr std::uint32_t ScreensaverMs = 5 * 60 * 1000;
@@ -54,7 +59,7 @@ void AppLauncher::onLauncherOpen()
         // First launch after boot: keep the HAL splash on screen while the
         // backlight fades up, then hold it briefly before revealing the launcher.
         _boot_splash_pending = false;
-        _boot_fade_target    = GetHAL().getBackLightBrightness();
+        _boot_fade_target    = night::light(GetHAL().getBackLightBrightness());
         _boot_fade_start     = GetHAL().millis();
         _boot_fading         = true;
     } else {
@@ -165,7 +170,7 @@ std::uint32_t AppLauncher::_app_color(int appId)
             return *static_cast<const std::uint32_t*>(app.info.userData);
         }
     }
-    return MenuColor;
+    return menuColor();
 }
 
 void AppLauncher::_update_dashboard(std::uint32_t now, input::KeyEvent event)
@@ -180,7 +185,7 @@ void AppLauncher::_update_dashboard(std::uint32_t now, input::KeyEvent event)
         _dashboard.reset();
         _on_dashboard = false;
         _root_index   = std::max(_root_index, 0);
-        _create_view(MenuColor);
+        _create_view(menuColor());
         return;
     }
     const int app = _dashboard_app(*_dashboard_item);
@@ -245,6 +250,7 @@ void AppLauncher::onLauncherRunning()
         GetHAL().presentGfx();
     }
     if (_boot_fading) {
+        screen_off::keepLight();
         constexpr std::uint32_t BootFadeDurationMs = 500;
         const auto now                             = GetHAL().millis();
         const std::uint32_t elapsed                = now - _boot_fade_start;
@@ -287,6 +293,10 @@ void AppLauncher::onLauncherRunning()
     if (activity) {
         _used_at = now;
     }
+    if (_night != night::active()) {
+        _night = night::active();
+        _view ? _view->redraw() : _dashboard->redraw();
+    }
     const bool was_active = _screensaver.active();
     const bool consumed   = _screensaver.update(now, activity);
     if (was_active && !_screensaver.active()) {
@@ -306,7 +316,7 @@ void AppLauncher::onLauncherRunning()
     _update_folder();
     if (_dashboard_to_open) {
         _dashboard_to_open = false;
-        _create_dashboard(view::DashboardView::Item::Menu, MenuColor);
+        _create_dashboard(view::DashboardView::Item::Menu, menuColor());
     }
 }
 

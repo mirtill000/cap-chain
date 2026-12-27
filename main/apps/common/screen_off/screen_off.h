@@ -23,6 +23,9 @@ void fade(float time);
 // Gives back the usual light.
 void endFade();
 
+// Call it at each frame of an app that sets the light by itself: the night mode does not change it.
+void keepLight();
+
 // Called by the main loop after the app.
 void update(std::uint32_t now);
 

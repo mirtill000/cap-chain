@@ -8,6 +8,7 @@
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/gfx/image.h>
+#include <apps/common/night/night.h>
 #include <apps/common/audio/audio.h>
 #include <apps/common/toast/toast.h>
 #include <assets/assets.h>
@@ -47,12 +48,6 @@ constexpr int IndicatorMoreSize   = 4;
 constexpr int IndicatorMaximum    = 13;
 constexpr int IndicatorStep       = 16;
 
-constexpr std::uint32_t BackgroundColor   = 0xCBDEEE;
-constexpr std::uint32_t SelectorColor     = 0x899BB9;
-constexpr std::uint32_t PanelColor        = 0x6C7FA2;
-constexpr std::uint32_t IndicatorColor    = 0x7C8FAE;
-constexpr std::uint32_t IndicatorDimColor = 0x9CAFC8;
-constexpr std::uint32_t TileColor         = 0xF4F4F5;
 constexpr std::uint32_t DefaultThemeColor = 0x63717D;
 
 constexpr float SelectorPositionVisualDuration   = 0.4F;
@@ -126,7 +121,15 @@ void drawImage(lgfx::LGFX_Sprite& canvas, const gfx_image_dsc_t* image, int x, i
         !isVisible(x, y, IconImageSize, IconImageSize)) {
         return;
     }
-    gfx::drawImage(canvas, *image, x, y);
+    gfx::drawIcon(canvas, *image, x, y, night::palette().tile);
+}
+
+view::StatusBarPalette statusPalette()
+{
+    view::StatusBarPalette palette;
+    palette.background = night::palette().background;
+    palette.foreground = night::palette().status;
+    return palette;
 }
 
 // With many pages the dots slide, and a small one at an end says that there are more.
@@ -141,7 +144,7 @@ void drawPageIndicator(lgfx::LGFX_Sprite& canvas, int pageCount, int selectedInd
         const int dot_size  = selected ? IndicatorActiveSize : (more ? IndicatorMoreSize : IndicatorDotSize);
         const int center_x  = ScreenWidth / 2 + place * IndicatorStep - (shown - 1) * IndicatorStep / 2;
         drawRectangle(canvas, center_x - dot_size / 2, IndicatorY - dot_size / 2, dot_size, dot_size,
-                      selected ? IndicatorColor : IndicatorDimColor, dot_size / 2);
+                      selected ? night::palette().indicator : night::palette().indicatorDim, dot_size / 2);
     }
 }
 
@@ -239,7 +242,7 @@ void LauncherView::init(std::vector<mooncake::AppProps_t> appProps, int restoreI
         getSelectorShape().teleport(ScreenWidth, ScreenHeight);
 
         _selector_color.teleport(transitionColor.value_or(selectedThemeColor()));
-        _selector_color.move(SelectorColor);
+        _selector_color.move(night::palette().selector);
     } else {
         _is_restoring                = false;
         _panel_selected_index        = 0;
@@ -247,8 +250,8 @@ void LauncherView::init(std::vector<mooncake::AppProps_t> appProps, int restoreI
         getCamera().teleport(initial_camera_x, 0.0F);
         getSelectorPostion().teleport(initial_camera_x + ScreenWidth / 2.0F, 0.0F);
         getSelectorShape().teleport(0.0F, 0.0F);
-        _selector_color.teleport(BackgroundColor);
-        _selector_color.move(SelectorColor);
+        _selector_color.teleport(night::palette().background);
+        _selector_color.move(night::palette().selector);
     }
 
     _name_visible        = true;
@@ -470,7 +473,7 @@ void LauncherView::onRender()
     const float selector_y = selector_position.y - camera.y - SelectorPadding +
                              (selector_shape.y + SelectorPadding * 2.0F - selector_height) * 0.5F;
     const std::uint32_t selector_color =
-        color::blend_in_opacity(color::Rgb_t(_selector_color.toHex()), color::Rgb_t(BackgroundColor),
+        color::blend_in_opacity(color::Rgb_t(_selector_color.toHex()), color::Rgb_t(night::palette().background),
                                 motion * MotionColorFade)
             .toHex();
     const RenderState next_state = {
@@ -600,7 +603,7 @@ void LauncherView::onClick()
     const auto camera = getCamera().directValue();
     open({camera.x, camera.y, static_cast<float>(ScreenWidth), static_cast<float>(ScreenHeight)});
     const auto theme_color = selectedThemeColor();
-    _selector_color.teleport(SelectorColor);
+    _selector_color.teleport(night::palette().selector);
     _selector_color.move(theme_color);
     _selector_foreground = true;
     onRender();
@@ -624,14 +627,14 @@ void LauncherView::_update_camera_keyframe()
 void LauncherView::draw() const
 {
     auto& canvas = GetHAL().gfxCanvas();
-    canvas.clear(BackgroundColor);
+    canvas.clear(night::palette().background);
 
     const auto draw_selector = [&]() {
         drawRectangle(canvas, _render_state.selectorX, _render_state.selectorY, _render_state.selectorWidth,
                       _render_state.selectorHeight, _render_state.selectorColor, SelectorRadius);
     };
 
-    _status_bar.draw(canvas);
+    _status_bar.draw(canvas, statusPalette());
     drawPageIndicator(canvas, static_cast<int>(_app_props.size()), _render_state.indicatorIndex);
 
     if (!_render_state.selectorForeground) {
@@ -645,18 +648,18 @@ void LauncherView::draw() const
             continue;
         }
 
-        drawRectangle(canvas, card_x, card_y, IconSize, IconSize, TileColor, IconRadius);
+        drawRectangle(canvas, card_x, card_y, IconSize, IconSize, night::palette().tile, IconRadius);
         drawImage(canvas, static_cast<const gfx_image_dsc_t*>(_app_props[index].info.icon), card_x + IconImageInset,
                   card_y + IconImageInset);
     }
 
-    drawRectangle(canvas, PanelX, _render_state.panelY, PanelWidth, PanelHeight, PanelColor, PanelRadius);
+    drawRectangle(canvas, PanelX, _render_state.panelY, PanelWidth, PanelHeight, night::palette().panel, PanelRadius);
     if (_render_state.nameVisible && _panel_selected_index >= 0 &&
         _panel_selected_index < static_cast<int>(_app_props.size())) {
         canvas.setTextSize(1);
         canvas.setTextDatum(lgfx::textdatum_t::top_center);
         canvas.setTextColor(0xFFFFFF);
-        canvas.setBaseColor(PanelColor);
+        canvas.setBaseColor(night::palette().panel);
         canvas.setFont(&NameFont);
         canvas.drawString(_app_props[static_cast<std::size_t>(_panel_selected_index)].info.name.c_str(),
                           ScreenWidth / 2, _render_state.panelY + 11);
@@ -665,7 +668,7 @@ void LauncherView::draw() const
     if (_render_state.selectorForeground) {
         draw_selector();
     }
-    getToastManager().draw(canvas, BackgroundColor);
+    getToastManager().draw(canvas, night::palette().background);
 }
 
 }  // namespace view

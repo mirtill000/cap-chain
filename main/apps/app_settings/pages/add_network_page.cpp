@@ -33,7 +33,7 @@ bool supported(WifiSecurity security)
 
 namespace settings {
 
-AddNetworkPage::AddNetworkPage() : _list(NetworkTheme)
+AddNetworkPage::AddNetworkPage() : _list(networkTheme())
 {
 }
 
@@ -54,7 +54,7 @@ void AddNetworkPage::init()
 
 std::uint32_t AddNetworkPage::transitionBackgroundColor() const
 {
-    return _step == Step::Done ? SuccessBackgroundColor : NetworkTheme.background;
+    return _step == Step::Done ? SuccessBackgroundColor : networkTheme().background;
 }
 
 void AddNetworkPage::listen()
@@ -127,7 +127,7 @@ void AddNetworkPage::choose()
     GetHAL().stopWifiScan();
     _scanning = false;
     _typing =
-        ::view::NameView::password(NetworkTheme, ::view::asciiText(_chosen.ssid), ShortestPassword, LongestPassword);
+        ::view::NameView::password(networkTheme(), ::view::asciiText(_chosen.ssid), ShortestPassword, LongestPassword);
     _step = Step::Type;
 }
 
@@ -245,7 +245,7 @@ void AddNetworkPage::drawMessage() const
     canvas.setTextSize(1);
     canvas.setTextDatum(lgfx::textdatum_t::middle_center);
     canvas.setBaseColor(background);
-    canvas.setTextColor(done ? SuccessTextColor : NetworkTheme.text);
+    canvas.setTextColor(done ? SuccessTextColor : networkTheme().text);
     canvas.setFont(&MessageFont);
     canvas.drawString(done ? "Network saved!" : "Connecting to", 120, done ? 120 : 106);
     if (!done) {
