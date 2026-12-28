@@ -5,8 +5,11 @@
  */
 #include "app_remotes.h"
 
+#include "clean_signal.h"
+
 #include <algorithm>
 #include <apps/app_launcher/shortcut.h>
+#include <apps/app_quick_keys/key_store.h>
 #include <apps/app_settings/view/menu/action_item.h>
 #include <apps/app_settings/view/menu/roller_item.h>
 #include <apps/common/audio/audio.h>
@@ -451,6 +454,7 @@ void AppRemotes::buildMacro()
     addAction("Rename", [this, index]() {
         typeName(_book.macros[index].name, [this, index](std::string name) {
             launcher::renameMacroShortcut(_book.macros[index].name, name);
+            quick_keys::renameMacro(_book.macros[index].name, name);
             _book.macros[index].name = std::move(name);
             saveBook();
             back();
@@ -459,6 +463,7 @@ void AppRemotes::buildMacro()
     addAction("Delete", [this, index]() {
         confirm("Delete " + _book.macros[index].name + "?", [this, index]() {
             launcher::removeMacroShortcut(_book.macros[index].name);
+            quick_keys::forgetMacro(_book.macros[index].name);
             _book.macros.erase(_book.macros.begin() + static_cast<std::ptrdiff_t>(index));
             saveBook();
             back(_pages.size() - 1);
@@ -583,7 +588,7 @@ void AppRemotes::updateRepeat(std::uint32_t now)
     if (!GetHAL().btnA.isPressed()) {
         _held_slot.reset();
     } else if (!_player.playing() && !_worker.busy() && now - _held_since >= RepeatAfterMs) {
-        play({{*_held_slot, RepeatGapMs}}, {}, false);
+        play({{*_held_slot, RepeatGapMs}}, {}, false, true);
     }
 }
 
@@ -680,9 +685,12 @@ void AppRemotes::storeCopiedSignal(IrRawSignal signal)
     const std::size_t remote = page().parent;
     const auto slot =
         _copy_button.has_value() ? _book.remotes[remote].buttons[*_copy_button].slot : findFreeSlot(_book).value_or(0);
+    // Shown to know that it will leave as the original one does.
+    const auto message         = onlyMessage(signal);
+    const std::string protocol = message ? ", " + message->protocol : std::string();
     _worker.post(
         [slot, signal = std::move(signal)]() { return slot >= FirstSlot && GetHAL().saveIrRawSignal(slot, signal); },
-        [this, remote, slot](bool saved) {
+        [this, remote, slot, protocol](bool saved) {
             if (saved) {
                 if (!_copy_button.has_value()) {
                     auto& buttons = _book.remotes[remote].buttons;
@@ -691,7 +699,7 @@ void AppRemotes::storeCopiedSignal(IrRawSignal signal)
                     _pages[_pages.size() - 2].selected = static_cast<int>(buttons.size()) - 1;
                 }
                 audio::play_ui_sfx(audio::UiSfx::Confirm);
-                _status      = {StatusContent::Kind::Success, "Copied", _copy_name};
+                _status      = {StatusContent::Kind::Success, "Copied", _copy_name + protocol};
                 _copy_closes = GetHAL().millis() + CopiedShownMs;
             } else {
                 audio::play_ui_sfx(audio::UiSfx::Boundary);
@@ -707,6 +715,7 @@ void AppRemotes::deleteButton(std::size_t remote, std::size_t button)
     const std::size_t slot = buttons[button].slot;
     buttons.erase(buttons.begin() + static_cast<std::ptrdiff_t>(button));
     removeSteps(_book, slot);
+    quick_keys::forgetSignals({slot});
     saveBook();
     _worker.post([slot]() { return GetHAL().removeIrRawSignal(slot); });
     back(2);
@@ -719,6 +728,7 @@ void AppRemotes::deleteRemote(std::size_t remote)
         slots.push_back(button.slot);
         removeSteps(_book, button.slot);
     }
+    quick_keys::forgetSignals(slots);
     _book.remotes.erase(_book.remotes.begin() + static_cast<std::ptrdiff_t>(remote));
     saveBook();
     _worker.post([slots]() {
@@ -821,13 +831,13 @@ void AppRemotes::drawFiles() const
 
 /* -------------------------------- Playback -------------------------------- */
 
-void AppRemotes::play(std::vector<Step> steps, std::string title, bool visible)
+void AppRemotes::play(std::vector<Step> steps, std::string title, bool visible, bool held)
 {
     if (visible) {
         _status = {StatusContent::Kind::Running, std::move(title), {}, 0, static_cast<int>(steps.size())};
     }
     _playing_visible = visible;
-    _player.start(std::move(steps), GetHAL().millis());
+    _player.start(std::move(steps), GetHAL().millis(), held);
     if (visible) {
         open({.page = Page::Run});
     }

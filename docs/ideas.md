@@ -8,6 +8,9 @@ Nothing is decided: only what the user chooses gets made. (E) improvement, (N) n
 Proposed in chat with codes C (Assistant) and M (pocket tools). **Done, 0.34.0:** M15 timers with a name, M25 Your Turn. The others
 wait for the choice of the user.
 
+Codes F are ideas from the Unleashed firmware. **Done, 0.35.0:** F1 known protocols, F2 Quick Keys, F12 Meteor Field
+(`docs/quick-keys-and-meteors.md`). BadUSB and USB typing were left out: no HID payloads. X are defensive ideas for Lab, still to choose.
+
 ## Second series, after 0.23.0
 
 The codes are for choosing: D Daily, L Lab, T Tools, G Games, S system.

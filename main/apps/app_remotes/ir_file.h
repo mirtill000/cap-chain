@@ -32,7 +32,7 @@ IrFileResult readIrFile(std::string_view text,
                         const std::function<bool(std::string_view name, IrRawSignal signal)>& onSignal);
 
 std::string irFileHeader();
-// NEC and Samsung commands are written as such, the rest with all durations.
+// The messages of known protocols are written as such, the rest with all durations.
 std::string irFileSignal(std::string_view name, const IrRawSignal& signal);
 
 // A name that fits in the list of buttons.

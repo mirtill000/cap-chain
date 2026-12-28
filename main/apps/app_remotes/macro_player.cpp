@@ -5,17 +5,27 @@
  */
 #include "macro_player.h"
 
+#include "clean_signal.h"
+
 #include <hal/hal.h>
 #include <memory>
 #include <utility>
 
+namespace {
+
+// Of the last press, for the protocols that tell it from a button that is held.
+bool toggle = false;
+
+}  // namespace
+
 namespace remotes {
 
-void MacroPlayer::start(std::vector<Step> steps, std::uint32_t now)
+void MacroPlayer::start(std::vector<Step> steps, std::uint32_t now, bool held)
 {
     stop();
     _steps   = std::move(steps);
     _playing = true;
+    _held    = held;
     _next    = now;
 }
 
@@ -48,12 +58,15 @@ MacroPlayer::Event MacroPlayer::update(std::uint32_t now)
     _loading        = true;
     // One signal at a time: a long macro would not fit in the internal memory.
     auto signal = std::make_shared<IrRawSignal>();
+    if (!_held) {
+        toggle = !toggle;
+    }
     _worker.post(
-        [signal, slot = step.slot]() {
+        [signal, slot = step.slot, changed = toggle]() {
             if (!GetHAL().loadIrRawSignal(slot, *signal)) {
                 return false;
             }
-            *signal = withRequiredRepeats(std::move(*signal));
+            *signal = withRequiredRepeats(cleanSignal(std::move(*signal), changed));
             return true;
         },
         [this, signal, wait = step.waitMs, generation = _generation](bool loaded) {

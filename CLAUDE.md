@@ -53,6 +53,7 @@ States: `to do`, `in progress`, `compiled`, `seen in the simulator`, `tried on t
 | B2 | Battery (0.31.0, green LED off in standby in 0.31.1, deep rest and half light in 0.32.0): the panel sleeps, longer sleep of the processor, 240/80 MHz, amplifier off in silence, forgotten radios closed, Power Off, page Battery in Settings | compiled and seen in the simulator, no current measured | `docs/battery.md`, `docs/ui/battery/` |
 | T | Reliability (0.33.0): time from the network, cities with daylight saving time, long texts out of the settings memory, Check-up in Settings | compiled and seen in the simulator | `docs/reliability.md`, `docs/ui/reliability/` |
 | N | Timers with a name, Your Turn (coin, draw, teams, turn clock), all the LEDs off in standby (0.34.0) | compiled and seen in the simulator, LEDs only compiled | `docs/timers-and-turns.md`, `docs/ui/turns/` |
+| X | Known infrared protocols sent clean, Quick Keys, Meteor Field (0.35.0) | compiled and seen in the simulator | `docs/quick-keys-and-meteors.md`, `docs/ui/quick-keys/` |
 
 ### Resuming
 
@@ -63,7 +64,7 @@ Update this section before every interruption: what is halfway, what blocks, nex
 - **AI assistant:** steps 1-3 done in 0.25.0, tests in `docs/ai-assistant.md`. Next, on request: Note taker and voice.
   The user enters the key from the phone: never in chat, in the repository or in the logs.
 - **Towards 1.0:** the user has to choose among the proposals of `docs/version-1.0.md`.
-- **Next step:** the user was installing 0.24.0, outcome not reported; ok asked for the flash of 0.34.0 (0.26.0 to
+- **Next step:** the user was installing 0.24.0, outcome not reported; ok asked for the flash of 0.35.0 (0.26.0 to
   0.29.0 not reported). Tests of 0.30.0 in `docs/system.md`, Menu. Tests of 0.29.0 in `docs/shortcuts.md`. Tests of 0.28.0 in `docs/review-0.28.0.md`. Tests of Water and Pet
   in row Q. Tests of `docs/lan-ports.md` and `docs/phase-11.md`, first of all Power Save (the sleep of the processor cannot be
   tried in the simulator; if it gives trouble it is turned off in Settings, Display). Then those of `docs/system.md` and
@@ -111,8 +112,10 @@ Update this section before every interruption: what is halfway, what blocks, nex
 - Deep rest (0.32.0): after 5 minutes in the dark the panel and the codec have no current and the bus must stay silent. A new
   reading that goes on in the dark must keep its last value while `isDeepResting()`. `pmic()` and `ioe()` wake their chips: call them
   each time, do not keep the pointer. Next on request: deep sleep after 30 minutes (point 4 of the proposals, 0.33.0).
+- What deletes or renames signals and macros of Remotes must tell `quick_keys` (`key_store.h`) and `launcher::*MacroShortcut`. Simulator:
+  `CHAIN_CAPTAIN_SIMU_IR_STORED` gives a signal to the slots of a prepared `ir/remotes.dat`.
 - LEDs: only through `Hal::setRgbColor()`; in standby `hal::internal::ledsSetDark()` keeps them off. The red one of the charge is not ours.
-- Pocket tools and Assistant steps proposed in chat (codes C and M) wait for the user: `docs/ideas.md`, third series.
+- Pocket tools, Assistant steps and defensive ideas proposed in chat (codes C, M and X) wait for the user: `docs/ideas.md`, third series.
 - Clock: `Hal::clockChanges()` tells a clock that was set from daylight saving time. Between two local times use
   `alarms::realSecondsBetween()`, never a subtraction, if it becomes a real wait. Zones in `app_settings/time_zones.h`.
 - Settings memory (NVS) is 24 KB: a text longer than about 500 bytes goes in the storage, with `common/text_file`.

@@ -8,8 +8,6 @@
 #include <apps/app_remotes/ir_protocol.h>
 #include <numeric>
 
-using remotes::IrMessage;
-
 namespace {
 
 IrRawSignal encode(const char* protocol, std::uint32_t address, std::uint32_t command)
@@ -84,9 +82,11 @@ void testLimits()
     CHECK(!remotes::encodeMessage({"RCA", 0x10, 0}, signal));
     CHECK(!remotes::encodeMessage({"Pioneer", 0, 0x100}, signal));
     CHECK(!remotes::encodeMessage({"Unknown", 0, 0}, signal));
-    IrMessage message;
-    CHECK(remotes::decodeMessage(encode("Samsung32", 7, 2), message));
-    CHECK(message.protocol == "Samsung32" && message.address == 7 && message.command == 2);
+    CHECK(!remotes::encodeMessage({"NEC42ext", 1U << 26U, 0}, signal));
+    // 26 bits, then 16.
+    const auto wide = encode("NEC42ext", 0x2000001, 0x8001);
+    CHECK(wide.pulses.size() == 87);
+    CHECK(bitsOf(wide, 0, 26, 1000) == 0x2000001 && bitsOf(wide, 26, 16, 1000) == 0x8001);
 }
 
 }  // namespace

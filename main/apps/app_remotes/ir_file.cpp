@@ -5,6 +5,7 @@
  */
 #include "ir_file.h"
 
+#include "clean_signal.h"
 #include "ir_protocol.h"
 #include "remote_book.h"
 
@@ -266,10 +267,9 @@ std::string irFileHeader()
 std::string irFileSignal(std::string_view name, const IrRawSignal& signal)
 {
     std::string text = "#\nname: " + std::string(name) + "\n";
-    IrMessage message;
-    if (decodeMessage(signal, message)) {
-        return text + "type: parsed\nprotocol: " + message.protocol + "\naddress: " + bytesText(message.address) +
-               "\ncommand: " + bytesText(message.command) + "\n";
+    if (const auto message = onlyMessage(signal); message) {
+        return text + "type: parsed\nprotocol: " + message->protocol + "\naddress: " + bytesText(message->address) +
+               "\ncommand: " + bytesText(message->command) + "\n";
     }
     char duty[12] = {};
     std::snprintf(duty, sizeof(duty), "0.%03u000", static_cast<unsigned>(signal.dutyPermille % 1000U));

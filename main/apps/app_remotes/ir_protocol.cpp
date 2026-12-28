@@ -18,7 +18,6 @@ constexpr std::uint32_t SonyCarrier    = 40000;
 constexpr std::uint32_t PioneerCarrier = 40000;
 constexpr std::uint32_t PioneerPauseUs = 26000;
 constexpr std::uint32_t KaseikyoUnit   = 432;
-constexpr std::size_t FramePulses      = 67;
 
 // Builds a signal from marks and spaces of any length.
 class Builder {
@@ -98,16 +97,11 @@ std::uint32_t withInverse(std::uint32_t value, int count)
     return (value & mask) | (~value & mask) << count;
 }
 
-bool near(const IrRawPulse& pulse, std::uint32_t expected)
-{
-    return pulse.durationUs >= expected * 3 / 4 && pulse.durationUs <= expected * 5 / 4;
-}
-
 }  // namespace
 
 namespace remotes {
 
-bool encodeMessage(const IrMessage& message, IrRawSignal& signal)
+bool encodeMessage(const IrMessage& message, IrRawSignal& signal, bool toggle)
 {
     const auto fits = [&message](int address_bits, int command_bits) {
         return message.address >> address_bits == 0 && message.command >> command_bits == 0;
@@ -127,6 +121,10 @@ bool encodeMessage(const IrMessage& message, IrRawSignal& signal)
         addNec(signal, withInverse(address, 13), 26, withInverse(command, 8), 16);
         return true;
     }
+    if (protocol == "NEC42ext" && fits(26, 16)) {
+        addNec(signal, address, 26, command, 16);
+        return true;
+    }
     if (protocol == "Samsung32" && fits(8, 8)) {
         Builder builder(signal, NecCarrier);
         builder.add(true, 4500);
@@ -143,7 +141,7 @@ bool encodeMessage(const IrMessage& message, IrRawSignal& signal)
     }
     if ((protocol == "RC5" && fits(5, 6)) || (protocol == "RC5X" && fits(5, 7))) {
         // The second bit replaces the seventh bit of the command, inverted. The third changes at each press.
-        const std::uint32_t start = protocol == "RC5X" ? 0b100U : 0b110U;
+        const std::uint32_t start = (protocol == "RC5X" ? 0b100U : 0b110U) | (toggle ? 1U : 0U);
         Builder builder(signal, RcCarrier);
         addPhaseBits(builder, start << 11U | address << 6U | (command & 0x3FU), 14, 889, false);
         builder.finish();
@@ -197,52 +195,12 @@ bool encodeMessage(const IrMessage& message, IrRawSignal& signal)
         builder.add(false, 889);
         // Start and mode 0, then the wide bit that changes at each press.
         addPhaseBits(builder, 0b1000U, 4, 444, true);
-        addPhaseBits(builder, 0, 1, 889, true);
+        addPhaseBits(builder, toggle ? 1U : 0U, 1, 889, true);
         addPhaseBits(builder, address << 8U | command, 16, 444, true);
         builder.finish();
         return true;
     }
     return false;
-}
-
-bool decodeMessage(const IrRawSignal& signal, IrMessage& message)
-{
-    const auto& pulses = signal.pulses;
-    if (pulses.size() != FramePulses || signal.carrierFrequency < 36000 || signal.carrierFrequency > 40000) {
-        return false;
-    }
-    for (std::size_t index = 0; index < pulses.size(); ++index) {
-        if (pulses[index].high != (index % 2 == 0)) {
-            return false;
-        }
-    }
-    const bool nec = near(pulses[0], 9000);
-    if ((!nec && !near(pulses[0], 4500)) || !near(pulses[1], 4500) || !near(pulses.back(), 560)) {
-        return false;
-    }
-    std::uint32_t bits = 0;
-    for (std::size_t bit = 0; bit < 32; ++bit) {
-        const auto& space = pulses[3 + bit * 2];
-        const bool one    = near(space, 1690);
-        if (!near(pulses[2 + bit * 2], 560) || (!one && !near(space, 560))) {
-            return false;
-        }
-        bits |= (one ? 1U : 0U) << bit;
-    }
-
-    const std::uint32_t address = bits & 0xFFFFU;
-    const std::uint32_t command = bits >> 16U;
-    const bool command_checks   = command == withInverse(command & 0xFFU, 8);
-    if (!nec) {
-        message = {"Samsung32", address & 0xFFU, command & 0xFFU};
-        return command_checks && (address & 0xFFU) == address >> 8U;
-    }
-    if (command_checks && address == withInverse(address & 0xFFU, 8)) {
-        message = {"NEC", address & 0xFFU, command & 0xFFU};
-    } else {
-        message = {"NECext", address, command};
-    }
-    return true;
 }
 
 }  // namespace remotes

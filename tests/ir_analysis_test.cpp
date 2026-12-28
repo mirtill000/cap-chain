@@ -6,6 +6,7 @@
 #include "check.h"
 
 #include <apps/app_ir_analyzer/ir_analysis.h>
+#include <apps/app_remotes/clean_signal.h>
 #include <random>
 
 using remotes::IrMessage;
@@ -19,9 +20,9 @@ struct Protocol {
 };
 
 constexpr Protocol Protocols[] = {
-    {"NEC", 8, 8},     {"NECext", 16, 16}, {"NEC42", 13, 8}, {"Samsung32", 8, 8}, {"SIRC", 5, 7},
-    {"SIRC15", 8, 7},  {"SIRC20", 13, 7},  {"RC5", 5, 6},    {"RC5X", 5, 7},      {"Kaseikyo", 26, 10},
-    {"Pioneer", 8, 8}, {"RCA", 4, 8},      {"RC6", 8, 8},
+    {"NEC", 8, 8},     {"NECext", 16, 16}, {"NEC42", 13, 8}, {"Samsung32", 8, 8},  {"SIRC", 5, 7},
+    {"SIRC15", 8, 7},  {"SIRC20", 13, 7},  {"RC5", 5, 6},    {"RC5X", 5, 7},       {"Kaseikyo", 26, 10},
+    {"Pioneer", 8, 8}, {"RCA", 4, 8},      {"RC6", 8, 8},    {"NEC42ext", 26, 16},
 };
 
 std::mt19937 generator(7);
@@ -179,10 +180,63 @@ void testOthers()
     CHECK(!ir_analyzer::analyze(signal).message);
 }
 
+bool sameLengths(const IrRawSignal& one, const IrRawSignal& other)
+{
+    bool same = one.pulses.size() == other.pulses.size() && one.carrierFrequency == other.carrierFrequency;
+    for (std::size_t index = 0; same && index < one.pulses.size(); ++index) {
+        same = one.pulses[index].high == other.pulses[index].high &&
+               one.pulses[index].durationUs == other.pulses[index].durationUs;
+    }
+    return same;
+}
+
+void testCleanSignal()
+{
+    // What comes out of the receiver leaves again as the original remote sends it, with its carrier.
+    for (const auto& protocol : Protocols) {
+        for (int round = 0; round < 200; ++round) {
+            IrMessage message{protocol.name, bits(protocol.addressBits), bits(protocol.commandBits)};
+            if (message.protocol == "RC5X") {
+                message.command |= 0x40U;
+            }
+            IrRawSignal sent;
+            CHECK(remotes::encodeMessage(message, sent));
+            auto copied             = received(sent, 40, 30);
+            copied.carrierFrequency = 38000;
+            if (message.protocol == "Pioneer") {
+                // The capture ends at the pause between the two.
+                copied.pulses.resize(67);
+            }
+            CHECK(sameLengths(remotes::cleanSignal(copied, false), sent));
+            // The two kinds of press are read as the same message.
+            IrRawSignal other;
+            CHECK(remotes::encodeMessage(message, other, true));
+            const bool changes = message.protocol.rfind("RC", 0) == 0 && message.protocol != "RCA";
+            CHECK(sameLengths(sent, other) == !changes);
+            CHECK(sameLengths(remotes::cleanSignal(received(other, 40, 30), false), sent));
+        }
+    }
+    // Something else after a known message must not be lost, and an unknown signal does not change.
+    IrRawSignal signal;
+    CHECK(remotes::encodeMessage({"NEC", 0x04, 0x08}, signal));
+    CHECK(remotes::onlyMessage(signal).has_value());
+    signal.pulses.push_back({false, 40000});
+    signal.pulses.push_back({true, 9000});
+    signal.pulses.push_back({false, 2250});
+    signal.pulses.push_back({true, 560});
+    CHECK(!remotes::onlyMessage(signal) && sameLengths(remotes::cleanSignal(signal, false), signal));
+    IrRawSignal unknown;
+    unknown.carrierFrequency = 33000;
+    unknown.pulses           = {{true, 1000}, {false, 700}, {true, 300}, {false, 4000}, {true, 900}};
+    CHECK(sameLengths(remotes::cleanSignal(unknown, true), unknown));
+    CHECK(remotes::cleanSignal({}, true).pulses.empty());
+}
+
 }  // namespace
 
 int main()
 {
+    testCleanSignal();
     testEveryProtocol();
     testRepeatedPress();
     testParts();

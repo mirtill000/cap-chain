@@ -38,6 +38,7 @@ extern "C" void app_main(void)
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppQr>());
     // Everything that commands other devices.
     launcher::installInFolder(launcher::Folder::Control, std::make_unique<AppRemotes>());
+    launcher::installInFolder(launcher::Folder::Control, std::make_unique<AppQuickKeys>());
     launcher::installInFolder(launcher::Folder::Control, std::make_unique<AppUniversal>());
     launcher::installInFolder(launcher::Folder::Control, std::make_unique<AppBleRemote>());
     launcher::installInFolder(launcher::Folder::Control, std::make_unique<AppIrCopy>());
@@ -68,6 +69,7 @@ extern "C" void app_main(void)
     launcher::installInFolder(launcher::Folder::Motion, std::make_unique<AppGoneFishing>());
     launcher::installInFolder(launcher::Folder::Motion, std::make_unique<AppMoonLander>());
     launcher::installInFolder(launcher::Folder::Motion, std::make_unique<AppSkiSlalom>());
+    launcher::installInFolder(launcher::Folder::Motion, std::make_unique<AppMeteorField>());
     launcher::installInFolder(launcher::Folder::Motion, std::make_unique<AppSafeCracker>());
     launcher::installInFolder(launcher::Folder::Motion, std::make_unique<AppGyroPong>());
     launcher::installInFolder(launcher::Folder::Motion, std::make_unique<AppLighthouse>());

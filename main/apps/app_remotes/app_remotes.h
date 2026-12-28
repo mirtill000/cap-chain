@@ -107,7 +107,7 @@ private:
     void storeCopiedSignal(IrRawSignal signal);
     void deleteButton(std::size_t remote, std::size_t button);
     void deleteRemote(std::size_t remote);
-    void play(std::vector<remotes::Step> steps, std::string title, bool visible);
+    void play(std::vector<remotes::Step> steps, std::string title, bool visible, bool held = false);
     void saveBook();
     void notify(std::string_view message, bool error = false);
 

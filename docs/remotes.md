@@ -20,11 +20,11 @@ Limits: 12 remotes of 32 buttons, 128 signals in all, 12 macros of 16 steps, nam
 download each remote or add one. The address contains a random code and the page exists only while the screen is open; the
 connection is in plain text inside the local network.
 
-- It imports `raw` and, among the `parsed`, NEC, NECext, NEC42, Samsung32, SIRC, SIRC15, SIRC20, RC5, RC5X, RC6, Kaseikyo,
+- It imports `raw` and, among the `parsed`, NEC, NECext, NEC42, NEC42ext, Samsung32, SIRC, SIRC15, SIRC20, RC5, RC5X, RC6, Kaseikyo,
   Pioneer, RCA. Other protocols and carriers outside 20-60 kHz are counted as "Not supported".
 - The first 32 buttons of a file, as long as there are free places. A `raw` signal longer than 1024 pulses stops at the last
   pause of at least 5 ms; if there is none, it is discarded.
-- It exports single NEC, NECext and Samsung32 blocks as `parsed`, the rest as `raw` with all the durations.
+- It exports the messages of known protocols as `parsed` (all of them since 0.35.0), the rest as `raw` with all the durations.
 - The timings of the protocols are compared with the encoder of `ir-ctl` (v4l-utils) and with that of the Unleashed firmware
   (`docs/universal.md`).
 
@@ -33,8 +33,8 @@ connection is in plain text inside the local network.
 - Only one block is copied: the capture ends after 12 ms of silence or 512 pulses, as in IR Copy. Air conditioners that use
   several spaced blocks may not work.
 - Sony signals (SIRC) get the repetitions they require: three sends every 45 ms.
-- RC5 and RC6 (Philips and others) toggle a bit at each press: two equal sends in a row may count as one.
-- The carrier is always 38 kHz.
+- Unknown signals always leave at 38 kHz, because the receiver hides the carrier. Known ones leave clean, with their own carrier,
+  since 0.35.0: `docs/quick-keys-and-meteors.md`.
 
 ## Files
 

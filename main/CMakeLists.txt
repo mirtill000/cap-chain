@@ -62,6 +62,7 @@ set_source_files_properties(
     "apps/app_sand_art/sand_rules.cpp"
     "apps/app_spectrum/spectrum.cpp"
     "apps/app_tuner/pitch.cpp"
+    "apps/common/gfx/fill_polygon.cpp"
     "apps/common/gfx/image.cpp"
     "apps/common/gfx/polygon.cpp"
     "apps/common/rotated_picture/rotated_picture.cpp"

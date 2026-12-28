@@ -88,6 +88,7 @@ void addSpaceCandidates(const Pulses& frame, std::vector<IrMessage>& candidates)
             break;
         case 42:
             candidates.push_back({"NEC42", part(bits, 0, 13), part(bits, 26, 8)});
+            candidates.push_back({"NEC42ext", part(bits, 0, 26), part(bits, 26, 16)});
             break;
         case 48: {
             const std::uint64_t wide    = spaceBits(frame, 864);

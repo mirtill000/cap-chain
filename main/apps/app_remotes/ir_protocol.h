@@ -19,9 +19,8 @@ struct IrMessage {
     std::uint32_t command = 0;
 };
 
-// False for protocols that are not known, and for values that do not fit.
-bool encodeMessage(const IrMessage& message, IrRawSignal& signal);
-// Only recognizes single frames whose encoding gives the same command back: NEC, NECext and Samsung32.
-bool decodeMessage(const IrRawSignal& signal, IrMessage& message);
+// False for protocols that are not known, and for values that do not fit. RC5 and RC6 have a bit that changes at each
+// press: two equal ones in a row are a button that is held.
+bool encodeMessage(const IrMessage& message, IrRawSignal& signal, bool toggle = false);
 
 }  // namespace remotes

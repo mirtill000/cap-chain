@@ -78,6 +78,7 @@ capitano_test(known_devices_test
 )
 capitano_test(ir_analysis_test
     "${ROOT}/main/apps/app_ir_analyzer/ir_analysis.cpp"
+    "${ROOT}/main/apps/app_remotes/clean_signal.cpp"
     "${ROOT}/main/apps/app_remotes/ir_protocol.cpp"
 )
 target_include_directories(ir_analysis_test BEFORE PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/stub")
@@ -168,4 +169,10 @@ capitano_test(service_clues_test
 )
 capitano_test(turn_rules_test
     "${ROOT}/main/apps/app_your_turn/turn_rules.cpp"
+)
+capitano_test(key_sets_test
+    "${ROOT}/main/apps/app_quick_keys/key_sets.cpp"
+)
+capitano_test(meteor_rules_test
+    "${ROOT}/main/apps/app_meteor_field/meteor_rules.cpp"
 )

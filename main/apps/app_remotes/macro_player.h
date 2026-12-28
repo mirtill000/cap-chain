@@ -31,7 +31,8 @@ public:
     {
     }
 
-    void start(std::vector<Step> steps, std::uint32_t now);
+    // Held means that the button of the last signal is still down.
+    void start(std::vector<Step> steps, std::uint32_t now, bool held = false);
     void stop();
     Event update(std::uint32_t now);
 
@@ -55,6 +56,7 @@ private:
     bool _playing        = false;
     bool _loading        = false;
     bool _failed         = false;
+    bool _held           = false;
     std::uint32_t _next  = 0;
     unsigned _generation = 0;
 };

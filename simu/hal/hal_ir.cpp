@@ -35,14 +35,13 @@ bool isValidSignal(const IrRawSignal& signal)
                        [](const IrRawPulse& pulse) { return pulse.durationUs != 0; });
 }
 
-// CHAIN_CAPTAIN_SIMU_IR lists the signals to receive in turn, such as NEC:4:8,SIRC:1:15.
-bool configuredSignal(IrRawSignal& signal)
+// A list of signals, such as NEC:4:8,SIRC:1:15.
+bool configuredSignal(const char* variable, std::size_t number, IrRawSignal& signal)
 {
-    const char* configured = std::getenv("CHAIN_CAPTAIN_SIMU_IR");
+    const char* configured = std::getenv(variable);
     if (configured == nullptr) {
         return false;
     }
-    static std::size_t next = 0;
     std::vector<remotes::IrMessage> messages;
     std::istringstream list(configured);
     std::string item;
@@ -52,7 +51,7 @@ bool configuredSignal(IrRawSignal& signal)
         std::istringstream(item) >> message.protocol >> message.address >> message.command;
         messages.push_back(message);
     }
-    return !messages.empty() && remotes::encodeMessage(messages[next++ % messages.size()], signal);
+    return !messages.empty() && remotes::encodeMessage(messages[number % messages.size()], signal);
 }
 
 }  // namespace
@@ -111,7 +110,9 @@ IrRawCaptureResult Hal::pollIrRawCapture(IrRawSignal& signal)
         return IrRawCaptureResult::Timeout;
     }
 
-    if (configuredSignal(signal)) {
+    // Received in turn.
+    static std::size_t received = 0;
+    if (configuredSignal("CHAIN_CAPTAIN_SIMU_IR", received++, signal)) {
         return IrRawCaptureResult::Success;
     }
     signal.carrierFrequency = IrDefaultCarrierFrequency;
@@ -133,7 +134,8 @@ bool Hal::sendIrRaw(const IrRawSignal& signal)
         return false;
     }
 
-    mclog::tagInfo(Tag, "sent simulated raw signal with {} pulses", signal.pulses.size());
+    mclog::tagInfo(Tag, "sent simulated raw signal with {} pulses at {} Hz, first {} us", signal.pulses.size(),
+                   signal.carrierFrequency, signal.pulses.front().durationUs);
     return true;
 }
 
@@ -142,7 +144,12 @@ bool Hal::loadIrRawSignal(std::size_t slot, IrRawSignal& signal)
     std::lock_guard<std::mutex> lock(storage_mutex);
     const auto found = stored_signals.find(slot);
     if (found == stored_signals.end()) {
-        return false;
+        // Those of a memory prepared before the start, as they come from the receiver.
+        const bool stored = slot >= 16 && configuredSignal("CHAIN_CAPTAIN_SIMU_IR_STORED", slot, signal);
+        if (stored) {
+            signal.carrierFrequency = IrDefaultCarrierFrequency;
+        }
+        return stored;
     }
     signal = found->second;
     return true;
