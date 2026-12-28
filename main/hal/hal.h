@@ -16,6 +16,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <variant>
@@ -372,6 +373,20 @@ struct DeviceSettings {
     bool autoTimeSync     = true;
 };
 
+// For Check-up. Memory in bytes.
+struct DeviceCheckup {
+    // Why the device started.
+    std::string restart;
+    // Empty when it never happened.
+    std::string lastCrash;
+    std::size_t memoryFree    = 0;
+    std::size_t memoryLargest = 0;
+    std::size_t memoryMinimum = 0;
+    std::size_t externalFree  = 0;
+    // Percent of the settings memory. Negative when unknown.
+    int settingsUsed = -1;
+};
+
 class Hal {
 public:
     void init();
@@ -385,6 +400,9 @@ public:
     // Runs file or network work away from the main loop.
     // Writes free and smallest free memory in the log. Nothing in the simulator.
     void logMemory(const char* name);
+    // Remembered by a crash.
+    void noteOpenApp(const std::string& name);
+    DeviceCheckup checkup();
     bool runInBackground(std::function<void()> work);
 
     /* --------------------------------- Update --------------------------------- */
@@ -484,6 +502,18 @@ public:
     bool setTimezone(std::string_view timezone);
     bool getDateTime(DateTime& dateTime);
     bool setDateTime(const DateTime& dateTime);
+    // Grows when the time or its zone is set, by hand or by the network. Not for small corrections, nor for daylight
+    // saving time.
+    std::uint32_t clockChanges() const
+    {
+        return _clock_changes;
+    }
+    void noteClockChange()
+    {
+        ++_clock_changes;
+    }
+    // Milliseconds since the network gave the time. Nothing since the start.
+    std::optional<std::uint32_t> timeSyncAge();
 
     /* ---------------------------------- Power --------------------------------- */
     int getBatteryLevel();
@@ -686,6 +716,7 @@ private:
     bool loadDeviceSettings();
 
     DeviceSettings _device_settings;
+    std::uint32_t _clock_changes = 0;
     ImuData _imu_data;
     RgbColor _rgb_color;
     int _backlight_brightness               = 60;

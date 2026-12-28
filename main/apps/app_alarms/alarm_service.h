@@ -101,9 +101,12 @@ private:
     std::optional<std::int64_t> _missed;
     bool _missed_loaded = false;
     // The alarms changed since the last plan.
-    bool _planned             = false;
-    bool _started             = false;
-    std::uint32_t _checked_at = 0;
+    bool _planned = false;
+    // The last minute looked at, that of the last plan, and the clock then.
+    std::int64_t _planned_at     = 0;
+    std::uint32_t _clock_changes = 0;
+    bool _started                = false;
+    std::uint32_t _checked_at    = 0;
     std::optional<Due> _due;
     std::optional<Due> _ringing;
     // Reminders, and what an alarm has overtaken.

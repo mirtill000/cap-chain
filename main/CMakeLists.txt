@@ -40,6 +40,7 @@ idf_component_register(
         bt
         esp_http_server
         esp_http_client
+        esp_netif
         esp_partition
         spi_flash
         mbedtls

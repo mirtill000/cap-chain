@@ -19,6 +19,8 @@ namespace {
 
 // Beacons are easily lost: keep a network for a few sweeps.
 constexpr int MaximumMissed = 4;
+// 30 pictures each second.
+constexpr std::uint32_t FrameMs = 33;
 
 constexpr int CardX       = 11;
 constexpr int CardWidth   = 218;
@@ -114,6 +116,10 @@ void AppWifiChannels::onRunning()
     }
 
     const std::uint32_t now = GetHAL().millis();
+    if (now - _drawn_at < FrameMs && event == input::KeyEvent::None) {
+        return;
+    }
+    _drawn_at = now;
     for (auto& bar : _bars) {
         bar.update(static_cast<float>(now) / 1000.0F);
     }

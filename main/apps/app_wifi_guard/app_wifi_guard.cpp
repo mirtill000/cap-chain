@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <apps/common/audio/audio.h>
+#include <apps/common/moved_text/moved_text.h>
 #include <apps/common/power_save/power_save.h>
 #include <apps/common/screen_off/screen_off.h>
 #include <apps/common/toast/toast.h>
@@ -19,7 +20,6 @@ using namespace wifi_guard;
 
 namespace {
 
-constexpr char SavedKey[]         = "wifi_trust";
 constexpr std::uint32_t RefreshMs = 1000;
 constexpr int MaximumMissed       = 4;
 
@@ -60,7 +60,7 @@ void AppWifiGuard::onOpen()
     _flood_channel  = 0;
     _swept          = false;
     _warned         = false;
-    _trust          = Trust::load(GetHAL().loadAppText(SavedKey));
+    _trust          = Trust::load(common::loadMovedText(common::SavedTrustedWifi));
     _saved          = GetHAL().savedWifiNames();
     _list           = std::make_unique<::view::ListView>(Theme);
     _listening      = GetHAL().startWifiGuard();
@@ -74,6 +74,7 @@ void AppWifiGuard::onRunning()
         return;
     }
 
+    _worker.poll();
     power_save::keepRunning();
     const std::uint32_t now = GetHAL().millis();
     WifiGuardReport report;
@@ -254,10 +255,16 @@ void AppWifiGuard::toggle(std::size_t row)
         return;
     }
     const auto point = network->accessPoints[row];
-    if (!_trust.set(_shown, point.network.bssid, !point.trusted) || !GetHAL().saveAppText(SavedKey, _trust.save())) {
+    if (!_trust.set(_shown, point.network.bssid, !point.trusted)) {
         audio::play_ui_sfx(audio::UiSfx::Boundary);
         return;
     }
+    _worker.post([text = _trust.save()]() { return common::saveMovedText(common::SavedTrustedWifi, text); },
+                 [this](bool saved) {
+                     if (!saved) {
+                         mclog::tagWarn(getAppInfo().name, "failed to save the trusted access points");
+                     }
+                 });
     audio::play_ui_sfx(audio::UiSfx::Confirm);
     compareNetworks();
     refresh();

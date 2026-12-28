@@ -9,6 +9,7 @@
 
 #include <apps/common/key_manager/key_manager.h>
 #include <apps/common/list_view/list_view.h>
+#include <apps/common/worker/worker.h>
 #include <cstdint>
 #include <memory>
 #include <mooncake.h>
@@ -58,6 +59,7 @@ private:
     std::unique_ptr<::view::ListView> _detail;
     input::KeyManager _key_manager;
     wifi_guard::Trust _trust;
+    common::Worker _worker;
     wifi_guard::Disconnections _disconnections;
     std::vector<std::string> _saved;
     std::vector<Heard> _heard;

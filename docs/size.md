@@ -40,6 +40,7 @@ Minimum heap measured on the device; the simulator does not test it.
 | 0.31.0, battery (`docs/battery.md`) | 2730880 | 5242880 (ota_0 / ota_1) | 52.1% | to measure, Bluetooth first: frequency scaling takes some internal memory | to measure |
 | 0.31.1, green LED off in standby | 2730960 | 5242880 (ota_0 / ota_1) | 52.1% | to measure | to measure |
 | 0.32.0, deep rest and half light | 2732848 | 5242880 (ota_0 / ota_1) | 52.1% | to measure | to measure |
+| 0.33.0, clock, settings memory, Check-up (`docs/reliability.md`) | 2748640 | 5242880 (ota_0 / ota_1) | 52.4% | now in Check-up: to report | to report |
 
 Since Phase 2 the firmware writes the minimum heap in the serial log 15 s after startup (`HAL-OTA: running ...`).
 When Wi-Fi Scan closes it writes the free internal heap, the largest block and the minimum (`HAL-WIFI-SCAN: stopped ...`): these

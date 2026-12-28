@@ -11,6 +11,7 @@
 #include <apps/common/key_manager/key_manager.h>
 #include <apps/common/list_view/detail_view.h>
 #include <apps/common/list_view/list_view.h>
+#include <apps/common/worker/worker.h>
 #include <cstddef>
 #include <cstdint>
 #include <hal/hal.h>
@@ -65,6 +66,7 @@ private:
     std::vector<LanDevice> _devices;
     // As they were before this search.
     lan_devices::KnownDevices _known;
+    common::Worker _worker;
     std::string _network;
     bool _learned               = false;
     Page _page                  = Page::Connecting;

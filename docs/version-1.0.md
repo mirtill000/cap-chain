@@ -2,6 +2,7 @@
 
 Proposals written after 0.30.0; nothing is decided. The features are already many: 1.0 should mean that Capitano can be trusted,
 set up by anyone and recovered after a problem. So the order is first what is missing for that, then a few new things.
+R2 and most of R1 (Check-up, without radio and QR code) were done in 0.33.0: `docs/reliability.md`.
 Codes D, L, T, G, S are in `docs/ideas.md`. The effort is relative, not a measured time.
 
 ## Needed for 1.0

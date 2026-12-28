@@ -7,6 +7,7 @@
 
 #include "pages/about_page.h"
 #include "pages/add_network_page.h"
+#include "pages/checkup.h"
 #include "pages/menu_page.h"
 #include "pages/rgb_test_page.h"
 #include "pages/saved_networks_page.h"
@@ -44,6 +45,7 @@ private:
         Shortcuts,
         Favorites,
         DateTime,
+        Checkup,
     };
 
     enum class NetworkPage {
@@ -83,6 +85,7 @@ private:
     std::uint32_t _version_clicked_at        = 0;
     std::uint8_t _version_clicks             = 0;
     std::string _last_standby;
+    std::vector<settings::CheckupPart> _checkup;
     std::string _capitano_version;
     common::Worker _worker;
     std::vector<std::string> _macro_names;

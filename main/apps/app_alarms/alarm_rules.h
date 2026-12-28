@@ -17,12 +17,12 @@ namespace alarms {
 
 inline constexpr std::size_t MaximumAlarms = 5;
 // Those of Quick Notes, one for each note.
-inline constexpr int MaximumNotes        = 3;
-inline constexpr int NoNote              = -1;
+inline constexpr int MaximumNotes = 3;
+inline constexpr int NoNote       = -1;
 // Those with a text, set by the assistant. They are apart from the alarms.
 inline constexpr std::size_t MaximumReminders    = 5;
 inline constexpr std::size_t MaximumReminderSize = 40;
-inline constexpr int MaximumTimerMinutes = 99;
+inline constexpr int MaximumTimerMinutes         = 99;
 
 enum class Repeat : std::uint8_t {
     Once,
@@ -96,7 +96,9 @@ std::string serialize(const Saved& saved);
 Saved parse(std::string_view text);
 
 // Whether the alarm rings after the first time and not later than the second. A clock that was set never rings.
-bool ringsBetween(const Alarm& alarm, std::int64_t after, std::int64_t until);
+// Longer steps come from such a clock.
+inline constexpr std::int64_t LongestStep = 10;
+bool ringsBetween(const Alarm& alarm, std::int64_t after, std::int64_t until, std::int64_t longest = LongestStep);
 // Minutes left, from 1. Nothing when the alarm is off.
 std::optional<int> minutesToRing(const Alarm& alarm, std::int64_t now);
 // The first time at which any alarm rings after now.

@@ -5,6 +5,8 @@
  */
 #include "alarm_service.h"
 
+#include "real_time.h"
+
 #include <algorithm>
 #include <apps/app_pet/pet_clock.h>
 #include <charconv>
@@ -27,6 +29,8 @@ constexpr std::int64_t NoSeconds  = -1;
 constexpr std::int64_t MinuteSize = 60;
 // After more minutes than these an alarm is missed, not late.
 constexpr std::int64_t LatestRing = 15;
+// Minutes of a step due to daylight saving time, with some margin.
+constexpr std::int64_t SeasonStep = 70;
 // The power chip acts later than the alarm. When the device is on, it has already been asked for the next one.
 constexpr std::int64_t WakeDelay = 20;
 
@@ -81,6 +85,10 @@ const Saved& Service::saved()
 bool Service::save(const Saved& saved)
 {
     forgetSnoozes(this->saved().alarms, saved.alarms);
+    if (const std::int64_t now = pet::secondsNow(NoSeconds); now != NoSeconds && _last_minute) {
+        // In the hour that comes twice, what is chosen now must ring.
+        _last_minute = std::min(*_last_minute, now / MinuteSize);
+    }
     _saved   = saved;
     _planned = false;
     if (!GetHAL().saveAppText(SavedKey, serialize(saved))) {
@@ -119,7 +127,16 @@ void Service::checkClock()
         checkPast(minute);
     }
     const std::int64_t last = _last_minute.value_or(minute);
-    _last_minute            = minute;
+    const bool was_set      = _clock_changes != GetHAL().clockChanges();
+    _clock_changes          = GetHAL().clockChanges();
+    if (minute < last && !was_set && last - minute <= SeasonStep) {
+        // Daylight saving time has ended, or the network has corrected the clock: all this has already rung.
+        if (!_planned || minute != _planned_at) {
+            plan(seconds);
+        }
+        return;
+    }
+    _last_minute = minute;
     if (minute == last) {
         if (!_planned) {
             plan(seconds);
@@ -130,7 +147,7 @@ void Service::checkClock()
     bool changed  = false;
     for (std::size_t index = 0; index < updated.alarms.size();) {
         const Alarm alarm = updated.alarms[index];
-        if (!ringsBetween(alarm, last, minute)) {
+        if (!ringsBetween(alarm, last, minute, was_set ? LongestStep : SeasonStep)) {
             ++index;
             continue;
         }
@@ -188,13 +205,14 @@ void Service::checkPast(std::int64_t minute)
 void Service::plan(std::int64_t seconds)
 {
     _planned        = true;
-    const auto next = nextRing(saved(), seconds / MinuteSize);
+    _planned_at     = seconds / MinuteSize;
+    const auto next = nextRing(saved(), std::max(_planned_at, _last_minute.value_or(0)));
     if (next != _next) {
         _next = next;
         saveMinute(NextKey, _next);
     }
     // Each minute, because its clock is not the one of the alarms.
-    const std::int64_t left = _next ? *_next * MinuteSize + WakeDelay - seconds : 0;
+    const std::int64_t left = _next ? realSecondsBetween(seconds, *_next * MinuteSize) + WakeDelay : 0;
     if (!GetHAL().setWakeTimer(static_cast<std::uint32_t>(left))) {
         mclog::tagWarn(Tag, "the device cannot turn itself on");
     }

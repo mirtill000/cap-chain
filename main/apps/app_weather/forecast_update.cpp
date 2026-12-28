@@ -5,6 +5,7 @@
  */
 #include "forecast_update.h"
 
+#include <apps/common/moved_text/moved_text.h>
 #include <hal/hal.h>
 #include <memory>
 #include <utility>
@@ -80,10 +81,10 @@ ForecastUpdate::State ForecastUpdate::update()
                          }
                          _forecast   = std::move(forecast);
                          _updated_at = GetHAL().millis();
-                         if (body->size() <= MaximumSavedSize) {
-                             GetHAL().saveAppText(ForecastKey, *body);
-                         }
                          finish(State::Done, "");
+                         if (body->size() <= MaximumSavedSize) {
+                             _worker.post([body]() { return common::saveMovedText(common::SavedForecast, *body); });
+                         }
                      });
     }
     return _state;

@@ -8,12 +8,12 @@
 #include "forecast_update.h"
 
 #include <apps/common/audio/audio.h>
+#include <apps/common/moved_text/moved_text.h>
 #include <assets/assets.h>
 #include <hal/hal.h>
 #include <mooncake_log.h>
 #include <utility>
 
-using weather::ForecastKey;
 using weather::PlaceKey;
 
 namespace {
@@ -58,7 +58,7 @@ void AppWeather::onOpen()
     }
     _place = std::move(place);
     weather::Forecast forecast;
-    if (weather::parseForecast(GetHAL().loadAppText(ForecastKey), forecast)) {
+    if (weather::parseForecast(common::loadMovedText(common::SavedForecast), forecast)) {
         _forecast = std::move(forecast);
     }
     show(Page::Forecast);
@@ -133,7 +133,7 @@ void AppWeather::onRunning()
                 audio::play_ui_sfx(audio::UiSfx::Confirm);
                 _place = _places[_list->selected()];
                 _forecast.reset();
-                GetHAL().saveAppText(ForecastKey, "");
+                _worker.post([]() { return common::saveMovedText(common::SavedForecast, ""); });
                 GetHAL().saveAppText(PlaceKey, weather::savePlace(*_place));
                 show(Page::Forecast);
                 request(Request::Forecast);
@@ -287,7 +287,7 @@ void AppWeather::updateRequest()
                      finishRequest();
                      _forecast = std::move(forecast);
                      if (body->size() <= weather::MaximumSavedSize) {
-                         GetHAL().saveAppText(ForecastKey, *body);
+                         _worker.post([body]() { return common::saveMovedText(common::SavedForecast, *body); });
                      }
                      if (_page == Page::Forecast) {
                          showForecast();

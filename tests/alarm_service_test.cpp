@@ -134,6 +134,56 @@ void testTimerAndAlarm()
     CHECK(alone.rang(1, "Time is up", Seven + 330));
 }
 
+// Clock steps, from the second before to the second after.
+void testClockSteps()
+{
+    constexpr std::uint32_t Two   = 2 * 3600;
+    constexpr std::uint32_t Three = 3 * 3600;
+    const auto half_past_two      = daily(2, 30);
+
+    // Daylight saving time starts: 02:30 does not exist, so it rings at 03:00.
+    Device spring({half_past_two});
+    spring.run(Three - 3700, Two, Answer::Stop);
+    spring.run(Three, Three + 7200, Answer::Stop);
+    CHECK(RingView::rings.size() == 1);
+    CHECK(spring.rang(0, "02:30", Three));
+
+    // It ends: 02:30 comes twice and rings once.
+    Device autumn({half_past_two, daily(4, 0)});
+    autumn.run(Two - 60, Three, Answer::Stop);
+    autumn.run(Two, 4 * 3600 + 60, Answer::Stop);
+    CHECK(RingView::rings.size() == 2);
+    CHECK(autumn.rang(0, "02:30", Two + 1800));
+    CHECK(autumn.rang(1, "04:00", 4 * 3600));
+
+    // In the hour that comes back, a new alarm rings.
+    Device late({daily(2, 10)});
+    late.run(Two - 60, Three, Answer::Stop);
+    late.run(Two, Two + 60, Answer::Stop);
+    late.set({daily(2, 40)});
+    late.run(Two + 60, Three, Answer::Stop);
+    CHECK(RingView::rings.size() == 2);
+    CHECK(late.rang(1, "02:40", Two + 2400));
+
+    // The network moves the clock back by seconds, right after the alarm.
+    Device corrected({daily(7, 0)});
+    corrected.run(Seven - 60, Seven + 5, Answer::Stop);
+    corrected.run(Seven - 20, Seven + 120, Answer::Stop);
+    CHECK(RingView::rings.size() == 1);
+
+    // Set by hand: back, it rings again; forwards, what is skipped does not ring.
+    Device by_hand({daily(7, 0)});
+    by_hand.run(Seven - 60, Seven + 60, Answer::Stop);
+    ++GetHAL().changes;
+    by_hand.run(Seven - 1800, Seven + 60, Answer::Stop);
+    CHECK(RingView::rings.size() == 2);
+    ++GetHAL().changes;
+    by_hand.run(Seven - 1800, Seven - 1700, Answer::Stop);
+    ++GetHAL().changes;
+    by_hand.run(Seven + 1200, Seven + 1300, Answer::Stop);
+    CHECK(RingView::rings.size() == 2);
+}
+
 void testAwaited()
 {
     // What keeps the device from turning itself off.
@@ -159,6 +209,7 @@ int main()
     testTwoSnoozes();
     testChangedAlarms();
     testTimerAndAlarm();
+    testClockSteps();
     testAwaited();
     return finish();
 }

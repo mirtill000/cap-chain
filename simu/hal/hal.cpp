@@ -189,6 +189,7 @@ void Hal::feedTheDog()
     applyDebuggerUpdates();
 
     const std::uint32_t now = millis();
+    updateTimeSync(now);
 #if CHAIN_CAPTAIN_DISPLAY_FPS_DEBUG
     updateDisplayFps();
 #endif

@@ -39,8 +39,9 @@ public:
     {
         return _settings;
     }
-    bool setWakeTimer(std::uint32_t)
+    bool setWakeTimer(std::uint32_t left)
     {
+        wakeIn = left;
         return true;
     }
     bool getDateTime(DateTime& time) const
@@ -52,8 +53,15 @@ public:
         return true;
     }
 
+    std::uint32_t clockChanges() const
+    {
+        return changes;
+    }
+
     std::map<std::string, std::string> texts;
     std::uint32_t seconds = 0;
+    std::uint32_t changes = 0;
+    std::uint32_t wakeIn  = 0;
 
 private:
     Settings _settings;

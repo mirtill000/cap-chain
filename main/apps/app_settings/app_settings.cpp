@@ -6,6 +6,7 @@
 #include "app_settings.h"
 
 #include "pages/date_time_editor_page.h"
+#include "time_zones.h"
 #include "view/menu/action_item.h"
 #include "view/menu/roller_item.h"
 #include "view/menu/segmented_item.h"
@@ -24,6 +25,7 @@
 #include <apps/common/power_save/power_save.h>
 #include <apps/common/screen_off/screen_off.h>
 #include <apps/common/screensaver/screensaver.h>
+#include <apps/common/toast/toast.h>
 #include <assets/assets.h>
 #include <hal/hal.h>
 #include <mooncake_log.h>
@@ -33,20 +35,6 @@
 #include <vector>
 
 namespace {
-
-struct TimeZoneOption {
-    std::string_view label;
-    std::string_view value;
-};
-
-constexpr std::array<TimeZoneOption, 27> TimeZoneOptions = {{
-    {"UTC-12", "UTC+12"}, {"UTC-11", "UTC+11"}, {"UTC-10", "UTC+10"}, {"UTC-09", "UTC+9"},  {"UTC-08", "UTC+8"},
-    {"UTC-07", "UTC+7"},  {"UTC-06", "UTC+6"},  {"UTC-05", "UTC+5"},  {"UTC-04", "UTC+4"},  {"UTC-03", "UTC+3"},
-    {"UTC-02", "UTC+2"},  {"UTC-01", "UTC+1"},  {"UTC", "UTC0"},      {"UTC+01", "UTC-1"},  {"UTC+02", "UTC-2"},
-    {"UTC+03", "UTC-3"},  {"UTC+04", "UTC-4"},  {"UTC+05", "UTC-5"},  {"UTC+06", "UTC-6"},  {"UTC+07", "UTC-7"},
-    {"UTC+08", "UTC-8"},  {"UTC+09", "UTC-9"},  {"UTC+10", "UTC-10"}, {"UTC+11", "UTC-11"}, {"UTC+12", "UTC-12"},
-    {"UTC+13", "UTC-13"}, {"UTC+14", "UTC-14"},
-}};
 
 constexpr std::array<std::string_view, launcher::MaximumShortcuts> TileLabels = {"Tile 1", "Tile 2", "Tile 3",
                                                                                  "Tile 4", "Tile 5", "Tile 6"};
@@ -67,8 +55,8 @@ constexpr std::array<ScreenOffTime, 5> ScreenOffTimes = {{
 std::vector<std::string_view> timeZoneLabels()
 {
     std::vector<std::string_view> labels;
-    labels.reserve(TimeZoneOptions.size());
-    for (const auto& option : TimeZoneOptions) {
+    labels.reserve(settings::TimeZones.size());
+    for (const auto& option : settings::TimeZones) {
         labels.push_back(option.label);
     }
     return labels;
@@ -76,18 +64,18 @@ std::vector<std::string_view> timeZoneLabels()
 
 int timeZoneIndex(std::string_view value)
 {
-    for (std::size_t index = 0; index < TimeZoneOptions.size(); ++index) {
-        if (TimeZoneOptions[index].value == value) {
+    for (std::size_t index = 0; index < settings::TimeZones.size(); ++index) {
+        if (settings::TimeZones[index].value == value) {
             return static_cast<int>(index);
         }
     }
-    return 12;
+    return timeZoneIndex("UTC0");
 }
 
-const TimeZoneOption& timeZoneOption(int index)
+const settings::TimeZone& timeZoneOption(int index)
 {
-    return TimeZoneOptions[static_cast<std::size_t>(
-        std::clamp(index, 0, static_cast<int>(TimeZoneOptions.size()) - 1))];
+    return settings::TimeZones[static_cast<std::size_t>(
+        std::clamp(index, 0, static_cast<int>(settings::TimeZones.size()) - 1))];
 }
 
 }  // namespace
@@ -297,6 +285,7 @@ void AppSettings::openRootMenu()
     auto& system      = sections.emplace_back("System");
     _capitano_version = "Capitano " + GetHAL().otaCurrentVersion();
     system.addItem<ActionItem>("Update", [this]() { _open_app_requested = "Update"; });
+    system.addItem<ActionItem>("Check-up", [this]() { requestDevicePage(DevicePage::Checkup); });
     system.addItem<ActionItem>(_capitano_version, [this]() {
         const auto now = GetHAL().millis();
         if (now - _version_clicked_at > 900) _version_clicks = 0;
@@ -613,6 +602,16 @@ void AppSettings::openDevicePage(DevicePage page)
             }
             break;
         }
+        case DevicePage::Checkup: {
+            _checkup = settings::checkup();
+            for (const auto& part : _checkup) {
+                auto& section = sections.emplace_back(part.title);
+                for (const auto& line : part.lines) {
+                    section.addItem<ActionItem>(line);
+                }
+            }
+            break;
+        }
         case DevicePage::Dashboard: {
             auto& dashboard = sections.emplace_back("Dashboard");
             findShortcuts();
@@ -747,6 +746,9 @@ void AppSettings::openDevicePage(DevicePage page)
                     if (!GetHAL().saveDeviceSettings(next_settings)) {
                         mclog::tagError(getAppInfo().name, "failed to save automatic time synchronization");
                         return false;
+                    }
+                    if (enabled && !settings::hasTimeZone()) {
+                        ::view::pop_a_toast("Choose the time zone", ::view::ToastType::Warning);
                     }
                     return true;
                 });

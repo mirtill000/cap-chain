@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <apps/common/gfx/image.h>
 #include <apps/common/audio/audio.h>
+#include <apps/common/frame_log/frame_log.h>
 #include <apps/common/scores/score_book.h>
 #include <apps/common/screen_off/screen_off.h>
 #include <assets/assets.h>
@@ -159,6 +160,7 @@ void MotionGameApp::onClose()
 {
     mclog::tagInfo(_info.name, "on close");
     if (_frame_time > 0) {
+        frame_log::add(_info.name, _frames, _frame_time, _worst_frame);
         mclog::tagInfo(_info.name, "{} frames, {} fps, slowest {} ms", _frames, framesPerSecond(), _worst_frame);
         GetHAL().logMemory(_info.name);
     }

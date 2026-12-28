@@ -19,6 +19,7 @@
 #include <apps/common/night/night.h>
 #include <apps/common/audio/audio.h>
 #include <apps/common/list_view/list_view.h>
+#include <apps/common/moved_text/moved_text.h>
 #include <assets/assets.h>
 #include <cmath>
 #include <cstdio>
@@ -170,7 +171,7 @@ void DashboardView::init(Item selected, std::optional<std::uint32_t> transitionC
         _place = std::move(place);
     }
     weather::Forecast forecast;
-    if (_place && weather::parseForecast(hal.loadAppText(weather::ForecastKey), forecast)) {
+    if (_place && weather::parseForecast(common::loadMovedText(common::SavedForecast), forecast)) {
         _forecast = std::move(forecast);
     }
     _pet.load(hal.loadAppText(pet::SavedKey));

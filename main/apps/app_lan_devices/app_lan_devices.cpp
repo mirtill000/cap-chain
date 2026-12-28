@@ -9,6 +9,7 @@
 #include <apps/common/audio/audio.h>
 #include <apps/common/connection/network_consent.h>
 #include <apps/common/lan_device/lan_device_text.h>
+#include <apps/common/moved_text/moved_text.h>
 #include <assets/assets.h>
 #include <cstdio>
 #include <mooncake_log.h>
@@ -22,7 +23,6 @@ using lan_devices::Theme;
 namespace {
 
 constexpr std::uint32_t RefreshMs = 400;
-constexpr char KnownKey[]         = "lan_known";
 
 const lgfx::LVGLFont SmallFont{&font_noto_sans_semibold_16};
 const lgfx::LVGLFont TitleFont{&font_noto_sans_semibold_20};
@@ -74,6 +74,7 @@ void AppLanDevices::onRunning()
     if (_list == nullptr) {
         return;
     }
+    _worker.poll();
 
     const std::uint32_t now = GetHAL().millis();
     const State previous    = _connection.state();
@@ -146,7 +147,7 @@ void AppLanDevices::search()
     _page = Page::List;
     _devices.clear();
     _network = GetHAL().getWifiStatus().ssid;
-    _known.load(GetHAL().loadAppText(KnownKey));
+    _known.load(common::loadMovedText(common::SavedLanDevices));
     _learned = false;
     GetHAL().startLanScan();
     refresh();
@@ -214,8 +215,13 @@ void AppLanDevices::learn()
     }
     auto known = _known;
     known.learn(_network, addresses);
-    if (_network.empty() || !GetHAL().saveAppText(KnownKey, known.save())) {
-        mclog::tagWarn(getAppInfo().name, "failed to save the known devices");
+    if (!_network.empty()) {
+        _worker.post([text = known.save()]() { return common::saveMovedText(common::SavedLanDevices, text); },
+                     [this](bool saved) {
+                         if (!saved) {
+                             mclog::tagWarn(getAppInfo().name, "failed to save the known devices");
+                         }
+                     });
     }
 }
 

@@ -41,6 +41,8 @@ private:
     // Opens the app of a button that stays down.
     void _update_hold(std::uint32_t now);
     int _dashboard_app(view::DashboardView::Item item);
+    // The name stays in the memory of a crash.
+    bool openApp(int app);
     int _find_app(const std::string& name);
     std::vector<view::ShortcutTile> _shortcut_tiles();
     std::uint32_t _app_color(int appId);

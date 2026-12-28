@@ -71,8 +71,7 @@ struct Outlook {
 inline constexpr std::size_t MaximumAnswerSize = 8192;
 
 // Where the place and its last forecast are saved.
-inline constexpr char PlaceKey[]    = "weather_place";
-inline constexpr char ForecastKey[] = "weather_last";
+inline constexpr char PlaceKey[] = "weather_place";
 
 // Open-Meteo addresses and answers.
 std::string searchUrl(std::string_view name);

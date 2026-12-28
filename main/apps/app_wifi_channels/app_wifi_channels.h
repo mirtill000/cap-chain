@@ -50,6 +50,7 @@ private:
     void merge(const std::vector<WifiNetwork>& found);
     void draw(std::uint32_t now);
 
+    std::uint32_t _drawn_at    = 0;
     std::uint32_t _theme_color = wifi_channels::Theme.background;
     input::KeyManager _key_manager;
     std::vector<Heard> _heard;

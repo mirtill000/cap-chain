@@ -33,6 +33,9 @@ std::time_t read_time               = 0;
 std::uint32_t read_at               = 0;
 bool read_is_good                   = false;
 constexpr std::uint32_t ReadAgainMs = 10000;
+// Seconds. A large one is like a clock set by hand.
+constexpr std::int64_t SmallestCorrection = 2;
+constexpr std::int64_t LargeCorrection    = 120;
 
 std::uint8_t bcdToDecimal(std::uint8_t value)
 {
@@ -205,9 +208,60 @@ esp_err_t readDateTime(DateTime& dateTime, std::array<std::uint8_t, 7>* raw_data
     return ESP_OK;
 }
 
+bool writeTime(std::time_t timestamp)
+{
+    std::tm utc_time = {};
+    if (timestamp < 0 || gmtime_r(&timestamp, &utc_time) == nullptr) {
+        return false;
+    }
+    read_is_good = false;
+
+    const std::array<std::uint8_t, 7> data = {
+        decimalToBcd(static_cast<std::uint8_t>(utc_time.tm_sec)),
+        decimalToBcd(static_cast<std::uint8_t>(utc_time.tm_min)),
+        decimalToBcd(static_cast<std::uint8_t>(utc_time.tm_hour)),
+        static_cast<std::uint8_t>(1U << utc_time.tm_wday),
+        decimalToBcd(static_cast<std::uint8_t>(utc_time.tm_mday)),
+        decimalToBcd(static_cast<std::uint8_t>(utc_time.tm_mon + 1)),
+        decimalToBcd(static_cast<std::uint8_t>((utc_time.tm_year + 1900) % 100)),
+    };
+
+    std::uint8_t control = 0;
+    if (readRegisters(ControlReg, &control, 1) != ESP_OK) {
+        return false;
+    }
+    const std::uint8_t stopped_control = control | StopBit;
+    if (writeRegisters(ControlReg, &stopped_control, 1) != ESP_OK) {
+        return false;
+    }
+    const bool written = writeRegisters(TimeReg, data.data(), data.size()) == ESP_OK;
+    control &= static_cast<std::uint8_t>(~StopBit);
+    const bool restarted = writeRegisters(ControlReg, &control, 1) == ESP_OK;
+    return written && restarted;
+}
+
 }  // namespace
 
 namespace hal::internal {
+
+bool rtcCorrect(std::time_t time)
+{
+    DateTime before;
+    const bool known      = readDateTime(before) == ESP_OK;
+    const auto difference = static_cast<std::int64_t>(time - read_time);
+    if (known && std::abs(difference) < SmallestCorrection) {
+        ESP_LOGI(Tag, "the clock is right");
+        return true;
+    }
+    if (rtc_device == nullptr || !writeTime(time)) {
+        return false;
+    }
+    if (!known || std::abs(difference) >= LargeCorrection) {
+        GetHAL().noteClockChange();
+    }
+    ESP_LOGI(Tag, "clock corrected by %lld s", known ? static_cast<long long>(difference) : 0LL);
+    return true;
+}
 
 void forgetTime()
 {
@@ -315,6 +369,7 @@ bool Hal::setTimezone(std::string_view timezone)
         return false;
     }
     tzset();
+    ++_clock_changes;
     return true;
 }
 
@@ -348,31 +403,9 @@ bool Hal::setDateTime(const DateTime& dateTime)
     local_time.tm_sec           = dateTime.second;
     local_time.tm_isdst         = -1;
     const std::time_t timestamp = std::mktime(&local_time);
-    std::tm utc_time            = {};
-    if (timestamp < 0 || gmtime_r(&timestamp, &utc_time) == nullptr) {
+    if (!writeTime(timestamp)) {
         return false;
     }
-
-    const std::array<std::uint8_t, 7> data = {
-        decimalToBcd(static_cast<std::uint8_t>(utc_time.tm_sec)),
-        decimalToBcd(static_cast<std::uint8_t>(utc_time.tm_min)),
-        decimalToBcd(static_cast<std::uint8_t>(utc_time.tm_hour)),
-        static_cast<std::uint8_t>(1U << utc_time.tm_wday),
-        decimalToBcd(static_cast<std::uint8_t>(utc_time.tm_mday)),
-        decimalToBcd(static_cast<std::uint8_t>(utc_time.tm_mon + 1)),
-        decimalToBcd(static_cast<std::uint8_t>((utc_time.tm_year + 1900) % 100)),
-    };
-
-    std::uint8_t control = 0;
-    if (readRegisters(ControlReg, &control, 1) != ESP_OK) {
-        return false;
-    }
-    const std::uint8_t stopped_control = control | StopBit;
-    if (writeRegisters(ControlReg, &stopped_control, 1) != ESP_OK) {
-        return false;
-    }
-    const bool written = writeRegisters(TimeReg, data.data(), data.size()) == ESP_OK;
-    control &= static_cast<std::uint8_t>(~StopBit);
-    const bool restarted = writeRegisters(ControlReg, &control, 1) == ESP_OK;
-    return written && restarted;
+    ++_clock_changes;
+    return true;
 }

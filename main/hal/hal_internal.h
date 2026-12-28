@@ -9,6 +9,7 @@
 #include <esp_err.h>
 
 #include <cstdint>
+#include <ctime>
 
 class M5IOE1;
 class M5PM1;
@@ -63,6 +64,10 @@ bool chipsSetIdle(bool idle);
 void refreshPowerSource();
 // During a deep rest the clock is not read again until this.
 void forgetTime();
+// Sets the clock to this time, from the network, unless it is already right.
+bool rtcCorrect(std::time_t time);
+void timeSyncUpdate(std::uint32_t now);
+void checkupInit();
 // The display must be asleep. Off, its content is lost.
 bool displaySetPower(bool on);
 // The audio must be resting. Whoever sets the codec turns it on.

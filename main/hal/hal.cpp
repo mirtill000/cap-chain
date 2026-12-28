@@ -105,6 +105,7 @@ void Hal::init()
     }
 
     startOptional("audio", hal::internal::audioInit());
+    hal::internal::checkupInit();
 }
 
 void Hal::delay(std::uint32_t ms)
@@ -163,6 +164,7 @@ void Hal::feedTheDog()
     updateDisplay(now);
     hal::internal::wifiUpdate(now);
     hal::internal::otaUpdate(now);
+    hal::internal::timeSyncUpdate(now);
 #if CHAIN_CAPTAIN_DISPLAY_FPS_DEBUG
     updateDisplayFps();
 #endif

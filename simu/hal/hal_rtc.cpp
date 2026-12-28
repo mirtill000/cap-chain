@@ -35,6 +35,7 @@ bool Hal::setTimezone(std::string_view timezone)
         return false;
     }
     tzset();
+    ++_clock_changes;
     return true;
 }
 
@@ -76,5 +77,17 @@ bool Hal::setDateTime(const DateTime& dateTime)
     }
     rtc_time   = result;
     rtc_set_at = std::chrono::steady_clock::now();
+    ++_clock_changes;
     return true;
+}
+
+void Hal::correctClock(std::time_t time)
+{
+    const auto elapsed =
+        std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - rtc_set_at);
+    if (std::abs(static_cast<long long>(time - rtc_time - elapsed.count())) >= 120) {
+        ++_clock_changes;
+    }
+    rtc_time   = time;
+    rtc_set_at = std::chrono::steady_clock::now();
 }

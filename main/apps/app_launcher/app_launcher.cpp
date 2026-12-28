@@ -42,6 +42,15 @@ std::uint32_t screensaverTime()
 
 }  // namespace
 
+bool AppLauncher::openApp(int app)
+{
+    if (!AppLauncherBase::openApp(app)) {
+        return false;
+    }
+    GetHAL().noteOpenApp(mooncake::GetMooncake().getAppInfo(app).name);
+    return true;
+}
+
 void AppLauncher::onLauncherCreate()
 {
     mclog::tagInfo(getAppInfo().name, "on create");
@@ -53,6 +62,7 @@ void AppLauncher::onLauncherOpen()
     mclog::tagInfo(getAppInfo().name, "on open");
 
     launcher::setAppOpen(false);
+    GetHAL().noteOpenApp("the menu");
     const bool in_the_dark = std::exchange(_left_in_the_dark, false);
     GetHAL().setDisplayRenderer(DisplayRenderer::Gfx);
     // An app that has just closed may ask for another one.

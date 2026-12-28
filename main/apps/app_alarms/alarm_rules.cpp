@@ -11,9 +11,7 @@
 namespace {
 
 constexpr std::int64_t MinutesPerDay = 24 * 60;
-// Longer steps come from a clock that was set.
-constexpr std::int64_t LongestStep = 10;
-constexpr std::uint32_t MinuteMs   = 60 * 1000;
+constexpr std::uint32_t MinuteMs     = 60 * 1000;
 
 bool ringsOnDay(alarms::Repeat repeat, std::int64_t day)
 {
@@ -240,9 +238,9 @@ std::optional<std::int64_t> lastRing(const Alarm& alarm, std::int64_t from, std:
     return last;
 }
 
-bool ringsBetween(const Alarm& alarm, std::int64_t after, std::int64_t until)
+bool ringsBetween(const Alarm& alarm, std::int64_t after, std::int64_t until, std::int64_t longest)
 {
-    if (until <= after || until - after > LongestStep) {
+    if (until <= after || until - after > longest) {
         return false;
     }
     const auto left = minutesToRing(alarm, after);
