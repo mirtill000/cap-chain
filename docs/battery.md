@@ -11,6 +11,7 @@ current. How much longer the battery lasts can only be told by the device: Setti
   It is the status indicator of the power chip: `setLedEnLevel()`, as in the PowerDemo of M5Stack. Its datasheet also lists blinks
   that the chip makes by itself, in download mode for example: whether they obey is to be tried. The red one of the charge is not
   touched.
+- Since 0.34.0 the colored LED is off too, and both are checked: `docs/timers-and-turns.md`.
 - **The processor sleeps longer**: slices of 250 ms instead of 90, and no pause of 8 ms between them. They stay at 90 ms while the
   motion sensor is used, for Motion Guard. PREV, OK and NEXT wake it at once, the red button within a slice.
 - **The Wi-Fi driver is given back from any app**, not only from the launcher: it prevented the sleep.

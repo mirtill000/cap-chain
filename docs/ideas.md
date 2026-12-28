@@ -3,6 +3,11 @@
 The proposals for 1.0 are in `docs/version-1.0.md`.
 Nothing is decided: only what the user chooses gets made. (E) improvement, (N) new app.
 
+## Third series, after 0.33.0
+
+Proposed in chat with codes C (Assistant) and M (pocket tools). **Done, 0.34.0:** M15 timers with a name, M25 Your Turn. The others
+wait for the choice of the user.
+
 ## Second series, after 0.23.0
 
 The codes are for choosing: D Daily, L Lab, T Tools, G Games, S system.

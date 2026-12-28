@@ -46,7 +46,7 @@ last three questions with their answers (forgotten when the app closes or after 
 | Ten ordinary sentences in Italian | at least 9 understood |
 | "Add milk and eggs to the shopping list", then PREV | they appear in Lists, then disappear |
 | "Remind me in five minutes to..." | it rings at the right time and shows the text |
-| "One minute timer" | it rings |
+| "One minute timer for the pasta" | it rings and shows Pasta |
 | Minimum heap in the `POST` line | stable after ten questions |
 
 ## Features and effort
