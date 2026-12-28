@@ -65,3 +65,4 @@
 #include "app_wifi_guard/app_wifi_guard.h"
 #include "app_wifi_scan/app_wifi_scan.h"
 #include "app_wifi_signal/app_wifi_signal.h"
+#include "app_your_turn/app_your_turn.h"

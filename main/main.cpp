@@ -86,6 +86,7 @@ extern "C" void app_main(void)
     launcher::installInFolder(launcher::Folder::Classics, std::make_unique<AppSequence>());
     launcher::installInFolder(launcher::Folder::Classics, std::make_unique<AppReflex>());
     launcher::installInFolder(launcher::Folder::Classics, std::make_unique<AppDice>());
+    launcher::installInFolder(launcher::Folder::Classics, std::make_unique<AppYourTurn>());
     // Opened from the pages of Settings.
     launcher::installInFolder(launcher::Folder::Settings, std::make_unique<AppUpdate>());
     launcher::installInFolder(launcher::Folder::Settings, std::make_unique<AppMotionTest>());

@@ -166,3 +166,6 @@ capitano_test(service_clues_test
     "${ROOT}/main/apps/app_lan_ports/service_clues.cpp"
     "${ROOT}/main/apps/common/text_view/plain_text.cpp"
 )
+capitano_test(turn_rules_test
+    "${ROOT}/main/apps/app_your_turn/turn_rules.cpp"
+)

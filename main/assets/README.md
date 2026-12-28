@@ -101,6 +101,9 @@ pixels can be copied directly into the display-order RGB565 canvas.
 as runs of palette indexes, up to 256 colors, drawn by `gfx::drawImage()`. Raster
 input can also set `width` and `height` to request resizing:
 
+The coin of Your Turn has too many colors as SVG: `images/coin/*.png` are the `*.svg` next to them, drawn at 136x136 with
+cairosvg and reduced to 240 colors with Pillow. Change the SVG first, then the PNG.
+
 ```json
 {
     "source": "images/apps/settings.png",

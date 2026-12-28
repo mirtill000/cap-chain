@@ -8,18 +8,8 @@
 #include <apps/common/audio/audio.h>
 #include <apps/common/screen_off/screen_off.h>
 #include <assets/assets.h>
-#include <cmath>
 #include <hal/hal.h>
 #include <mooncake_log.h>
-
-namespace {
-
-constexpr std::uint32_t ImuIntervalMs   = 16;
-constexpr std::uint32_t ShakeCooldownMs = 500;
-// Difference from the 1 g measured at rest.
-constexpr float ShakeThreshold = 0.8F;
-
-}  // namespace
 
 AppDice::AppDice()
 {
@@ -46,9 +36,8 @@ void AppDice::onOpen()
 
     const std::uint32_t now = GetHAL().millis();
     _key_manager            = {};
-    _last_imu_tick          = now;
-    _shake_allowed_at       = now + ShakeCooldownMs;
-    _view                   = std::make_unique<dice::DiceView>();
+    _shake.wait(now);
+    _view = std::make_unique<dice::DiceView>();
     _view->init(now);
 }
 
@@ -78,11 +67,11 @@ void AppDice::onRunning()
             break;
     }
 
-    if ((shaken(now) || roll) && !_view->rolling()) {
+    if ((_shake.update(now) || roll) && !_view->rolling()) {
         _view->roll(now);
     }
     if (_view->rolling()) {
-        _shake_allowed_at = now + ShakeCooldownMs;
+        _shake.wait(now);
         screen_off::stayOn();
     }
     _view->update(now);
@@ -92,20 +81,6 @@ void AppDice::onClose()
 {
     mclog::tagInfo(getAppInfo().name, "on close");
     _view.reset();
-}
-
-bool AppDice::shaken(std::uint32_t now)
-{
-    if (now - _last_imu_tick < ImuIntervalMs) {
-        return false;
-    }
-    _last_imu_tick = now;
-    if (!GetHAL().updateImuData() || static_cast<std::int32_t>(now - _shake_allowed_at) < 0) {
-        return false;
-    }
-    const auto& imu       = GetHAL().getImuData();
-    const float magnitude = std::sqrt(imu.accelX * imu.accelX + imu.accelY * imu.accelY + imu.accelZ * imu.accelZ);
-    return magnitude > 1.0F + ShakeThreshold;
 }
 
 void AppDice::changeCount(int direction)
