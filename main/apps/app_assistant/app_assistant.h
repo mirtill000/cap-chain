@@ -82,11 +82,11 @@ private:
     struct Undo {
         std::optional<lists::Lists> lists;
         std::vector<alarms::Alarm> alarms;
-        bool timer = false;
+        std::vector<int> timers;
 
         bool empty() const
         {
-            return !lists && alarms.empty() && !timer;
+            return !lists && alarms.empty() && timers.empty();
         }
     };
 

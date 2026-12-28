@@ -62,7 +62,7 @@ struct Command {
     Kind kind        = Kind::Answer;
     lists::Kind list = lists::Kind::Shopping;
     std::vector<std::string> items;
-    // Of an answer, a note or a reminder.
+    // Of an answer, a note or a reminder, or the name of a timer.
     std::string text;
     int hour              = 0;
     int minute            = 0;

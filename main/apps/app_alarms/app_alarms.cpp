@@ -53,6 +53,26 @@ std::string leftText(int minutes)
     return "in " + (minutes >= 60 ? std::to_string(minutes / 60) + " h " + rest : rest);
 }
 
+void drawText(const lgfx::LVGLFont& font, const char* text, int y, std::uint32_t color, std::uint32_t background)
+{
+    auto& canvas = GetHAL().gfxCanvas();
+    canvas.setTextSize(1);
+    canvas.setTextDatum(lgfx::textdatum_t::middle_center);
+    canvas.setFont(&font);
+    canvas.setTextColor(color);
+    canvas.setBaseColor(background);
+    canvas.drawString(text, 120, y);
+}
+
+// A value to choose, under its title.
+void drawCard(const char* title, const char* value, int y, bool selected)
+{
+    const auto color = selected ? Theme.accent : Theme.surface;
+    drawText(SmallFont, title, y - 13, Theme.secondary, Theme.background);
+    GetHAL().gfxCanvas().fillSmoothRoundRect(16, y, 208, 40, 18, color);
+    drawText(TitleFont, value, y + 20, selected ? 0xFFFFFFU : Theme.text, color);
+}
+
 template <typename Value>
 Value turn(Value value, int change, int count)
 {
@@ -83,9 +103,9 @@ void AppAlarms::onOpen()
         close();
         return;
     }
-    _key_manager   = {};
-    _timer_minutes = service().saved().timerMinutes;
-    _list          = std::make_unique<::view::ListView>(Theme);
+    _key_manager = {};
+    _list        = std::make_unique<::view::ListView>(Theme);
+    _items.clear();
     _note.clear();
     if (const auto missed = service().missed(); missed) {
         const int minute = static_cast<int>(*missed % (24 * 60));
@@ -111,6 +131,9 @@ void AppAlarms::onRunning()
     switch (_page) {
         case Page::List:
             updateList(now, event);
+            break;
+        case Page::NewTimer:
+            updateNewTimer(now, event);
             break;
         case Page::Timer:
             updateTimer(now, event);
@@ -146,38 +169,44 @@ void AppAlarms::refreshList()
 {
     const std::uint32_t now  = GetHAL().millis();
     _refreshed_at            = now;
-    const auto& timer        = service().timer();
-    const std::string left   = countdownText(timer.remaining(now));
     const std::int64_t clock = pet::secondsNow(-1);
 
+    using Kind = Item::Kind;
     std::vector<::view::ListRow> rows;
-    rows.push_back({"Timer",
-                    timer.state() == Countdown::State::Running
-                        ? left + " left"
-                        : (timer.state() == Countdown::State::Paused ? "Paused at " + left
-                                                                     : std::to_string(_timer_minutes) + " min"),
-                    -1});
+    std::vector<Item> items;
+    const auto add = [&](const Item& item, std::string title, std::string subtitle) {
+        items.push_back(item);
+        rows.push_back({std::move(title), std::move(subtitle), -1});
+    };
+    for (const auto& timer : service().timers().all()) {
+        const std::string left = countdownText(timer.countdown.remaining(now));
+        add({Kind::Timer, timer.id}, timer.name,
+            timer.countdown.state() == Countdown::State::Paused ? "Paused at " + left : left + " left");
+    }
+    if (!service().timers().full()) {
+        add({Kind::NewTimer}, "New timer", "Up to " + std::to_string(Timers::Maximum) + " at once");
+    }
+    int number = 0;
     for (const auto& alarm : service().saved().alarms) {
+        const Item item{Kind::Alarm, number++};
         std::string subtitle = alarm.on ? repeatName(alarm.repeat) : "Off";
         if (alarm.note != NoNote) {
             subtitle = "Note " + std::to_string(alarm.note + 1) + (alarm.on ? "" : ", off");
         } else if (!alarm.text.empty()) {
             // The time that is left would not fit.
-            rows.push_back({timeText(alarm.hour, alarm.minute), alarm.text, -1});
+            add(item, timeText(alarm.hour, alarm.minute), alarm.text);
             continue;
         }
         if (const auto minutes = minutesToRing(alarm, clock < 0 ? -1 : clock / 60); minutes) {
             subtitle += ", " + leftText(*minutes);
         }
-        rows.push_back({timeText(alarm.hour, alarm.minute), std::move(subtitle), -1});
+        add(item, timeText(alarm.hour, alarm.minute), std::move(subtitle));
     }
     if (canAddAlarm(service().saved())) {
-        rows.push_back({"New alarm", "Up to " + std::to_string(MaximumAlarms), -1});
+        add({Kind::NewAlarm}, "New alarm", "Up to " + std::to_string(MaximumAlarms));
     }
-    rows.push_back(
-        {"Waking up",
-         std::string(wakeUpName(service().saved().wakeUp)) + ", stop: " + stopWithName(service().saved().stopWith),
-         -1});
+    add({Kind::Style}, "Waking up",
+        std::string(wakeUpName(service().saved().wakeUp)) + ", stop: " + stopWithName(service().saved().stopWith));
     if (!_note.empty() && now - _noted_at >= NoteMs) {
         _note.clear();
     }
@@ -185,7 +214,14 @@ void AppAlarms::refreshList()
                      : !_note.empty() ? _note
                                       : (service().snoozing() ? "Rings again soon" : "Alarm & Timer"),
                      false);
+    // A timer that starts or ends moves the rows: the selected one stays the same.
+    const std::size_t selected = _list->selected();
+    const auto found = selected < _items.size() ? std::find(items.begin(), items.end(), _items[selected]) : items.end();
     _list->setRows(std::move(rows));
+    if (found != items.end() && found - items.begin() != static_cast<std::ptrdiff_t>(selected)) {
+        _list->select(static_cast<std::size_t>(found - items.begin()));
+    }
+    _items = std::move(items);
 }
 
 void AppAlarms::updateList(std::uint32_t now, input::KeyEvent event)
@@ -200,22 +236,48 @@ void AppAlarms::updateList(std::uint32_t now, input::KeyEvent event)
     }
     if (event == input::KeyEvent::OkPressed) {
         audio::play_ui_sfx(audio::UiSfx::Confirm);
-        const std::size_t selected = _list->selected();
-        if (selected == 0) {
-            show(Page::Timer);
-            updateTimer(now, input::KeyEvent::None);
-        } else if (selected == service().saved().alarms.size() + (canAddAlarm(service().saved()) ? 2 : 1)) {
-            _style_field = StyleField::WakeUp;
-            show(Page::Style);
-            updateStyle(input::KeyEvent::None);
-        } else {
-            const bool saved = selected <= service().saved().alarms.size();
-            editAlarm(saved ? std::optional<std::size_t>(selected - 1) : std::nullopt);
+        if (const std::size_t selected = _list->selected(); selected < _items.size()) {
+            openItem(Item(_items[selected]));
         }
         return;
     }
     _list->handleInput(event);
     _list->update(now);
+}
+
+void AppAlarms::openItem(const Item& item)
+{
+    const std::uint32_t now = GetHAL().millis();
+    switch (item.kind) {
+        case Item::Kind::Timer:
+            for (const auto& timer : service().timers().all()) {
+                if (timer.id == item.value) {
+                    _timer_id   = timer.id;
+                    _timer_name = timer.name;
+                }
+            }
+            show(Page::Timer);
+            updateTimer(now, input::KeyEvent::None);
+            break;
+        case Item::Kind::NewTimer:
+            _timer_kind    = service().saved().timerKind;
+            _timer_minutes = service().saved().timerMinutes[_timer_kind];
+            _timer_named   = false;
+            show(Page::NewTimer);
+            updateNewTimer(now, input::KeyEvent::None);
+            break;
+        case Item::Kind::Alarm:
+            editAlarm(static_cast<std::size_t>(item.value));
+            break;
+        case Item::Kind::NewAlarm:
+            editAlarm(std::nullopt);
+            break;
+        case Item::Kind::Style:
+            _style_field = StyleField::WakeUp;
+            show(Page::Style);
+            updateStyle(input::KeyEvent::None);
+            break;
+    }
 }
 
 /* ---------------------------------- Alarm --------------------------------- */
@@ -313,91 +375,140 @@ void AppAlarms::updateStyle(input::KeyEvent event)
 
 void AppAlarms::drawStyle() const
 {
-    auto& canvas = GetHAL().gfxCanvas();
-    canvas.fillScreen(Theme.background);
-    canvas.setTextSize(1);
-    canvas.setTextDatum(lgfx::textdatum_t::middle_center);
-    const auto text = [&canvas](const lgfx::LVGLFont& font, const char* value, int y, std::uint32_t color,
-                                std::uint32_t base) {
-        canvas.setFont(&font);
-        canvas.setTextColor(color);
-        canvas.setBaseColor(base);
-        canvas.drawString(value, 120, y);
-    };
-    const auto card = [&](StyleField field, const char* title, const char* value, int y) {
-        const bool selected = field == _style_field;
-        const auto color    = selected ? Theme.accent : Theme.surface;
-        text(SmallFont, title, y - 13, Theme.secondary, Theme.background);
-        canvas.fillSmoothRoundRect(16, y, 208, 40, 18, color);
-        text(TitleFont, value, y + 20, selected ? 0xFFFFFFU : Theme.text, color);
-    };
+    GetHAL().gfxCanvas().fillScreen(Theme.background);
     const auto& saved = service().saved();
-    card(StyleField::WakeUp, "Light and sound", wakeUpName(saved.wakeUp), 34);
-    card(StyleField::StopWith, "To stop it", stopWithName(saved.stopWith), 104);
-    card(StyleField::Try, "", "Try it", 162);
-    text(SmallFont, _style_field == StyleField::Try ? "OK to ring now" : "Arrows change, OK goes on", 222,
-         Theme.secondary, Theme.background);
+    drawCard("Light and sound", wakeUpName(saved.wakeUp), 34, _style_field == StyleField::WakeUp);
+    drawCard("To stop it", stopWithName(saved.stopWith), 104, _style_field == StyleField::StopWith);
+    drawCard("", "Try it", 162, _style_field == StyleField::Try);
+    drawText(SmallFont, _style_field == StyleField::Try ? "OK to ring now" : "Arrows change, OK goes on", 222,
+             Theme.secondary, Theme.background);
 }
 
 /* ---------------------------------- Timer --------------------------------- */
 
-void AppAlarms::updateTimer(std::uint32_t now, input::KeyEvent event)
+void AppAlarms::updateNewTimer(std::uint32_t now, input::KeyEvent event)
 {
-    using State      = Countdown::State;
-    auto& timer      = service().timer();
     const bool arrow = event == input::KeyEvent::Previous || event == input::KeyEvent::Next;
     const bool held  = event == input::KeyEvent::PreviousRepeat || event == input::KeyEvent::NextRepeat;
     const int change = event == input::KeyEvent::Next || event == input::KeyEvent::NextRepeat ? 1 : -1;
     if (event == input::KeyEvent::Home) {
         audio::play_ui_sfx(audio::UiSfx::Back);
-        show(Page::List);
-        return;
-    }
-    if (event == input::KeyEvent::OkPressed) {
-        audio::play_ui_sfx(audio::UiSfx::Confirm);
-        if (timer.state() == State::Running) {
-            timer.pause(now);
-        } else if (timer.state() == State::Paused) {
-            timer.resume(now);
-        } else {
-            timer.start(static_cast<std::uint32_t>(_timer_minutes) * MinuteMs, now);
-            if (_timer_minutes != service().saved().timerMinutes) {
-                Saved saved        = service().saved();
-                saved.timerMinutes = _timer_minutes;
-                service().save(saved);
-            }
+        if (!_timer_named) {
+            show(Page::List);
+            return;
         }
-        _dirty = true;
-    } else if (arrow && timer.state() == State::Paused) {
-        audio::play_ui_sfx(audio::UiSfx::Back);
-        timer.stop();
-        _dirty = true;
-    } else if (arrow || (held && timer.state() != State::Paused)) {
+        _timer_named = false;
+        _dirty       = true;
+    } else if (event == input::KeyEvent::OkPressed) {
+        audio::play_ui_sfx(audio::UiSfx::Confirm);
+        if (_timer_named) {
+            startTimer(now);
+            return;
+        }
+        _timer_named = true;
+        _dirty       = true;
+    } else if (arrow && !_timer_named) {
+        audio::play_ui_sfx(audio::UiSfx::Navigate);
+        _timer_kind    = turn(_timer_kind, change, static_cast<int>(TimerKinds.size()));
+        _timer_minutes = service().saved().timerMinutes[_timer_kind];
+        _dirty         = true;
+    } else if ((arrow || held) && _timer_named) {
         if (arrow) {
             audio::play_ui_sfx(audio::UiSfx::Navigate);
         }
-        if (timer.state() == State::Stopped) {
-            _timer_minutes = std::clamp(_timer_minutes + change, 1, MaximumTimerMinutes);
-        } else {
-            timer.addMinutes(change, now);
-        }
-        _dirty = true;
+        _timer_minutes = std::clamp(_timer_minutes + change, 1, MaximumTimerMinutes);
+        _dirty         = true;
     }
-
-    const std::uint32_t second = (timer.remaining(now) + 999U) / 1000U;
-    if (_dirty || second != _shown_second) {
-        _dirty        = false;
-        _shown_second = second;
-        drawTimer(now);
+    if (_dirty) {
+        _dirty = false;
+        drawNewTimer();
         GetHAL().presentGfx();
     }
 }
 
-void AppAlarms::drawTimer(std::uint32_t now) const
+void AppAlarms::drawNewTimer() const
 {
-    using State       = Countdown::State;
-    const auto& timer = service().timer();
-    const State state = timer.state();
+    GetHAL().gfxCanvas().fillScreen(Theme.background);
+    drawText(TitleFont, "New timer", 24, Theme.secondary, Theme.background);
+    drawCard("What for", TimerKinds[_timer_kind].name, 66, !_timer_named);
+    drawCard("How long", (std::to_string(_timer_minutes) + " min").c_str(), 144, _timer_named);
+    drawText(SmallFont, _timer_named ? "OK to start" : "Arrows change, OK goes on", 216, Theme.secondary,
+             Theme.background);
+}
+
+void AppAlarms::startTimer(std::uint32_t now)
+{
+    _timer_name   = TimerKinds[_timer_kind].name;
+    const auto id = service().timers().start(_timer_name, static_cast<std::uint32_t>(_timer_minutes) * MinuteMs, now);
+    if (!id) {
+        show(Page::List);
+        return;
+    }
+    _timer_id   = *id;
+    Saved saved = service().saved();
+    if (saved.timerKind != _timer_kind || saved.timerMinutes[_timer_kind] != _timer_minutes) {
+        saved.timerKind                 = _timer_kind;
+        saved.timerMinutes[_timer_kind] = _timer_minutes;
+        service().save(saved);
+    }
+    show(Page::List);
+    _list->select(static_cast<std::size_t>(std::find(_items.begin(), _items.end(), Item{Item::Kind::Timer, _timer_id}) -
+                                           _items.begin()));
+    show(Page::Timer);
+    updateTimer(now, input::KeyEvent::None);
+}
+
+void AppAlarms::updateTimer(std::uint32_t now, input::KeyEvent event)
+{
+    using State      = Countdown::State;
+    auto* timer      = service().timers().find(_timer_id);
+    const bool arrow = event == input::KeyEvent::Previous || event == input::KeyEvent::Next;
+    const bool held  = event == input::KeyEvent::PreviousRepeat || event == input::KeyEvent::NextRepeat;
+    const int change = event == input::KeyEvent::Next || event == input::KeyEvent::NextRepeat ? 1 : -1;
+    if (timer == nullptr) {
+        // It has rung.
+        show(Page::List);
+        return;
+    }
+    if (event == input::KeyEvent::Home) {
+        audio::play_ui_sfx(audio::UiSfx::Back);
+        show(Page::List);
+        return;
+    }
+    const bool paused = timer->state() == State::Paused;
+    if (event == input::KeyEvent::OkPressed) {
+        audio::play_ui_sfx(audio::UiSfx::Confirm);
+        if (paused) {
+            timer->resume(now);
+        } else {
+            timer->pause(now);
+        }
+        _dirty = true;
+    } else if (arrow && paused) {
+        audio::play_ui_sfx(audio::UiSfx::Back);
+        service().timers().remove(_timer_id);
+        show(Page::List);
+        return;
+    } else if ((arrow || held) && !paused) {
+        if (arrow) {
+            audio::play_ui_sfx(audio::UiSfx::Navigate);
+        }
+        timer->addMinutes(change, now);
+        _dirty = true;
+    }
+
+    const std::uint32_t second = (timer->remaining(now) + 999U) / 1000U;
+    if (_dirty || second != _shown_second) {
+        _dirty        = false;
+        _shown_second = second;
+        drawTimer(now, *timer);
+        GetHAL().presentGfx();
+    }
+}
+
+void AppAlarms::drawTimer(std::uint32_t now, const Countdown& timer) const
+{
+    const bool paused = timer.state() == Countdown::State::Paused;
     auto& canvas      = GetHAL().gfxCanvas();
     canvas.fillScreen(Theme.background);
     canvas.setTextSize(1);
@@ -405,28 +516,25 @@ void AppAlarms::drawTimer(std::uint32_t now) const
     canvas.setBaseColor(Theme.background);
     canvas.setFont(&TitleFont);
     canvas.setTextColor(Theme.secondary);
-    canvas.drawString(state == State::Paused ? "Paused" : "Timer", 120, 30);
+    const std::string name = ::view::fitText(canvas, &TitleFont, _timer_name, paused ? 130 : 210);
+    canvas.drawString((paused ? name + ", paused" : name).c_str(), 120, 30);
 
-    const std::uint32_t left =
-        state == State::Stopped ? static_cast<std::uint32_t>(_timer_minutes) * MinuteMs : timer.remaining(now);
+    const std::uint32_t left = timer.remaining(now);
     canvas.fillSmoothRoundRect(16, 54, 208, 92, 24, Theme.surface);
     canvas.setBaseColor(Theme.surface);
     canvas.setFont(&ClockFont);
-    canvas.setTextColor(state == State::Paused ? Theme.secondary : Theme.text);
+    canvas.setTextColor(paused ? Theme.secondary : Theme.text);
     canvas.drawString(countdownText(left).c_str(), 120, 98);
 
     canvas.fillSmoothRoundRect(BarX, 160, BarWidth, BarHeight, BarHeight / 2, Theme.track);
-    const float part = state == State::Stopped || timer.total() == 0
-                           ? 1.0F
-                           : static_cast<float>(left) / static_cast<float>(timer.total());
+    const float part = timer.total() == 0 ? 1.0F : static_cast<float>(left) / static_cast<float>(timer.total());
     canvas.fillSmoothRoundRect(BarX, 160, std::max(BarHeight, static_cast<int>(std::lround(part * BarWidth))),
                                BarHeight, BarHeight / 2, Theme.accent);
 
     canvas.setBaseColor(Theme.background);
     canvas.setFont(&SmallFont);
     canvas.setTextColor(Theme.text);
-    canvas.drawString(
-        state == State::Stopped ? "OK to start" : (state == State::Paused ? "OK to go on" : "OK to pause"), 120, 196);
+    canvas.drawString(paused ? "OK to go on" : "OK to pause", 120, 196);
     canvas.setTextColor(Theme.secondary);
-    canvas.drawString(state == State::Paused ? "Arrows to clear" : "Arrows change the minutes", 120, 220);
+    canvas.drawString(paused ? "Arrows to clear" : "Arrows change the minutes", 120, 220);
 }

@@ -5,6 +5,7 @@
  */
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -69,9 +70,32 @@ enum class StopWith : std::uint8_t {
     Count,
 };
 
+// What a timer is for, with its usual minutes.
+struct TimerKind {
+    const char* name;
+    int minutes;
+};
+inline constexpr std::array<TimerKind, 11> TimerKinds = {{
+    {"Timer", 10},
+    {"Pasta", 9},
+    {"Eggs", 8},
+    {"Rice", 15},
+    {"Oven", 30},
+    {"Pizza", 12},
+    {"Tea", 4},
+    {"Coffee", 5},
+    {"Laundry", 60},
+    {"Break", 15},
+    {"Parking", 60},
+}};
+using TimerMinutes                                    = std::array<int, TimerKinds.size()>;
+TimerMinutes usualTimerMinutes();
+
 struct Saved {
     std::vector<Alarm> alarms;
-    int timerMinutes = 10;
+    // The last ones used, for each kind, and the last kind.
+    TimerMinutes timerMinutes = usualTimerMinutes();
+    std::size_t timerKind     = 0;
     // The same for all the alarms.
     WakeUp wakeUp     = WakeUp::AtOnce;
     StopWith stopWith = StopWith::Button;
@@ -121,8 +145,15 @@ public:
     void stop();
     // Within a minute and the maximum.
     void addMinutes(int minutes, std::uint32_t now);
-    // True once, at the end.
-    bool finish(std::uint32_t now);
+    bool finished(std::uint32_t now) const
+    {
+        return _state == State::Running && remaining(now) == 0;
+    }
+    // Milliseconds since the end.
+    std::uint32_t late(std::uint32_t now) const
+    {
+        return finished(now) ? now - _left_from - _left : 0;
+    }
 
     State state() const
     {
@@ -140,6 +171,48 @@ private:
     std::uint32_t _total     = 0;
     std::uint32_t _left      = 0;
     std::uint32_t _left_from = 0;
+};
+
+// Several countdowns at once, each with its name.
+class Timers {
+public:
+    static constexpr std::size_t Maximum     = 5;
+    static constexpr std::size_t MaximumName = 20;
+
+    struct Timer {
+        // Never used again.
+        int id = 0;
+        std::string name;
+        Countdown countdown;
+    };
+
+    bool full() const
+    {
+        return _timers.size() >= Maximum;
+    }
+    bool empty() const
+    {
+        return _timers.empty();
+    }
+    // In the order in which they were started.
+    const std::vector<Timer>& all() const
+    {
+        return _timers;
+    }
+
+    // Its number, or nothing when there are too many.
+    std::optional<int> start(std::string name, std::uint32_t milliseconds, std::uint32_t now);
+    // One that has just rung, for some more minutes. There is always room for it.
+    void again(std::string name, std::uint32_t milliseconds, std::uint32_t now);
+    // Null after it rang or was removed.
+    Countdown* find(int id);
+    void remove(int id);
+    // Takes away one that has ended and gives its name: the first to end, when they are more.
+    std::optional<std::string> finish(std::uint32_t now);
+
+private:
+    std::vector<Timer> _timers;
+    int _last_id = 0;
 };
 
 }  // namespace alarms

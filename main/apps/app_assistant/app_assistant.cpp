@@ -534,12 +534,14 @@ std::string AppAssistant::apply(const Command& command)
     }
     auto& service = alarms::service();
     if (command.kind == Kind::StartTimer) {
-        if (service.timer().state() != alarms::Countdown::State::Stopped) {
-            return "The timer is already on.";
+        const std::string name = command.text.empty() ? alarms::TimerKinds[0].name : command.text;
+        const auto id =
+            service.timers().start(name, static_cast<std::uint32_t>(command.minutes) * MinuteMs, GetHAL().millis());
+        if (!id) {
+            return "Too many timers. Clear one in Alarm & Timer.";
         }
-        service.timer().start(static_cast<std::uint32_t>(command.minutes) * MinuteMs, GetHAL().millis());
-        _undo.timer = true;
-        return "Timer: " + std::to_string(command.minutes) + " min";
+        _undo.timers.push_back(*id);
+        return name + ": " + std::to_string(command.minutes) + " min";
     }
     if (pet::secondsNow(-1) < 0) {
         return "Set the clock first, in Settings.";
@@ -605,8 +607,8 @@ void AppAssistant::updateReply(std::uint32_t now, input::KeyEvent event)
 void AppAssistant::undo()
 {
     auto& service = alarms::service();
-    if (_undo.timer) {
-        service.timer().stop();
+    for (const int id : _undo.timers) {
+        service.timers().remove(id);
     }
     if (!_undo.alarms.empty()) {
         alarms::Saved saved = service.saved();

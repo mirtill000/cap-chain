@@ -284,8 +284,12 @@ bool Service::update(std::uint32_t now)
         if (snooze != _snoozes.end()) {
             _due = snooze->due;
             _snoozes.erase(snooze);
-        } else if (_timer.finish(now)) {
-            _due = Due{};
+        } else if (_view == nullptr) {
+            // One at a time: the others wait at 0:00.
+            if (auto name = _timers.finish(now); name) {
+                _due       = Due{};
+                _due->name = std::move(*name);
+            }
         }
     }
     if (_view == nullptr) {
@@ -315,7 +319,7 @@ void Service::ring(std::uint32_t now)
         style = {true, saved().wakeUp == WakeUp::Gentle && !_ringing->again, saved().stopWith};
     }
     const std::string subtitle =
-        !alarm ? "Timer" : (!alarm->text.empty() ? alarm->text : (reminder ? "Quick Notes" : "Alarm"));
+        !alarm ? _ringing->name : (!alarm->text.empty() ? alarm->text : (reminder ? "Quick Notes" : "Alarm"));
     _view =
         std::make_unique<RingView>(alarm ? timeText(alarm->hour, alarm->minute) : "Time is up", subtitle, style, now);
 }
@@ -362,7 +366,7 @@ void Service::answer(RingView::Answer answer, std::uint32_t now)
         due.again = true;
         _snoozes.push_back({due, now});
     } else {
-        _timer.start(SnoozeMs, now);
+        _timers.again(due.name, SnoozeMs, now);
     }
 }
 

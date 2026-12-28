@@ -59,8 +59,9 @@ constexpr std::string_view Tools = R"([
 "parameters":{"type":"object","properties":{"heard":{"type":"string"},"hour":{"type":"integer"},"minute":{"type":"integer"},
 "repeat":{"type":"string","enum":["once","every_day","weekdays","weekend"]},
 "text":{"type":"string","description":"At most 40 characters"}},"required":["heard","hour","minute","repeat","text"]}},
-{"type":"function","name":"start_timer","description":"Starts a countdown.","parameters":{"type":"object",
-"properties":{"heard":{"type":"string"},"minutes":{"type":"integer","description":"From 1 to 99"}},
+{"type":"function","name":"start_timer","description":"Starts a countdown. Several can run at once.","parameters":{"type":"object",
+"properties":{"heard":{"type":"string"},"minutes":{"type":"integer","description":"From 1 to 99"},
+"name":{"type":"string","description":"What it is for, such as Pasta. At most 20 characters, empty if not said"}},
 "required":["heard","minutes"]}},
 {"type":"function","name":"show_weather","description":"Opens the forecast of the device.","parameters":{"type":"object",
 "properties":{"heard":{"type":"string"}},"required":["heard"]}}])";
@@ -139,6 +140,7 @@ bool parseCommand(std::string_view name, JsonObjectConst arguments, Command& com
     if (name == "start_timer") {
         command.kind    = Kind::StartTimer;
         command.minutes = arguments["minutes"] | 0;
+        command.text    = cleanText(arguments["name"] | "", alarms::Timers::MaximumName, false);
         return command.minutes >= 1 && command.minutes <= alarms::MaximumTimerMinutes;
     }
     command.kind = Kind::ShowWeather;

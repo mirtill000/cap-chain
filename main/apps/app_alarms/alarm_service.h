@@ -17,7 +17,7 @@
 
 namespace alarms {
 
-// Keeps the alarms and the timer going while other apps are used.
+// Keeps the alarms and the timers going while other apps are used.
 class Service {
 public:
     // Called by the main loop. True while it rings: the app waits and does not draw.
@@ -42,7 +42,7 @@ public:
     bool awaited() const
     {
         return !_started || _next || _due || _view != nullptr || !_notes.empty() || !_snoozes.empty() ||
-               _timer.state() != Countdown::State::Stopped;
+               !_timers.empty();
     }
     // Rings now, to hear how an alarm wakes up.
     void tryAlarm();
@@ -59,9 +59,9 @@ public:
 
     const Saved& saved();
     bool save(const Saved& saved);
-    Countdown& timer()
+    Timers& timers()
     {
-        return _timer;
+        return _timers;
     }
 
 private:
@@ -75,6 +75,8 @@ private:
         // After some more minutes. Then it is not gentle.
         bool again = false;
         bool trial = false;
+        // Of the timer.
+        std::string name = {};
     };
     struct Snooze {
         Due due;
@@ -95,7 +97,7 @@ private:
     void answer(RingView::Answer answer, std::uint32_t now);
 
     std::optional<Saved> _saved;
-    Countdown _timer;
+    Timers _timers;
     std::optional<std::int64_t> _last_minute;
     std::optional<std::int64_t> _next;
     std::optional<std::int64_t> _missed;

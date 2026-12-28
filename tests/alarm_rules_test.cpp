@@ -114,17 +114,20 @@ void testPast()
 void testSave()
 {
     Saved saved;
-    saved.timerMinutes = 25;
-    saved.alarms       = {{7, 5, Repeat::Weekdays, true}, {23, 59, Repeat::Once, false}};
-    const auto loaded  = parse(serialize(saved));
-    CHECK(loaded.timerMinutes == 25);
+    saved.timerMinutes[0] = 25;
+    saved.timerMinutes[2] = 6;
+    saved.timerKind       = 2;
+    saved.alarms          = {{7, 5, Repeat::Weekdays, true}, {23, 59, Repeat::Once, false}};
+    const auto loaded     = parse(serialize(saved));
+    CHECK(loaded.timerMinutes[0] == 25 && loaded.timerMinutes[1] == TimerKinds[1].minutes &&
+          loaded.timerMinutes[2] == 6 && loaded.timerKind == 2);
     CHECK(loaded.alarms == saved.alarms);
 
-    CHECK(parse("").alarms.empty() && parse("").timerMinutes == 10);
+    CHECK(parse("").alarms.empty() && parse("").timerMinutes[0] == 10);
     for (const char* damaged : {"T 0", "T 100", "T -5", "T", "A", "A 24:00 0 1", "A 07:60 0 1", "A 07:00 4 1",
                                 "A 07:00 -1 1", "A 7", "\n\n\n", "\xFF\xFE", "A 99999999999:1 1 1"}) {
         const auto result = parse(damaged);
-        CHECK(result.alarms.empty() && result.timerMinutes == 10);
+        CHECK(result.alarms.empty() && result.timerMinutes == usualTimerMinutes());
     }
     // The good lines stay.
     CHECK(parse("A 07:00 9 1\nA 08:00 1 1\nT 5").alarms.size() == 1);
@@ -138,14 +141,14 @@ void testSave()
 void testCountdown()
 {
     Countdown timer;
-    CHECK(!timer.finish(5));
+    CHECK(!timer.finished(5));
     // Across the end of the 32 bits.
     const std::uint32_t start = 0xFFFFFF00U;
     timer.start(120000, start);
     CHECK(timer.remaining(start + 1000) == 119000);
     timer.pause(start + 20000);
     CHECK(timer.remaining(start + 500000) == 100000);
-    CHECK(!timer.finish(start + 500000));
+    CHECK(!timer.finished(start + 500000));
     timer.resume(start + 500000);
     CHECK(timer.remaining(start + 510000) == 90000);
     timer.addMinutes(1, start + 510000);
@@ -160,10 +163,42 @@ void testCountdown()
         timer.addMinutes(1, start + 510000);
     }
     CHECK(timer.remaining(start + 510000) == 99U * 60000U);
-    CHECK(!timer.finish(start + 510000 + 99U * 60000U - 1));
-    CHECK(timer.finish(start + 510000 + 99U * 60000U));
-    CHECK(!timer.finish(start + 510000 + 99U * 60000U));
+    CHECK(!timer.finished(start + 510000 + 99U * 60000U - 1));
+    CHECK(timer.finished(start + 510000 + 99U * 60000U));
+    CHECK(timer.late(start + 510000 + 99U * 60000U + 7) == 7);
+    timer.stop();
     CHECK(timer.state() == Countdown::State::Stopped);
+}
+
+void testTimers()
+{
+    // Out of range, or of a kind that does not exist.
+    const Saved damaged = parse("M 0 5\nM 1 0\nM 1 100\nM 11 5\nM 3\nK 11\nK -1\nT 7");
+    CHECK(damaged.timerKind == 0 && damaged.timerMinutes[0] == 7);
+    CHECK(damaged.timerMinutes[1] == TimerKinds[1].minutes && damaged.timerMinutes[3] == TimerKinds[3].minutes);
+
+    Timers timers;
+    const auto pasta = timers.start("Pasta", 9000, 0);
+    const auto eggs  = timers.start("Eggs", 8000, 500);
+    const auto oven  = timers.start("Oven", 30000, 1000);
+    CHECK(pasta && eggs && oven && !timers.full());
+    CHECK(!timers.finish(8499));
+    // Two have ended: first the one that ended first, even if it started later.
+    CHECK(timers.finish(9500) == "Eggs");
+    CHECK(timers.finish(9500) == "Pasta");
+    CHECK(!timers.finish(9500));
+    CHECK(timers.find(*eggs) == nullptr);
+    // A paused one does not end.
+    timers.find(*oven)->pause(10000);
+    CHECK(!timers.finish(100000));
+    for (int count = 0; count < 4; ++count) {
+        CHECK(timers.start("Tea", 1000, 0).has_value());
+    }
+    CHECK(timers.full() && !timers.start("Tea", 1000, 0));
+    timers.again("Pasta", 1000, 0);
+    CHECK(timers.all().size() == Timers::Maximum + 1 && timers.all().back().id != *pasta);
+    timers.remove(*oven);
+    CHECK(timers.find(*oven) == nullptr && timers.full());
 }
 
 void testWaking()
@@ -248,5 +283,6 @@ int main()
     testPast();
     testSave();
     testCountdown();
+    testTimers();
     return finish();
 }

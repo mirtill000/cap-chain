@@ -104,14 +104,34 @@ const char* stopWithName(StopWith stopWith)
     }
 }
 
-// "T 10" for the timer, "W 1 2" for waking up and stopping, then "A 07:30 2 1" for each alarm: time, repeat and whether
+TimerMinutes usualTimerMinutes()
+{
+    TimerMinutes minutes{};
+    for (std::size_t kind = 0; kind < TimerKinds.size(); ++kind) {
+        minutes[kind] = TimerKinds[kind].minutes;
+    }
+    return minutes;
+}
+
+// "T 10" for the timer without a name, "M 1 11" for the minutes of another kind when they are not the usual ones, "K 1"
+// for the last kind. "W 1 2" for waking up and stopping, then "A 07:30 2 1" for each alarm: time, repeat and whether
 // it is on. "N 18:00 0 2" is a reminder: the last number is the note.
 // "R 18:00 0 call home" is one with a text.
 std::string serialize(const Saved& saved)
 {
     char line[32] = {};
-    std::snprintf(line, sizeof(line), "T %d\n", saved.timerMinutes);
+    std::snprintf(line, sizeof(line), "T %d\n", saved.timerMinutes[0]);
     std::string text = line;
+    for (std::size_t kind = 1; kind < TimerKinds.size(); ++kind) {
+        if (saved.timerMinutes[kind] != TimerKinds[kind].minutes) {
+            std::snprintf(line, sizeof(line), "M %d %d\n", static_cast<int>(kind), saved.timerMinutes[kind]);
+            text += line;
+        }
+    }
+    if (saved.timerKind != 0) {
+        std::snprintf(line, sizeof(line), "K %d\n", static_cast<int>(saved.timerKind));
+        text += line;
+    }
     if (saved.wakeUp != WakeUp::AtOnce || saved.stopWith != StopWith::Button) {
         std::snprintf(line, sizeof(line), "W %d %d\n", static_cast<int>(saved.wakeUp),
                       static_cast<int>(saved.stopWith));
@@ -150,9 +170,20 @@ Saved parse(std::string_view text)
         int minutes = 0;
         int wake    = 0;
         int stop    = 0;
+        // Of a timer.
+        int kind_index = 0;
         if (std::sscanf(line.c_str(), "T %3d", &minutes) == 1) {
             if (minutes >= 1 && minutes <= MaximumTimerMinutes) {
-                saved.timerMinutes = minutes;
+                saved.timerMinutes[0] = minutes;
+            }
+        } else if (std::sscanf(line.c_str(), "M %3d %3d", &kind_index, &minutes) == 2) {
+            if (kind_index >= 1 && kind_index < static_cast<int>(TimerKinds.size()) && minutes >= 1 &&
+                minutes <= MaximumTimerMinutes) {
+                saved.timerMinutes[static_cast<std::size_t>(kind_index)] = minutes;
+            }
+        } else if (std::sscanf(line.c_str(), "K %3d", &kind_index) == 1) {
+            if (kind_index >= 0 && kind_index < static_cast<int>(TimerKinds.size())) {
+                saved.timerKind = static_cast<std::size_t>(kind_index);
             }
         } else if (std::sscanf(line.c_str(), "W %3d %3d", &wake, &stop) == 2) {
             if (wake >= 0 && wake < static_cast<int>(WakeUp::Count) && stop >= 0 &&
@@ -303,13 +334,50 @@ void Countdown::addMinutes(int minutes, std::uint32_t now)
     _total     = std::max(_total, _left);
 }
 
-bool Countdown::finish(std::uint32_t now)
+std::optional<int> Timers::start(std::string name, std::uint32_t milliseconds, std::uint32_t now)
 {
-    if (_state != State::Running || remaining(now) > 0) {
-        return false;
+    if (full()) {
+        return std::nullopt;
     }
-    stop();
-    return true;
+    again(std::move(name), milliseconds, now);
+    return _last_id;
+}
+
+void Timers::again(std::string name, std::uint32_t milliseconds, std::uint32_t now)
+{
+    Timer timer{++_last_id, std::move(name), {}};
+    timer.countdown.start(milliseconds, now);
+    _timers.push_back(std::move(timer));
+}
+
+Countdown* Timers::find(int id)
+{
+    const auto found =
+        std::find_if(_timers.begin(), _timers.end(), [id](const Timer& timer) { return timer.id == id; });
+    return found == _timers.end() ? nullptr : &found->countdown;
+}
+
+void Timers::remove(int id)
+{
+    _timers.erase(std::remove_if(_timers.begin(), _timers.end(), [id](const Timer& timer) { return timer.id == id; }),
+                  _timers.end());
+}
+
+std::optional<std::string> Timers::finish(std::uint32_t now)
+{
+    auto first = _timers.end();
+    for (auto timer = _timers.begin(); timer != _timers.end(); ++timer) {
+        if (timer->countdown.finished(now) &&
+            (first == _timers.end() || timer->countdown.late(now) > first->countdown.late(now))) {
+            first = timer;
+        }
+    }
+    if (first == _timers.end()) {
+        return std::nullopt;
+    }
+    std::string name = std::move(first->name);
+    _timers.erase(first);
+    return name;
 }
 
 }  // namespace alarms

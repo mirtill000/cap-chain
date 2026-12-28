@@ -114,7 +114,7 @@ void testTimerAndAlarm()
 {
     // The timer ends ten seconds before the alarm, during a recording.
     Device device({daily(7, 0)});
-    device.service.timer().start(50000, (Seven - 60) * 1000);
+    device.service.timers().start("Pasta", 50000, (Seven - 60) * 1000);
     device.run(Seven - 60, Seven + 10, Answer::Stop, true);
     CHECK(RingView::rings.empty());
     CHECK(device.service.waiting());
@@ -126,12 +126,24 @@ void testTimerAndAlarm()
 
     // A timer alone, with more minutes.
     Device alone({});
-    alone.service.timer().start(30000, Seven * 1000);
+    alone.service.timers().start("Tea", 30000, Seven * 1000);
     alone.run(Seven, Seven + 31, Answer::Later);
     alone.run(Seven + 31, Seven + 900, Answer::Stop);
     CHECK(RingView::rings.size() == 2);
     CHECK(alone.rang(0, "Time is up", Seven + 30));
     CHECK(alone.rang(1, "Time is up", Seven + 330));
+    CHECK(RingView::rings[1].subtitle == "Tea");
+
+    // Three timers, two of which end together: each one rings with its name.
+    Device kitchen({});
+    kitchen.service.timers().start("Pasta", 20000, Seven * 1000);
+    kitchen.service.timers().start("Oven", 40000, Seven * 1000);
+    kitchen.service.timers().start("Eggs", 20000, Seven * 1000);
+    kitchen.run(Seven, Seven + 60, Answer::Stop);
+    CHECK(RingView::rings.size() == 3);
+    CHECK(RingView::rings[0].subtitle == "Pasta" && RingView::rings[1].subtitle == "Eggs");
+    CHECK(RingView::rings[2].subtitle == "Oven" && kitchen.rang(2, "Time is up", Seven + 40));
+    CHECK(!kitchen.service.awaited());
 }
 
 // Clock steps, from the second before to the second after.
@@ -194,11 +206,11 @@ void testAwaited()
     Device none({});
     none.run(Seven, Seven + 10, Answer::Stop);
     CHECK(!none.service.awaited());
-    none.service.timer().start(30000, (Seven + 10) * 1000);
+    const int id = *none.service.timers().start("Timer", 30000, (Seven + 10) * 1000);
     CHECK(none.service.awaited());
-    none.service.timer().pause((Seven + 20) * 1000);
+    none.service.timers().find(id)->pause((Seven + 20) * 1000);
     CHECK(none.service.awaited());
-    none.service.timer().stop();
+    none.service.timers().remove(id);
     CHECK(!none.service.awaited());
 }
 

@@ -111,7 +111,8 @@ void testReply()
     CHECK(reply.heard == "milk and eggs");
     CHECK(reply.commands.size() == 2);
     CHECK(reply.commands[0].kind == Command::Kind::AddItems && reply.commands[0].items.size() == 2);
-    CHECK(reply.commands[1].kind == Command::Kind::StartTimer && reply.commands[1].minutes == 10);
+    CHECK(reply.commands[1].kind == Command::Kind::StartTimer && reply.commands[1].minutes == 10 &&
+          reply.commands[1].text.empty());
     CHECK(exchangeText(reply) == "(done on the device) (done on the device)");
 
     // What does not make sense is left out.
@@ -130,6 +131,12 @@ void testReply()
     CHECK(!valid("set_alarm", R"({"hour":7,"minute":0,"repeat":"monthly"})"));
     CHECK(!valid("set_reminder", R"({"hour":7,"minute":0,"repeat":"once"})"));
     CHECK(valid("set_reminder", R"({"hour":7,"minute":0,"repeat":"once","text":"x"})"));
+    Reply named;
+    CHECK(parseReply(R"({"steps":[{"type":"function_call","name":"start_timer",
+        "arguments":{"minutes":9,"name":"Pasta for the whole family"}}]})",
+                     named));
+    CHECK(named.commands[0].text.rfind("Pasta for", 0) == 0 &&
+          named.commands[0].text.size() <= alarms::Timers::MaximumName);
     CHECK(!valid("start_timer", R"({"minutes":0})"));
     CHECK(!valid("start_timer", R"({"minutes":100})"));
     CHECK(!valid("add_to_list", R"({"list":"shopping","items":[]})"));
