@@ -24,6 +24,10 @@ esp_err_t imuInit();
 // Turns the motion sensor off when nobody reads it. The next reading turns it on.
 void imuUpdate(std::uint32_t now);
 esp_err_t rgbInit();
+// In standby both LEDs, the colored one and the green one of the power chip, are off whatever the apps ask.
+void ledsSetDark(bool dark);
+// Looks at them every few seconds of standby.
+void ledsCheck();
 esp_err_t irInit();
 esp_err_t displayBlankBacklight();
 esp_err_t displayInit();

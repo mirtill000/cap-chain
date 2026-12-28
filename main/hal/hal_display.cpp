@@ -520,10 +520,8 @@ void Hal::setDisplayAsleep(bool asleep)
     }
     hal::internal::endDeepRest();
     _display_asleep = asleep;
-    // The green LED near the USB port would be seen in the dark.
-    if (auto* power = hal::internal::pmic(); power == nullptr || power->setLedEnLevel(!asleep) != M5PM1_OK) {
-        ESP_LOGW(Tag, "the status LED did not change");
-    }
+    // They would be seen in the dark.
+    hal::internal::ledsSetDark(asleep);
     if (asleep) {
         // Dark before the panel loses its picture.
         _light_waiting = false;
@@ -558,6 +556,9 @@ void Hal::setDisplayAsleep(bool asleep)
 // The buttons are read in the meantime.
 void Hal::updateDisplay(std::uint32_t now)
 {
+    if (_display_asleep && !hal::internal::isDeepResting()) {
+        hal::internal::ledsCheck();
+    }
     if (!_light_waiting) {
         return;
     }

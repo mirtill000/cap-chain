@@ -148,11 +148,12 @@ bool Hal::powerOff()
         return false;
     }
     // Nothing may be on without the processor.
-    setRgbColor(0, 0, 0);
-    if (device->shutdown() != M5PM1_OK) {
-        return false;
+    hal::internal::ledsSetDark(true);
+    if (device->shutdown() == M5PM1_OK) {
+        vTaskDelay(pdMS_TO_TICKS(2000));
     }
-    vTaskDelay(pdMS_TO_TICKS(2000));
+    // Still here.
+    hal::internal::ledsSetDark(_display_asleep);
     return false;
 }
 
@@ -220,6 +221,7 @@ void Hal::rest(bool allowed)
         // All together, while the power chip is awake.
         hal::internal::refreshPowerSource();
         hal::internal::forgetTime();
+        hal::internal::ledsCheck();
     }
     if (powerButtonPressed()) {
         hal::internal::powerButtonWoke();
