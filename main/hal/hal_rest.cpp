@@ -108,7 +108,6 @@ bool enter()
     static bool prepared = false;
     if (!prepared) {
         keepPins();
-        hal::internal::buttonsEnableWake();
         prepared = esp_sleep_enable_gpio_wakeup() == ESP_OK;
     }
     // Forget the presses before now.
@@ -206,6 +205,7 @@ void Hal::rest(bool allowed)
     if (!deep && !deep_refused && !moving && before - started_at >= DeepAfterUs) {
         enterDeep();
     }
+    hal::internal::buttonsEnableWake();
     esp_sleep_enable_timer_wakeup(moving ? MotionSliceUs : (deep ? DeepSliceUs : SliceUs));
     if (esp_light_sleep_start() != ESP_OK) {
         // A button is down, or something else is waiting.

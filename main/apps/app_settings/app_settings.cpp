@@ -533,6 +533,14 @@ void AppSettings::openDevicePage(DevicePage page)
                     }
                     return true;
                 });
+            // The first press does nothing with the display off or under the screensaver.
+            display.addItem<SwitchItem>("Pocket Lock", screen_off::isPocketLocked(), [this](bool enabled) {
+                if (!screen_off::setPocketLocked(enabled)) {
+                    mclog::tagError(getAppInfo().name, "failed to save the pocket lock");
+                    return false;
+                }
+                return true;
+            });
             display.addItem<ActionItem>("Preview Screensaver", [this]() { _preview_screensaver_requested = true; });
             break;
         }

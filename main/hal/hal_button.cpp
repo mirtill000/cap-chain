@@ -45,8 +45,9 @@ void powerButtonWoke()
 
 void buttonsEnableWake()
 {
+    // One that is down ends the sleep when it goes up: something that keeps it pressed must not keep the device awake.
     for (const auto pin : {ButtonAPin, ButtonBPin, ButtonCPin}) {
-        gpio_wakeup_enable(pin, GPIO_INTR_LOW_LEVEL);
+        gpio_wakeup_enable(pin, gpio_get_level(pin) == 0 ? GPIO_INTR_HIGH_LEVEL : GPIO_INTR_LOW_LEVEL);
     }
 }
 
@@ -97,15 +98,28 @@ void Hal::updateButtonStates()
         }
     }
 
-    const bool a     = gpio_get_level(ButtonAPin) == 0;
-    const bool b     = gpio_get_level(ButtonBPin) == 0;
-    const bool c     = gpio_get_level(ButtonCPin) == 0;
-    _any_button_down = pwr_pressed || a || b || c || std::exchange(pwr_woke, false);
+    const auto bit       = [](gpio_num_t pin, unsigned place) { return gpio_get_level(pin) == 0 ? 1U << place : 0U; };
+    const unsigned down  = bit(ButtonAPin, 0) | bit(ButtonBPin, 1) | bit(ButtonCPin, 2);
+    const unsigned valid = _wake_guard.filter(static_cast<std::uint8_t>(down), now);
+    const bool a         = (valid & 1U) != 0;
+    const bool b         = (valid & 2U) != 0;
+    const bool c         = (valid & 4U) != 0;
+    bool pwr             = pwr_pressed;
+    bool woke            = std::exchange(pwr_woke, false);
+    if (_wake_guard.guarding()) {
+        // Not even twice: that turns the device off, and it is the power chip that does it.
+        if (pwr || woke) {
+            _wake_guard.notice(now);
+        }
+        pwr  = false;
+        woke = false;
+    }
+    _any_button_down = pwr || a || b || c || woke;
     if (_any_button_down) {
         _busy_at = millis();
     }
 
-    btnPwr.update(now, pwr_pressed, _buttons_held_back);
+    btnPwr.update(now, pwr, _buttons_held_back);
     btnA.update(now, a, _buttons_held_back);
     btnB.update(now, b, _buttons_held_back);
     btnC.update(now, c, _buttons_held_back);

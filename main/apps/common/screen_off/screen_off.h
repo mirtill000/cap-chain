@@ -24,6 +24,11 @@ bool isOff();
 bool isAsleep();
 // Unless the app also uses that press.
 bool isWakingPressUsed();
+// Call it at each frame of a screensaver: what wakes it is the same that wakes the dark display.
+void underScreensaver();
+// Two presses in a row wake the display, instead of one. Kept in the settings.
+bool isPocketLocked();
+bool setPocketLocked(bool locked);
 // Lowers the light under a screensaver, as time goes from 0 to 1. The display can still dim more and turn off.
 void fade(float time);
 // The light without fading and dimming.

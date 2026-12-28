@@ -13,7 +13,8 @@ current. How much longer the battery lasts can only be told by the device: Setti
   touched.
 - Since 0.34.0 the colored LED is off too, and both are checked: `docs/timers-and-turns.md`.
 - **The processor sleeps longer**: slices of 250 ms instead of 90, and no pause of 8 ms between them. They stay at 90 ms while the
-  motion sensor is used, for Motion Guard. PREV, OK and NEXT wake it at once, the red button within a slice.
+  motion sensor is used, for Motion Guard. PREV, OK and NEXT wake it at once, the red button within a slice (since
+  0.36.1 with two presses, and not the red one: `docs/pocket-lock.md`).
 - **The Wi-Fi driver is given back from any app**, not only from the launcher: it prevented the sleep.
 - **A radio left on**: after 10 minutes in the dark an app that uses Wi-Fi or Bluetooth is closed, without lighting the display.
   Not Wi-Fi Guard, BLE Trackers, the keys of BLE Remote and Motion Guard while armed, which work in the dark

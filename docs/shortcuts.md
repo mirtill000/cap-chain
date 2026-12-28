@@ -13,6 +13,7 @@ They are changed in Settings, Shortcuts: for each button any app or "Nothing". T
 ## Where they work
 
 - **Dashboard**: the bar at the bottom fills up with the name of the app. Releasing the button before the end cancels.
+- Since 0.36.1 a press comes before the held one in standby: `docs/pocket-lock.md`.
 - **In standby** (display off, dimmed or with the screensaver): wherever you are, also inside an app, which closes as with the
   red button. A short press only wakes the display, as before.
 - **With the menu or an app in use** they do not work: there, held buttons are already used to scroll, write and speak. In the menu

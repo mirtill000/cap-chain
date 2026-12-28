@@ -469,6 +469,9 @@ void AppLauncher::onLauncherRunning()
     }
     const bool was_active = _screensaver.active();
     const bool consumed   = _screensaver.update(now, activity);
+    if (_screensaver.active()) {
+        screen_off::underScreensaver();
+    }
     if (was_active && !_screensaver.active()) {
         _view ? _view->redraw() : _dashboard->redraw();
     }

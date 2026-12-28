@@ -8,6 +8,7 @@
 #include <M5GFX.h>
 #include <apps/common/power_save/power_save.h>
 #include <apps/common/screen_off/screen_off.h>
+#include <assets/assets.h>
 #include <hal/hal.h>
 #include <mooncake_log.h>
 
@@ -20,6 +21,20 @@ constexpr std::uint32_t FadeEnd = 5 * 60 * 1000;
 // On battery it is shorter, with 30 pictures per second at most.
 constexpr std::uint32_t BatteryFadeEnd = 2 * 60 * 1000;
 constexpr std::uint32_t BatteryFrameMs = 33;
+
+const lgfx::LVGLFont HintFont{&font_noto_sans_semibold_16};
+
+void drawHint(lgfx::LGFX_Sprite& canvas)
+{
+    constexpr std::uint32_t Background = 0x3E4A63;
+    canvas.fillSmoothRoundRect(48, 196, 144, 30, 15, Background);
+    canvas.setTextSize(1);
+    canvas.setTextDatum(lgfx::textdatum_t::middle_center);
+    canvas.setFont(&HintFont);
+    canvas.setTextColor(0xFFFFFFU);
+    canvas.setBaseColor(Background);
+    canvas.drawString("Press OK twice", 120, 211);
+}
 }  // namespace
 
 Controller::~Controller()
@@ -35,6 +50,7 @@ void Controller::stop()
     }
     _screensaver.reset();
     _preview_mode = false;
+    _hint         = false;
 }
 
 void Controller::reset(std::uint32_t now)
@@ -101,6 +117,10 @@ bool Controller::update(std::uint32_t now, bool inputActive)
     }
     if (!_preview_mode) {
         const bool saving = power_save::active();
+        // A press alone does nothing, and somebody may be looking.
+        const bool hint = GetHAL().wasPressIgnored();
+        redraw          = redraw || hint != _hint;
+        _hint           = hint;
         if (saving && !redraw && now - _updated_at < BatteryFrameMs) {
             return true;
         }
@@ -111,6 +131,9 @@ bool Controller::update(std::uint32_t now, bool inputActive)
     }
     if (_screensaver->update(now) || redraw) {
         _screensaver->draw(GetHAL().gfxCanvas());
+        if (_hint) {
+            drawHint(GetHAL().gfxCanvas());
+        }
         GetHAL().presentGfx();
     }
     return true;

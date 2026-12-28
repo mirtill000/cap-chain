@@ -6,6 +6,7 @@
 #pragma once
 
 #include "service_question.h"
+#include "wake_guard.h"
 
 #include <apps/common/debug/display_fps.h>
 #include <apps/common/audio/adpcm_clip.h>
@@ -485,6 +486,15 @@ public:
     {
         _buttons_held_back = heldBack;
     }
+    // With the display asleep only two presses in a row count, not those of a pocket.
+    void guardButtons(bool guarded)
+    {
+        _wake_guard.setGuarded(guarded);
+    }
+    bool wasPressIgnored()
+    {
+        return _wake_guard.ignored(millis());
+    }
     // As of the last update, held back or not.
     bool anyButtonDown() const
     {
@@ -733,6 +743,7 @@ private:
     bool _file_system_ready                 = false;
     bool _buttons_held_back                 = false;
     bool _any_button_down                   = false;
+    WakeGuard _wake_guard;
     // Of the last picture, button or movement. The main loop hurries only for a while after it.
     static constexpr std::uint32_t IdleAfterMs = 500;
     static constexpr std::uint32_t IdleCycleMs = 8;

@@ -45,11 +45,20 @@ bool Button::pressedFor(std::uint32_t ms) const
 void Hal::updateButtonStates()
 {
     const std::uint32_t now = millis();
-    const bool pwr          = _debug_btn_pwr_pressed || !lgfx::gpio_in(3);
-    const bool a            = _debug_btn_a_pressed || !lgfx::gpio_in(0);
-    const bool b            = _debug_btn_b_pressed || !lgfx::gpio_in(1);
-    const bool c            = _debug_btn_c_pressed || !lgfx::gpio_in(2);
-    _any_button_down        = pwr || a || b || c;
+    const auto bit          = [](bool pressed, unsigned place) { return pressed ? 1U << place : 0U; };
+    const unsigned down     = bit(_debug_btn_a_pressed || !lgfx::gpio_in(0), 0) |
+                          bit(_debug_btn_b_pressed || !lgfx::gpio_in(1), 1) |
+                          bit(_debug_btn_c_pressed || !lgfx::gpio_in(2), 2);
+    const unsigned valid = _wake_guard.filter(static_cast<std::uint8_t>(down), now);
+    const bool a         = (valid & 1U) != 0;
+    const bool b         = (valid & 2U) != 0;
+    const bool c         = (valid & 4U) != 0;
+    bool pwr             = _debug_btn_pwr_pressed || !lgfx::gpio_in(3);
+    if (_wake_guard.guarding() && pwr) {
+        _wake_guard.notice(now);
+        pwr = false;
+    }
+    _any_button_down = pwr || a || b || c;
     if (_any_button_down) {
         _busy_at = millis();
     }

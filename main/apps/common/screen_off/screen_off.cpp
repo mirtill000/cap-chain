@@ -12,11 +12,13 @@
 #include <apps/common/power_save/power_save.h>
 #include <hal/hal.h>
 #include <mooncake_log.h>
+#include <optional>
 #include <utility>
 
 namespace {
 
 constexpr char Tag[]        = "Screen";
+constexpr char PocketKey[]  = "pocket_lock";
 constexpr int DimBrightness = 10;
 
 screen_off::IdleTimer timer;
@@ -30,6 +32,8 @@ bool waiting_for_release = false;
 bool uses_waking_press   = false;
 bool used_waking_press   = false;
 bool keeps_light         = false;
+bool under_screensaver   = false;
+std::optional<bool> pocket_lock;
 
 // The light is the one that the apps and Settings chose.
 bool isUsual()
@@ -127,6 +131,28 @@ void endFade()
     apply(shown, 0.0F, softness);
 }
 
+void underScreensaver()
+{
+    under_screensaver = true;
+}
+
+bool isPocketLocked()
+{
+    if (!pocket_lock) {
+        pocket_lock = GetHAL().loadAppText(PocketKey) != "off";
+    }
+    return *pocket_lock;
+}
+
+bool setPocketLocked(bool locked)
+{
+    if (!GetHAL().saveAppText(PocketKey, locked ? "" : "off")) {
+        return false;
+    }
+    pocket_lock = locked;
+    return true;
+}
+
 void useWakingPress()
 {
     uses_waking_press = true;
@@ -161,6 +187,9 @@ void update(std::uint32_t now)
           power_save::active() ? soft_timer.softness(now) : 0.0F);
     // Held back before the press, so that the app never sees it.
     hal.holdBackButtons(waiting_for_release || (shown != Level::Full && !used));
+    // Not for the apps that are used without looking.
+    const bool asleep = std::exchange(under_screensaver, false) || shown == Level::Off;
+    hal.guardButtons(asleep && !press && !used && isPocketLocked());
     night::update(now);
     if (!std::exchange(keeps_light, false)) {
         followNight();

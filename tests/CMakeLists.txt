@@ -179,3 +179,4 @@ capitano_test(meteor_rules_test
 capitano_test(synth_test
     "${ROOT}/main/apps/app_sound_maker/synth.cpp"
 )
+capitano_test(wake_guard_test)

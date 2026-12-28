@@ -30,6 +30,7 @@ private:
     bool _fading                 = false;
     bool _preview_mode           = false;
     bool _awaiting_release       = false;
+    bool _hint                   = false;
 };
 
 }  // namespace screensaver
