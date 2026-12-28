@@ -18,7 +18,7 @@ The codes are for choosing: D Daily, L Lab, T Tools, G Games, S system.
 - D1 (N) Morning: once the alarm is stopped, a page with weather, appointments and reminders.
 - **Done, 0.24.0.** D2 (E) Alarm: gradual wake-up, with light and volume that grow.
 - **Done, 0.24.0.** D3 (E) Alarm: to stop it, shake the device or hold it level.
-- D4 (N) Sleep Sounds: generated rain, waves and wind, with a sleep timer.
+- **Done, 0.36.0** (Sound Maker). D4 (N) Sleep Sounds: generated rain, waves and wind, with a sleep timer.
 - D5 (N) Medicine: reminders with confirmation and history.
 - D6 (N) Flashcards: cards loaded from the phone, repeated when they are about to be forgotten.
 - D7 (N) Air: air quality and pollen, from Open-Meteo.
@@ -40,7 +40,7 @@ The codes are for choosing: D Daily, L Lab, T Tools, G Games, S system.
 - T3 (N) Steps: step counter with a goal.
 - **Done, 0.24.0.** T4 (N) Motion Guard: sounds if someone moves the device.
 - T5 (N) Sound Alert: warns when a noise goes over a threshold.
-- T6 (N) Tone: sound generator and speaker test.
+- **Done, 0.36.0** (Sound Maker). T6 (N) Tone: sound generator and speaker test.
 - T7 (N) Morse: text as sound and light, and exercises with the buttons.
 - T8 (N) Intervals: timer for workouts, work and rest.
 - T9 (N) Converter: measures, temperatures and currencies.

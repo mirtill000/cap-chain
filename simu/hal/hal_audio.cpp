@@ -25,6 +25,17 @@ void fillAudioBuffer(void*, Uint8* stream, int byteCount)
     audio::render(reinterpret_cast<std::int16_t*>(stream), static_cast<std::size_t>(byteCount) / sizeof(std::int16_t));
 }
 
+SDL_AudioDeviceID openDevice(std::uint32_t sample_rate)
+{
+    SDL_AudioSpec desired = {};
+    desired.freq          = static_cast<int>(sample_rate);
+    desired.format        = AUDIO_S16SYS;
+    desired.channels      = 1;
+    desired.samples       = 128;
+    desired.callback      = fillAudioBuffer;
+    return SDL_OpenAudioDevice(nullptr, 0, &desired, nullptr, 0);
+}
+
 }  // namespace
 
 namespace hal::internal {
@@ -43,15 +54,8 @@ bool audioInit()
         owns_audio_subsystem = true;
     }
 
-    SDL_AudioSpec desired = {};
-    desired.freq          = static_cast<int>(GetHAL().getAudioSampleRate());
-    desired.format        = AUDIO_S16SYS;
-    desired.channels      = 1;
-    desired.samples       = 128;
-    desired.callback      = fillAudioBuffer;
-
     audio::initialize(GetHAL().getAudioSampleRate());
-    audio_device = SDL_OpenAudioDevice(nullptr, 0, &desired, nullptr, 0);
+    audio_device = openDevice(GetHAL().getAudioSampleRate());
     if (audio_device == 0) {
         mclog::tagError(Tag, "failed to open SDL audio device: {}", SDL_GetError());
         audio::shutdown();
@@ -65,7 +69,7 @@ bool audioInit()
     audio::set_output_volume(GetHAL().getSpeakerVolume());
     audio::set_output_muted(GetHAL().isSpeakerMuted());
     SDL_PauseAudioDevice(audio_device, 0);
-    mclog::tagInfo(Tag, "SDL audio started: {} Hz, mono, 128 frames", desired.freq);
+    mclog::tagInfo(Tag, "SDL audio started: {} Hz, mono, 128 frames", GetHAL().getAudioSampleRate());
     return true;
 }
 
@@ -89,6 +93,12 @@ bool Hal::setAudioSampleRate(std::uint32_t sampleRate)
 {
     if (sampleRate < 8000 || sampleRate > 48000) {
         return false;
+    }
+    if (audio_device != 0 && sampleRate != _audio_sample_rate) {
+        SDL_CloseAudioDevice(audio_device);
+        audio_device = openDevice(sampleRate);
+        SDL_PauseAudioDevice(audio_device, 0);
+        mclog::tagInfo(Tag, "SDL audio at {} Hz", sampleRate);
     }
     _audio_sample_rate = sampleRate;
     return true;

@@ -43,6 +43,7 @@ Minimum heap measured on the device; the simulator does not test it.
 | 0.33.0, clock, settings memory, Check-up (`docs/reliability.md`) | 2748640 | 5242880 (ota_0 / ota_1) | 52.4% | now in Check-up: to report | to report |
 | 0.34.0, timers with a name, Your Turn (`docs/timers-and-turns.md`) | 2781232 | 5242880 (ota_0 / ota_1) | 53.0% | in Check-up: to report | to report |
 | 0.35.0, clean infrared, Quick Keys, Meteor Field (`docs/quick-keys-and-meteors.md`) | 2808528 | 5242880 (ota_0 / ota_1) | 53.6% | in Check-up: to report | to report |
+| 0.36.0, Sound Maker (`docs/sound-maker.md`) | 2825392 | 5242880 (ota_0 / ota_1) | 53.9% | in Check-up: to report | to report |
 
 Since Phase 2 the firmware writes the minimum heap in the serial log 15 s after startup (`HAL-OTA: running ...`).
 When Wi-Fi Scan closes it writes the free internal heap, the largest block and the minimum (`HAL-WIFI-SCAN: stopped ...`): these

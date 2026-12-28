@@ -80,11 +80,17 @@ std::atomic<std::size_t> queue_write{0};
 std::atomic<int> output_volume_q15{Q15One};
 std::atomic<bool> output_muted{false};
 std::atomic<bool> voices_playing{false};
-std::uint32_t output_sample_rate = 22050;
+std::uint32_t output_sample_rate = UsualSampleRate;
 std::mutex pcm_mutex;
 std::vector<std::int16_t> pcm_samples;
 std::size_t pcm_position = 0;
 PcmWaveform pcm_levels{};
+std::shared_ptr<Source> endless_source;
+std::array<std::int16_t, 128> source_samples{};
+std::atomic<bool> source_paused{false};
+std::atomic<bool> source_playing{false};
+// Slowly, so that a pause does not click.
+std::int32_t source_gain = 0;
 
 std::int32_t toQ15(float value)
 {
@@ -329,6 +335,14 @@ std::int32_t renderVoice(Voice& voice)
     return sample;
 }
 
+void prepareNotes()
+{
+    for (std::size_t note = 0; note < midi_phase_steps.size(); ++note) {
+        const float frequency  = 440.0F * std::pow(2.0F, (static_cast<float>(note) - 69.0F) / 12.0F);
+        midi_phase_steps[note] = frequencyToPhaseStep(frequency);
+    }
+}
+
 }  // namespace
 
 void initialize(std::uint32_t sampleRate)
@@ -338,13 +352,24 @@ void initialize(std::uint32_t sampleRate)
         const float phase = static_cast<float>(index) * 2.0F * Pi / static_cast<float>(sine_table.size());
         sine_table[index] = static_cast<std::int16_t>(std::lround(std::sin(phase) * static_cast<float>(Q15One)));
     }
-    for (std::size_t note = 0; note < midi_phase_steps.size(); ++note) {
-        const float frequency  = 440.0F * std::pow(2.0F, (static_cast<float>(note) - 69.0F) / 12.0F);
-        midi_phase_steps[note] = frequencyToPhaseStep(frequency);
-    }
+    prepareNotes();
     queue_read.store(0, std::memory_order_relaxed);
     queue_write.store(0, std::memory_order_relaxed);
     clearVoices();
+}
+
+bool use_sample_rate(std::uint32_t sampleRate)
+{
+    if (sampleRate == GetHAL().getAudioSampleRate()) {
+        return true;
+    }
+    if (!GetHAL().setAudioSampleRate(sampleRate)) {
+        return false;
+    }
+    std::lock_guard<std::mutex> lock(pcm_mutex);
+    output_sample_rate = sampleRate;
+    prepareNotes();
+    return true;
 }
 
 void shutdown()
@@ -458,10 +483,24 @@ void stop_pcm()
     }
 }
 
+void set_source(std::shared_ptr<Source> source)
+{
+    // The old one is freed outside the lock.
+    std::lock_guard<std::mutex> lock(pcm_mutex);
+    endless_source.swap(source);
+    source_playing.store(endless_source != nullptr && endless_source->playing(), std::memory_order_relaxed);
+}
+
+void pause_source(bool paused)
+{
+    source_paused.store(paused, std::memory_order_relaxed);
+}
+
 bool quiet()
 {
     return queue_read.load(std::memory_order_acquire) == queue_write.load(std::memory_order_acquire) &&
-           !voices_playing.load(std::memory_order_relaxed) && !pcm_playing();
+           !voices_playing.load(std::memory_order_relaxed) && !source_playing.load(std::memory_order_relaxed) &&
+           !pcm_playing();
 }
 
 bool pcm_playing()
@@ -482,10 +521,10 @@ void render(std::int16_t* output, std::size_t sampleCount)
         return;
     }
 
+    std::lock_guard<std::mutex> lock(pcm_mutex);
     processCommands();
     const bool muted        = output_muted.load(std::memory_order_relaxed);
     const int master_volume = output_volume_q15.load(std::memory_order_relaxed);
-    std::lock_guard<std::mutex> lock(pcm_mutex);
     pcm_levels.fill(0);
     for (std::size_t index = 0; index < sampleCount; ++index) {
         std::int32_t mixed = 0;
@@ -494,6 +533,15 @@ void render(std::int16_t* output, std::size_t sampleCount)
         }
         for (auto& voice : effect_voices) {
             mixed += renderVoice(voice);
+        }
+        if (endless_source != nullptr) {
+            const std::size_t place = index % source_samples.size();
+            if (place == 0) {
+                endless_source->render(source_samples.data(), std::min(source_samples.size(), sampleCount - index));
+            }
+            source_gain = std::clamp(source_gain + (source_paused.load(std::memory_order_relaxed) ? -32 : 32),
+                                     std::int32_t{0}, Q15One);
+            mixed += (source_samples[place] * source_gain) >> 15;
         }
         if (pcm_position < pcm_samples.size()) {
             const std::int16_t pcm_sample = pcm_samples[pcm_position++];
@@ -513,6 +561,7 @@ void render(std::int16_t* output, std::size_t sampleCount)
             std::clamp(mixed, static_cast<std::int32_t>(std::numeric_limits<std::int16_t>::min()),
                        static_cast<std::int32_t>(std::numeric_limits<std::int16_t>::max())));
     }
+    source_playing.store(endless_source != nullptr && endless_source->playing(), std::memory_order_relaxed);
     const auto active = [](const Voice& voice) { return voice.active; };
     voices_playing.store(std::any_of(voices.begin(), voices.end(), active) ||
                              std::any_of(effect_voices.begin(), effect_voices.end(), active),

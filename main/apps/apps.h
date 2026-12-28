@@ -52,6 +52,7 @@
 #include "app_ski_slalom/app_ski_slalom.h"
 #include "app_sky_glider/app_sky_glider.h"
 #include "app_snake/app_snake.h"
+#include "app_sound_maker/app_sound_maker.h"
 #include "app_spectrum/app_spectrum.h"
 #include "app_stopwatch/app_stopwatch.h"
 #include "app_tea_time/app_tea_time.h"

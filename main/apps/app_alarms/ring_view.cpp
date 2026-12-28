@@ -81,6 +81,10 @@ RingView::RingView(std::string title, std::string subtitle, const Style& style, 
     if (_canvas != nullptr) {
         copy(GetHAL().gfxCanvas(), *_behind);
     }
+    // An endless sound would cover it.
+    audio::pause_source(true);
+    // For the voice notes. An app that wants another one sets it again.
+    audio::use_sample_rate(audio::UsualSampleRate);
     // A key held for the app does not answer.
     screen_off::waitForRelease();
     auto& hal            = GetHAL();
@@ -116,6 +120,7 @@ RingView::~RingView()
     if (_usual_volume) {
         GetHAL().setSpeakerVolume(*_usual_volume);
     }
+    audio::pause_source(false);
     screen_off::endFade();
     GetHAL().setBackLightBrightness(_usual_light);
     if (_canvas != nullptr) {

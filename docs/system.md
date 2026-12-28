@@ -76,7 +76,7 @@ Versions 0.21.0 and 0.30.0, requested by the user. Compiled and seen in the simu
 | Daily | Weather, Alarm & Timer, Assistant, Lists, Pomodoro, Night Clock, Voice Memos, QR Codes |
 | Control | Remotes, Quick Keys, Universal Remote, BLE Remote, IR Copy, IR Analyzer |
 | Lab | Wi-Fi Scan, Wi-Fi Signal, Wi-Fi Channels, Wi-Fi Guard, LAN Devices, LAN Ports, BLE Scan, BLE Finder, BLE Trackers, Beacon Reader |
-| Tools | Light, Stopwatch, Bubble Level, Motion Guard, Tuner, Spectrum, Noise |
+| Tools | Light, Stopwatch, Bubble Level, Motion Guard, Tuner, Sound Maker, Spectrum, Noise |
 | Games | Motion, Flying, Classics, Pet, Daily Challenge, Trophies |
 | Games, Motion | Tiny Planet, Gone Fishing, Moon Lander, Ski Slalom, Meteor Field, Safe Cracker, Gyro Pong, Lighthouse, Tea Time, Marble Maze, Sand Art |
 | Games, Flying | Flight School, Paper Pilot, Sky Glider, Mail Plane, Final Approach |

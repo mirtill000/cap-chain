@@ -176,3 +176,6 @@ capitano_test(key_sets_test
 capitano_test(meteor_rules_test
     "${ROOT}/main/apps/app_meteor_field/meteor_rules.cpp"
 )
+capitano_test(synth_test
+    "${ROOT}/main/apps/app_sound_maker/synth.cpp"
+)

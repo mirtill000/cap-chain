@@ -59,6 +59,7 @@ extern "C" void app_main(void)
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppImuBubbleLevel>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppMotionGuard>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppTuner>());
+    launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppSoundMaker>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppSpectrum>());
     launcher::installInFolder(launcher::Folder::Tools, std::make_unique<AppNoise>());
     // What gathers the others. The folders of the games come before these.
