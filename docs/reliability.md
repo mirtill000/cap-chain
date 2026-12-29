@@ -7,7 +7,7 @@ simulator. Nothing has been tried on the device yet.
 
 - **Time from the network** (`main/hal/hal_time_sync.cpp`, rules in `time_sync.h`). The switch "Automatic Wi-Fi Time Sync" was in
   the original firmware too, but no code used it. Now the time is asked to `pool.ntp.org` when Wi-Fi is already on for something
-  else, at most every 6 hours. It never turns Wi-Fi on.
+  else, at most every 6 hours. It never turns Wi-Fi on; Sync Now does, since 0.37.0 (`docs/settings.md`).
 - **Only after a time zone is chosen.** The clock chip keeps UTC. Who left the zone at UTC and set the local time by hand would
   see the clock move by hours: with UTC the network is not asked, and the switch says "Choose the time zone".
 - **Daylight saving time:** Settings, Date & Time, Time Zone has 38 cities before the fixed offsets
@@ -32,7 +32,7 @@ After "Go back" to 0.32.0 these three look empty there: the city stays, LAN Devi
 
 ## Check-up
 
-Settings, System, Check-up. Everything is measured when the page opens and nothing leaves the device.
+Settings, Device check, Check-up (since 0.37.0). Everything is measured when the page opens and nothing leaves the device.
 
 | Section | Content |
 |---|---|

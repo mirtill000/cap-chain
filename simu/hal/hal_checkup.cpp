@@ -22,8 +22,8 @@ bool asked             = false;
 void Hal::updateTimeSync(std::uint32_t now)
 {
     const char* answer = std::getenv("CHAIN_CAPTAIN_SIMU_NTP");
-    const bool allowed =
-        answer != nullptr && _device_settings.autoTimeSync && hal::canSyncTime(_device_settings.timezone);
+    const bool allowed = answer != nullptr && (_device_settings.autoTimeSync || time_sync.requested()) &&
+                         hal::canSyncTime(_device_settings.timezone);
     const auto step = time_sync.update(now, allowed, isWifiConnected());
     if (step != hal::TimeSync::Step::None) {
         asked    = step == hal::TimeSync::Step::Start;
@@ -40,6 +40,16 @@ void Hal::updateTimeSync(std::uint32_t now)
 std::optional<std::uint32_t> Hal::timeSyncAge()
 {
     return time_sync.age(millis());
+}
+
+void Hal::requestTimeSync(bool wanted)
+{
+    time_sync.request(wanted);
+}
+
+bool Hal::isTimeSyncRequested() const
+{
+    return time_sync.requested();
 }
 
 void Hal::noteOpenApp(const std::string&)

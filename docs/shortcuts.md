@@ -8,7 +8,7 @@ Since 0.29.0, holding a button for about 0.75 seconds opens an app without going
 | OK | Assistant | it listens at once and sends on release; without key or consent it shows the screen that asks for them |
 | NEXT | Light | it turns on |
 
-They are changed in Settings, Shortcuts: for each button any app or "Nothing". The red button is always Home.
+They are changed in Settings, Home & Buttons, Shortcuts: for each button any app or "Nothing". The red button is always Home.
 
 ## Where they work
 

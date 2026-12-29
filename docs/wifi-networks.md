@@ -1,6 +1,6 @@
 # Wi-Fi networks from the device
 
-Settings, Wi-Fi section. "Configure Wi-Fi" (phone) is as it was; the two new items do not need one.
+Settings, Wi-Fi. "Set up by phone" (Configure Wi-Fi until 0.36.1) is as it was; the two new items do not need one.
 
 ## Add network
 

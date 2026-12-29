@@ -37,7 +37,7 @@ namespace hal::internal {
 void timeSyncUpdate(std::uint32_t now)
 {
     const auto& settings = GetHAL().deviceSettings();
-    const bool allowed   = settings.autoTimeSync && canSyncTime(settings.timezone);
+    const bool allowed   = (settings.autoTimeSync || time_sync.requested()) && canSyncTime(settings.timezone);
     const auto step      = time_sync.update(now, allowed, GetHAL().isWifiConnected());
     if (step == TimeSync::Step::Start) {
         started_at_us             = 0;
@@ -66,4 +66,14 @@ void timeSyncUpdate(std::uint32_t now)
 std::optional<std::uint32_t> Hal::timeSyncAge()
 {
     return time_sync.age(millis());
+}
+
+void Hal::requestTimeSync(bool wanted)
+{
+    time_sync.request(wanted);
+}
+
+bool Hal::isTimeSyncRequested() const
+{
+    return time_sync.requested();
 }

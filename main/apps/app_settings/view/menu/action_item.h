@@ -9,6 +9,7 @@
 #include "menu_item.h"
 
 #include <functional>
+#include <string>
 
 namespace settings::view {
 
@@ -23,6 +24,8 @@ public:
         return _enabled;
     }
     void setEnabled(bool enabled);
+    // A smaller line under the label.
+    void setValue(std::string value);
     ItemActivation activate() override;
     int preferredHeight() const override;
     bool update(std::uint32_t currentTime) override;
@@ -30,6 +33,7 @@ public:
 
 private:
     Callback _on_activated;
+    std::string _value;
     bool _enabled                     = true;
     bool _dirty                       = false;
     mutable int _resolved_label_width = -1;

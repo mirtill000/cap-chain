@@ -28,7 +28,7 @@ NEXT repeat, for the volume.
 
 - Hold OK for the sets: up to six, each with three keys. "Change the keys" chooses signals or macros of Remotes and signals of IR
   Copy. The name of a set is that of its first remote.
-- It is an app like the others: it can be a tile of the dashboard, a favorite, or open by holding a button (Settings, Shortcuts).
+- It is an app like the others: it can be a tile of the dashboard, a favorite, or open by holding a button (Settings, Home & Buttons, Shortcuts).
 - The keys follow what happens in Remotes: renamed macros stay, deleted signals and macros become "Empty". Without this a new
   signal could take the place of a deleted one.
 - Saved in the settings memory as `quick_keys`, less than 400 bytes. Rules in `key_sets.cpp`, test in `tests/key_sets_test.cpp`.

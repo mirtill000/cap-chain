@@ -24,7 +24,7 @@ inline bool isPlausibleTime(std::time_t time)
     return time >= 1767225600 && time < 4102444800;
 }
 
-// Asks for the time when Wi-Fi is on for something else: it never turns it on.
+// Asks for the time when Wi-Fi is on for something else, or for a request: it never turns it on.
 class TimeSync {
 public:
     enum class Step : std::uint8_t {
@@ -35,7 +35,8 @@ public:
 
     Step update(std::uint32_t now, bool allowed, bool connected)
     {
-        const bool wanted = allowed && connected && (!_synced_at || now - *_synced_at >= IntervalMs);
+        const bool due    = _requested || !_synced_at || now - *_synced_at >= IntervalMs;
+        const bool wanted = allowed && connected && due;
         if (wanted == _asking) {
             return Step::None;
         }
@@ -45,6 +46,17 @@ public:
     void synced(std::uint32_t now)
     {
         _synced_at = now;
+        _requested = false;
+    }
+    // At once, however recent the last answer is.
+    void request(bool wanted)
+    {
+        _requested = wanted;
+    }
+    // Until the answer.
+    bool requested() const
+    {
+        return _requested;
     }
     // Milliseconds. Nothing since the start.
     std::optional<std::uint32_t> age(std::uint32_t now) const
@@ -55,7 +67,8 @@ public:
 private:
     static constexpr std::uint32_t IntervalMs = 6 * 60 * 60 * 1000;
 
-    bool _asking = false;
+    bool _asking    = false;
+    bool _requested = false;
     std::optional<std::uint32_t> _synced_at;
 };
 

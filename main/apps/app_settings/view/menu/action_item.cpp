@@ -6,6 +6,7 @@
 #include "action_item.h"
 
 #include <M5GFX.h>
+#include <apps/common/list_view/list_view.h>
 #include <assets/assets.h>
 #include <utility>
 
@@ -51,6 +52,14 @@ void ActionItem::setEnabled(bool enabled)
     _dirty   = true;
 }
 
+void ActionItem::setValue(std::string value)
+{
+    if (value != _value) {
+        _value = std::move(value);
+        _dirty = true;
+    }
+}
+
 ItemActivation ActionItem::activate()
 {
     if (_enabled && _on_activated) {
@@ -78,6 +87,20 @@ void ActionItem::draw(lgfx::LGFX_Sprite& canvas, const ItemVisualState& state) c
     canvas.fillSmoothRoundRect(frame.x, frame.y, frame.width, frame.height, Radius, surface);
 
     const int label_width = frame.width - HorizontalInset * 2;
+    if (!_value.empty()) {
+        canvas.setTextSize(1);
+        canvas.setTextDatum(lgfx::textdatum_t::middle_center);
+        canvas.setBaseColor(surface);
+        const auto line = [&](const lgfx::LVGLFont& font, std::string_view content, int y, std::uint32_t color) {
+            canvas.setFont(&font);
+            canvas.setTextColor(color);
+            canvas.drawString(::view::fitText(canvas, &font, content, label_width).c_str(), frame.x + frame.width / 2,
+                              frame.y + y);
+        };
+        line(LabelFont20, label(), 22, text);
+        line(LabelFont16, _value, 46, _enabled ? state.theme.secondaryText : text);
+        return;
+    }
     if (label_width > 0) {
         if (_resolved_label_width != label_width) {
             _resolved_label =

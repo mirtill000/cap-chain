@@ -56,6 +56,7 @@ States: `to do`, `in progress`, `compiled`, `seen in the simulator`, `tried on t
 | X | Known infrared protocols sent clean, Quick Keys, Meteor Field (0.35.0) | compiled and seen in the simulator | `docs/quick-keys-and-meteors.md`, `docs/ui/quick-keys/` |
 | G | Sound Maker (0.36.0): tones, ultrasound up to 22 kHz, noises and sounds to sleep | compiled and seen in the simulator, never heard on the device | `docs/sound-maker.md`, `docs/ui/sound-maker/` |
 | P2 | Pocket Lock (0.36.1): two presses to leave the screensaver and the standby | compiled and seen in the simulator | `docs/pocket-lock.md`, `docs/ui/pocket-lock/` |
+| Z | Settings reorganized, with values, and Sync Now for the clock (0.37.0) | compiled and seen in the simulator | `docs/settings.md`, `docs/ui/settings/` |
 
 ### Resuming
 
@@ -66,10 +67,10 @@ Update this section before every interruption: what is halfway, what blocks, nex
 - **AI assistant:** steps 1-3 done in 0.25.0, tests in `docs/ai-assistant.md`. Next, on request: Note taker and voice.
   The user enters the key from the phone: never in chat, in the repository or in the logs.
 - **Towards 1.0:** the user has to choose among the proposals of `docs/version-1.0.md`.
-- **Next step:** the user was installing 0.24.0, outcome not reported; 0.35.0 being installed on 2026-12-28, outcome to ask; ok asked for the flash of 0.36.1 (0.26.0 to
+- **Next step:** the user was installing 0.24.0, outcome not reported; 0.35.0 being installed on 2026-12-28, outcome to ask; ok asked for the flash of 0.37.0 (0.26.0 to
   0.29.0 not reported). Tests of 0.30.0 in `docs/system.md`, Menu. Tests of 0.29.0 in `docs/shortcuts.md`. Tests of 0.28.0 in `docs/review-0.28.0.md`. Tests of Water and Pet
   in row Q. Tests of `docs/lan-ports.md` and `docs/phase-11.md`, first of all Power Save (the sleep of the processor cannot be
-  tried in the simulator; if it gives trouble it is turned off in Settings, Display). Then those of `docs/system.md` and
+  tried in the simulator; if it gives trouble it is turned off in Settings, Battery). Then those of `docs/system.md` and
   `docs/phase-10.md` (no outcome reported for 0.19.0, 0.20.0 and 0.23.0).
   If the user says that the alarm does not turn the device on from off, see the limits in `docs/alarm.md`: try powering off from
   the firmware (double click read by the software, timer, then `shutdown()`);
@@ -120,6 +121,7 @@ Update this section before every interruption: what is halfway, what blocks, nex
   `power_save::keepRunning()` while it plays.
 - Buttons with the display asleep pass through `main/hal/wake_guard.h`; whoever draws in the dark and wants them calls
   `screen_off::useWakingPress()`.
+- A new setting goes in the `build...()` of its page in `app_settings.cpp`, saved with `change()` or `saved()`: `docs/settings.md`.
 - LEDs: only through `Hal::setRgbColor()`; in standby `hal::internal::ledsSetDark()` keeps them off. The red one of the charge is not ours.
 - Pocket tools, Assistant steps and defensive ideas proposed in chat (codes C, M and X) wait for the user: `docs/ideas.md`, third series.
 - Clock: `Hal::clockChanges()` tells a clock that was set from daylight saving time. Between two local times use
@@ -135,7 +137,7 @@ Update this section before every interruption: what is halfway, what blocks, nex
 - OTA: `main/hal/ota_receiver.cpp` (package and download), `hal_ota.cpp` (task and state), `tools/ota.py` (keys and signature).
   In the simulator `CHAIN_CAPTAIN_SIMU_OTA` chooses the outcome. The real key is generated only on the computer of the user.
 - About still shows "V0.2" (original screen); the version of Capitano is `PROJECT_VER`, visible at startup, in Update and in
-  Settings, where five presses on the line open About.
+  Settings, Device check, Version, where five presses open About. That page begins with the joke of a crash: never open it at once.
 - Folders, also inside another one (`parentOf()`): the apps are registered with `launcher::installInFolder()` in `main/main.cpp` and `simu/main.cpp`. Empty folders show
   "No apps yet". Icons: SVG in `main/assets/images/` with outline `#FFFDEA` and background `#F4F4F5`.
 - PlatformIO does not notice new source files in a build already configured: after adding some, delete `.pio`.

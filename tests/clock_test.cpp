@@ -114,6 +114,19 @@ void testSync()
     constexpr std::uint32_t Hour = 3600 * 1000;
     CHECK(sync.update(5 * Hour, true, true) == Step::None);
     CHECK(sync.update(7 * Hour, true, true) == Step::Start);
+    sync.synced(7 * Hour);
+    CHECK(sync.update(7 * Hour + 1, true, true) == Step::Stop);
+
+    // Asked by the user right after an answer: once, and only until the next one.
+    sync.request(true);
+    CHECK(sync.update(7 * Hour + 2, true, false) == Step::None);
+    CHECK(sync.update(7 * Hour + 3, true, true) == Step::Start && sync.requested());
+    sync.synced(7 * Hour + 4);
+    CHECK(!sync.requested() && sync.update(7 * Hour + 5, true, true) == Step::Stop);
+    sync.request(true);
+    CHECK(sync.update(7 * Hour + 6, true, true) == Step::Start);
+    sync.request(false);
+    CHECK(sync.update(7 * Hour + 7, true, true) == Step::Stop);
 
     CHECK(!hal::canSyncTime("UTC0") && !hal::canSyncTime("") && hal::canSyncTime("UTC-1"));
     CHECK(!hal::isPlausibleTime(0) && hal::isPlausibleTime(1798372800));

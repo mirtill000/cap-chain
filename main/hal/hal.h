@@ -524,6 +524,9 @@ public:
     }
     // Milliseconds since the network gave the time. Nothing since the start.
     std::optional<std::uint32_t> timeSyncAge();
+    // Asks for it as soon as Wi-Fi is on, also with the automatic one off. The request ends with the answer.
+    void requestTimeSync(bool wanted);
+    bool isTimeSyncRequested() const;
 
     /* ---------------------------------- Power --------------------------------- */
     int getBatteryLevel();

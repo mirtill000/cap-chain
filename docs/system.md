@@ -18,7 +18,7 @@ Version 0.19.0, requested by the user. Status: compiled and seen in the simulato
 - Turning fast makes waves; when shaken the five fish flee. A crab walks on the bottom.
 - Movement does not close the screensaver: a button does, as before.
 - It is the first screensaver. The choice is now in the NVS key `saver`: those who update move to the aquarium once, except
-  those who had chosen "Off". The other screensavers are still in Settings, Display.
+  those who had chosen "Off". The other screensavers are still in Settings, Standby.
 
 Since 0.24.0 it follows the real time, and there is Snow Globe too: `docs/phase-11.md`.
 
@@ -88,7 +88,7 @@ Versions 0.21.0 and 0.30.0, requested by the user. Compiled and seen in the simu
   of use. IR Copy, Daily Challenge, 2048, Dice and Pet take two presses more.
 - **OK held on an app** adds it to Favorites, or removes it. In Favorites a removed app stays until the folder is left, so doing
   it again puts it back. Not for folders and Settings. The page in Settings remains.
-- Settings: "Menu" section with Dashboard, Favorites and Shortcuts.
+- Settings: Dashboard, Favorites and Shortcuts in Home & Buttons. Reorganized in 0.37.0: `docs/settings.md`.
 - Names: Bubble Level (was IMU Bubble Level), Pomodoro (Pomodoro Timer), BLE Remote (Remote), Universal Remote (Universal), QR
   Codes (QR). `app_launcher/shortcut.cpp` recognizes the old names in the saved choice of the dashboard: whoever renames an app
   should add a line. The names of the games must not change: medals, challenges and lessons use them.
