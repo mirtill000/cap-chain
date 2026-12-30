@@ -90,6 +90,12 @@ void setup()
     launcher::installInFolder(launcher::Folder::Classics, std::make_unique<AppReflex>());
     launcher::installInFolder(launcher::Folder::Classics, std::make_unique<AppDice>());
     launcher::installInFolder(launcher::Folder::Classics, std::make_unique<AppYourTurn>());
+    // With another Capitano nearby.
+    launcher::installInFolder(launcher::Folder::Duo, std::make_unique<AppDuel>());
+    launcher::installInFolder(launcher::Folder::Duo, std::make_unique<AppSeaBattle>());
+    launcher::installInFolder(launcher::Folder::Duo, std::make_unique<AppRingPong>());
+    launcher::installInFolder(launcher::Folder::Duo, std::make_unique<AppSafeHeist>());
+    launcher::installInFolder(launcher::Folder::Duo, std::make_unique<AppPetVisit>());
     // Opened from the pages of Settings.
     launcher::installInFolder(launcher::Folder::Settings, std::make_unique<AppUpdate>());
     launcher::installInFolder(launcher::Folder::Settings, std::make_unique<AppMotionTest>());

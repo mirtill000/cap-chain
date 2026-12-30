@@ -1,7 +1,7 @@
 # Games between two Capitanos: proposals
 
 Between the Chain Captain and an M5Stack StopWatch (C152), for which the user is making a port of Capitano. Written on 2026-12-30.
-Nothing is decided and nothing is made: only what the user chooses gets made.
+**Done in 0.38.0 on the Chain Captain: W1, W3, W8, W11 and W12** (`docs/two-player-games.md`). The others wait for the user.
 
 - The StopWatch of the user is **v1.0.1**. The port is `mirtill000/stop-watch`, branch `claude/clever-galileo-ne3f30`: Capitano 0.37.0,
   same rules of the games, not tried on the device yet.
@@ -70,6 +70,6 @@ Read in the sources, not measured on the devices.
 | W4 Sumo | last | depends the most on the delay |
 
 A new one, **W12 Ring Pong**: `pong_rules` already has a round field, as the StopWatch. Two paddles on the same ring, each defends its half.
-It keeps the same ball on both, so it waits for the measure of the delay.
+As made, each device decides only its own half, so that it does not depend on the delay.
 
 Order: first flash of the StopWatch; link, W1 and the measure of delay, range and memory; stop. Then W2 and W8; then W7 and W6.

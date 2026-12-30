@@ -174,6 +174,15 @@ enum class WifiSecurity : std::uint8_t {
     Other,
 };
 
+// What another device sent.
+struct LinkPacket {
+    static constexpr std::size_t MaximumSize = 250;
+
+    std::array<std::uint8_t, 6> from{};
+    std::array<std::uint8_t, MaximumSize> data{};
+    std::size_t size = 0;
+};
+
 struct WifiNetwork {
     // Empty for hidden networks.
     std::string ssid;
@@ -534,6 +543,17 @@ public:
     std::uint16_t getInputVoltage();
     PowerSource getPowerSource();
     bool isBatteryCharging();
+
+    /* ---------------------------------- Link ---------------------------------- */
+    // A radio between devices of this kind, without a network. Not together with Wi-Fi or Bluetooth.
+    // False while the radio is still busy with something else: to be tried again.
+    bool startLink();
+    void stopLink();
+    std::array<std::uint8_t, 6> linkAddress();
+    // To all of them when each byte of the address is 255.
+    bool sendLink(const std::array<std::uint8_t, 6>& to, const std::uint8_t* data, std::size_t size);
+    // Those that arrived, in order.
+    bool receiveLink(LinkPacket& packet);
 
     /* ---------------------------------- Wi-Fi --------------------------------- */
     bool startWifiStation();

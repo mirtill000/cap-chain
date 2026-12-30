@@ -107,6 +107,41 @@
             "height": 100
         },
         {
+            "source": "images/apps/duel.svg",
+            "symbol": "image_app_duel",
+            "format": "GFX_INDEXED_RUNS",
+            "width": 100,
+            "height": 100
+        },
+        {
+            "source": "images/apps/sea_battle.svg",
+            "symbol": "image_app_sea_battle",
+            "format": "GFX_INDEXED_RUNS",
+            "width": 100,
+            "height": 100
+        },
+        {
+            "source": "images/apps/ring_pong.svg",
+            "symbol": "image_app_ring_pong",
+            "format": "GFX_INDEXED_RUNS",
+            "width": 100,
+            "height": 100
+        },
+        {
+            "source": "images/apps/safe_heist.svg",
+            "symbol": "image_app_safe_heist",
+            "format": "GFX_INDEXED_RUNS",
+            "width": 100,
+            "height": 100
+        },
+        {
+            "source": "images/apps/pet_visit.svg",
+            "symbol": "image_app_pet_visit",
+            "format": "GFX_INDEXED_RUNS",
+            "width": 100,
+            "height": 100
+        },
+        {
             "source": "images/apps/ir_analyzer.svg",
             "symbol": "image_app_ir_analyzer",
             "format": "GFX_INDEXED_RUNS",
@@ -536,6 +571,13 @@
         {
             "source": "images/apps/wifi_scan.svg",
             "symbol": "image_app_wifi_scan",
+            "format": "GFX_INDEXED_RUNS",
+            "width": 100,
+            "height": 100
+        },
+        {
+            "source": "images/folders/duo.svg",
+            "symbol": "image_folder_duo",
             "format": "GFX_INDEXED_RUNS",
             "width": 100,
             "height": 100

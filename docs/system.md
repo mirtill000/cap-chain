@@ -81,6 +81,7 @@ Versions 0.21.0 and 0.30.0, requested by the user. Compiled and seen in the simu
 | Games, Motion | Tiny Planet, Gone Fishing, Moon Lander, Ski Slalom, Meteor Field, Safe Cracker, Gyro Pong, Lighthouse, Tea Time, Marble Maze, Sand Art |
 | Games, Flying | Flight School, Paper Pilot, Sky Glider, Mail Plane, Final Approach |
 | Games, Classics | Snake, Bricks, 2048, Beat Tap, Sequence, Reflex, Dice, Your Turn |
+| Games, Two Players | Duel, Sea Battle, Ring Pong, Safe Heist, Pet Visit: with another device (`docs/two-player-games.md`) |
 | Settings | Update, Motion Test and I2C Scan are opened from here and come back here |
 
 - 0.30.0: no list has more than 10 items (Games had 25). From the dashboard, with the folders never opened before, an app takes

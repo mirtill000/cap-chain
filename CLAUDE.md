@@ -57,6 +57,7 @@ States: `to do`, `in progress`, `compiled`, `seen in the simulator`, `tried on t
 | G | Sound Maker (0.36.0): tones, ultrasound up to 22 kHz, noises and sounds to sleep | compiled and seen in the simulator, never heard on the device | `docs/sound-maker.md`, `docs/ui/sound-maker/` |
 | P2 | Pocket Lock (0.36.1): two presses to leave the screensaver and the standby | compiled and seen in the simulator | `docs/pocket-lock.md`, `docs/ui/pocket-lock/` |
 | Z | Settings reorganized, with values, and Sync Now for the clock (0.37.0) | compiled and seen in the simulator | `docs/settings.md`, `docs/ui/settings/` |
+| W2P | Games for two devices (0.38.0): Duel, Sea Battle, Ring Pong, Safe Heist, Pet Visit, with ESP-NOW | compiled and seen between two simulators, radio never tried | `docs/two-player-games.md`, `docs/ui/two-players/` |
 
 ### Resuming
 
@@ -67,7 +68,7 @@ Update this section before every interruption: what is halfway, what blocks, nex
 - **AI assistant:** steps 1-3 done in 0.25.0, tests in `docs/ai-assistant.md`. Next, on request: Note taker and voice.
   The user enters the key from the phone: never in chat, in the repository or in the logs.
 - **Towards 1.0:** the user has to choose among the proposals of `docs/version-1.0.md`.
-- **Next step:** the user was installing 0.24.0, outcome not reported; 0.35.0 being installed on 2026-12-28, outcome to ask; ok asked for the flash of 0.37.0 (0.26.0 to
+- **Next step:** the user was installing 0.24.0, outcome not reported; 0.35.0 being installed on 2026-12-28, outcome to ask; ok asked for the flash of 0.37.0, then of 0.38.0 (0.26.0 to
   0.29.0 not reported). Tests of 0.30.0 in `docs/system.md`, Menu. Tests of 0.29.0 in `docs/shortcuts.md`. Tests of 0.28.0 in `docs/review-0.28.0.md`. Tests of Water and Pet
   in row Q. Tests of `docs/lan-ports.md` and `docs/phase-11.md`, first of all Power Save (the sleep of the processor cannot be
   tried in the simulator; if it gives trouble it is turned off in Settings, Battery). Then those of `docs/system.md` and
@@ -122,10 +123,12 @@ Update this section before every interruption: what is halfway, what blocks, nex
 - Buttons with the display asleep pass through `main/hal/wake_guard.h`; whoever draws in the dark and wants them calls
   `screen_off::useWakingPress()`.
 - A new setting goes in the `build...()` of its page in `app_settings.cpp`, saved with `change()` or `saved()`: `docs/settings.md`.
+- `common/link` and the rules of the games for two are the same files on the StopWatch: a changed message needs a new `ProtocolVersion` and the
+  change on both. A new game for two is a `duo::DuoGame`; two simulators together: `tools/simu_duo.sh`.
 - LEDs: only through `Hal::setRgbColor()`; in standby `hal::internal::ledsSetDark()` keeps them off. The red one of the charge is not ours.
 - Pocket tools, Assistant steps and defensive ideas proposed in chat (codes C, M and X) wait for the user: `docs/ideas.md`, third series.
-- The user is porting Capitano to an M5Stack StopWatch v1.0.1 (`mirtill000/stop-watch`, checked, not flashed yet). Games for the two devices, codes W, wait for
-  the choice of the user: `docs/two-devices.md`. Keep the rules of new games without display and hardware: they will be shared.
+- The user is porting Capitano to an M5Stack StopWatch v1.0.1 (`mirtill000/stop-watch`, checked, not flashed yet). Its repository is confirmed by the user. Games for the two
+  devices: `docs/two-player-games.md`; the other proposals, codes W, in `docs/two-devices.md`. Keep the rules of new games without display and hardware: they will be shared.
 - Clock: `Hal::clockChanges()` tells a clock that was set from daylight saving time. Between two local times use
   `alarms::realSecondsBetween()`, never a subtraction, if it becomes a real wait. Zones in `app_settings/time_zones.h`.
 - Settings memory (NVS) is 24 KB: a text longer than about 500 bytes goes in the storage, with `common/text_file`.

@@ -26,7 +26,8 @@ inline constexpr motion_game::Theme Theme = {
 // The dial is still on the screen and turns with the device. The mark, the lamps and the words stay upright.
 class SafeCrackerGame : public motion_game::MotionGame {
 public:
-    SafeCrackerGame();
+    // Without hints nothing tells how near the number is: somebody else feels it, in Safe Heist.
+    explicit SafeCrackerGame(bool hints = true);
     ~SafeCrackerGame() override;
 
     void start() override;
@@ -42,6 +43,15 @@ public:
         return _rules.score();
     }
     std::string summary() const override;
+    const Rules& rules() const
+    {
+        return _rules;
+    }
+    // Of the last step.
+    std::uint8_t events() const
+    {
+        return _events;
+    }
 
 private:
     void playSounds(std::uint8_t events);
@@ -54,6 +64,8 @@ private:
     std::unique_ptr<lgfx::LGFX_Sprite> _door;
     std::unique_ptr<lgfx::LGFX_Sprite> _center;
     std::unique_ptr<lgfx::LGFX_Sprite> _label;
+    const bool _hints;
+    std::uint8_t _events = 0;
     int _door_safe       = 0;
     float _angle         = 0.0F;
     float _pressed_angle = 0.0F;

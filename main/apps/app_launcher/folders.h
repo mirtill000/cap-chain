@@ -26,11 +26,13 @@ enum class Folder : std::uint8_t {
     Motion,
     Flying,
     Classics,
+    // Games that need another device.
+    Duo,
     // Not a folder of the menu: its apps are opened from the pages of Settings.
     Settings,
 };
 
-inline constexpr std::size_t FolderCount = 9;
+inline constexpr std::size_t FolderCount = 10;
 
 // Install an app that is listed in a folder instead of the main carousel.
 void installInFolder(Folder folder, std::unique_ptr<mooncake::AppAbility> app);

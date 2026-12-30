@@ -180,3 +180,13 @@ capitano_test(synth_test
     "${ROOT}/main/apps/app_sound_maker/synth.cpp"
 )
 capitano_test(wake_guard_test)
+capitano_test(link_session_test
+    "${ROOT}/main/apps/common/link/link_session.cpp"
+)
+capitano_test(duo_games_test
+    "${ROOT}/main/apps/app_duel/duel_rules.cpp"
+    "${ROOT}/main/apps/app_sea_battle/sea_rules.cpp"
+    "${ROOT}/main/apps/app_ring_pong/ring_rules.cpp"
+    "${ROOT}/main/apps/app_pet_visit/visit_rules.cpp"
+    "${ROOT}/main/apps/app_pet/pet.cpp"
+)

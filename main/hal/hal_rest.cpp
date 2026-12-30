@@ -129,7 +129,7 @@ bool enter()
 
 void Hal::releaseWifi()
 {
-    if (!hal::internal::wifiScanIsRunning() && !hal::internal::wifiJoinIsRunning()) {
+    if (!hal::internal::wifiScanIsRunning() && !hal::internal::wifiJoinIsRunning() && !hal::internal::linkIsRunning()) {
         hal::internal::wifiRelease();
     }
 }

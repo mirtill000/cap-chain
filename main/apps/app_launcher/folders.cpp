@@ -31,6 +31,7 @@ std::array<FolderInfo, launcher::FolderCount> folder_infos = {{
     {"Motion", &image_folder_motion, 0xD9D0F5, launcher::Folder::Games},
     {"Flying", &image_folder_flying, 0xCFE4FA, launcher::Folder::Games},
     {"Classics", &image_folder_classics, 0xCDEBC8, launcher::Folder::Games},
+    {"Two Players", &image_folder_duo, 0xDAD9F6, launcher::Folder::Games},
 }};
 
 // -1 already means "no app" in Mooncake.

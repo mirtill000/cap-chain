@@ -90,10 +90,11 @@ void drawMark(lgfx::LGFX_Sprite& canvas, float degrees, float outer, float inner
 
 namespace safe_cracker {
 
-SafeCrackerGame::SafeCrackerGame()
+SafeCrackerGame::SafeCrackerGame(bool hints)
     : _door(createSprite(ScreenSize, ScreenSize)),
       _center(createSprite(CenterSize, CenterSize)),
-      _label(createSprite(LabelWidth, LabelHeight))
+      _label(createSprite(LabelWidth, LabelHeight)),
+      _hints(hints)
 {
 }
 
@@ -123,6 +124,7 @@ void SafeCrackerGame::step(const motion_game::Controls& controls)
     }
     const auto tried  = controls.okTapped ? std::optional<float>(_pressed_angle) : std::nullopt;
     const auto events = _rules.step(_angle, controls.motion.turnRate(), tried, Seconds);
+    _events           = events;
     if ((events & Wrong) != 0) {
         _wrong_left = WrongSeconds;
     }
@@ -139,7 +141,7 @@ void SafeCrackerGame::playSounds(std::uint8_t events)
 {
     using audio::EffectShape;
     if ((events & Tick) != 0) {
-        if (_rules.phase() == Phase::Dialing) {
+        if (_hints && _rules.phase() == Phase::Dialing) {
             const float closeness = _rules.closeness();
             // A dull click in the wrong direction or far away, then higher and higher.
             const float tone = closeness > 0.0F ? 500.0F + 1700.0F * closeness * closeness : 260.0F;
@@ -275,6 +277,9 @@ void SafeCrackerGame::drawCenter(lgfx::LGFX_Sprite& canvas)
     const int direction = _rules.direction();
     drawChevron(canvas, Half + direction * 33, 38, direction, White);
 
+    if (!_hints) {
+        return;
+    }
     // The same as the sound of the last click, for those who play without it.
     constexpr int Bars = 5;
     const float level  = _rules.closeness() * static_cast<float>(Bars);
@@ -298,7 +303,7 @@ void SafeCrackerGame::draw(lgfx::LGFX_Sprite& canvas)
         drawDoor(canvas, _rules.safe());
     }
     drawRim(canvas);
-    if (_rules.onNumber() && _rules.phase() == Phase::Dialing) {
+    if (_hints && _rules.onNumber() && _rules.phase() == Phase::Dialing) {
         canvas.fillArc(Middle, Middle, KnobRadius, KnobRadius - 4, 0.0F, 360.0F, GoldColor);
     }
     if (_center != nullptr) {

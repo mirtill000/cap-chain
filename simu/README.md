@@ -50,6 +50,13 @@ From the first use of a movement key the keyboard replaces the values of the deb
 model of the device (`hal/simulated_motion.cpp`) and reach the applications as accelerometer and gyroscope values, with
 the signs of the firmware. The debugger page sends its rotation with the opposite signs.
 
+## Two simulators
+
+The games in Games, Two Players need another device: open two simulators on the same computer, and they hear each other through
+sockets in a common folder (`CHAIN_CAPTAIN_SIMU_LINK`, at first the one of the temporary files). To give each one its own memory
+set `CHAIN_CAPTAIN_SIMU_STORAGE_DIR`. `CHAIN_CAPTAIN_SIMU_LINK_LOSS` (packets lost out of 100) and `_LINK_DELAY` (milliseconds) make the
+radio worse. `tools/simu_duo.sh` drives both without a display.
+
 ## Debugger
 
 See [debugger/README.md](debugger/README.md).

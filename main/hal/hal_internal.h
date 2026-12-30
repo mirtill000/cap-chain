@@ -52,6 +52,7 @@ bool bleIsRunning();
 bool backgroundIsBusy();
 // A scan or the test of a network may be about to start the driver.
 bool wifiScanIsRunning();
+bool linkIsRunning();
 bool wifiJoinIsRunning();
 // The motion sensor was read a moment ago.
 bool imuIsAwake();
