@@ -124,6 +124,8 @@ Update this section before every interruption: what is halfway, what blocks, nex
 - A new setting goes in the `build...()` of its page in `app_settings.cpp`, saved with `change()` or `saved()`: `docs/settings.md`.
 - LEDs: only through `Hal::setRgbColor()`; in standby `hal::internal::ledsSetDark()` keeps them off. The red one of the charge is not ours.
 - Pocket tools, Assistant steps and defensive ideas proposed in chat (codes C, M and X) wait for the user: `docs/ideas.md`, third series.
+- The user is porting Capitano to an M5Stack StopWatch v1.0.1 (firmware still being built). Games for the two devices, codes W, wait for
+  the choice of the user: `docs/two-devices.md`. Keep the rules of new games without display and hardware: they will be shared.
 - Clock: `Hal::clockChanges()` tells a clock that was set from daylight saving time. Between two local times use
   `alarms::realSecondsBetween()`, never a subtraction, if it becomes a real wait. Zones in `app_settings/time_zones.h`.
 - Settings memory (NVS) is 24 KB: a text longer than about 500 bytes goes in the storage, with `common/text_file`.

@@ -11,6 +11,8 @@ wait for the choice of the user.
 Codes F are ideas from the Unleashed firmware. **Done, 0.35.0:** F1 known protocols, F2 Quick Keys, F12 Meteor Field
 (`docs/quick-keys-and-meteors.md`). BadUSB and USB typing were left out: no HID payloads. X are defensive ideas for Lab, still to choose.
 
+Codes W are games between two devices: `docs/two-devices.md`.
+
 ## Second series, after 0.23.0
 
 The codes are for choosing: D Daily, L Lab, T Tools, G Games, S system.
