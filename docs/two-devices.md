@@ -30,11 +30,46 @@ Nothing is decided and nothing is made: only what the user chooses gets made.
 
 ## How
 
-- ESP-NOW, without a router. Radio on only during a game. Delay and range are to be measured: W2, W4 and W5 depend on them.
+- ESP-NOW, without a router. Radio on only during a game. Delay and range are to be measured: W4 and W5 depend on them.
 - One module, `common/link`, the same on both: finds the other one, pairs once, sends messages, notices when the other one is gone.
   A version of the protocol, so that two different firmwares say so instead of playing badly.
 - The rules of the games stay in files without display or hardware, shared; each device draws them. On the round screen there are
   no corners: scores and texts move towards the middle.
 - Two simulators that talk to each other, to try the games before the flash.
 
-Suggested order: link and W1, then a stop to measure the delay; W8; W2 and W5 if the delay is low enough; W6 and W11.
+## Evaluation on the code of the port (commit `e0f7cda`, 2026-12-30)
+
+Read in the sources, not measured on the devices.
+
+- **Delay:** W2, W4 and W5 were said to depend on it. Not W2: the ball is on one device at a time, so only its passage is sent. In W1
+  each device measures its own player and sends the result. Only W4 and W5 keep the same moving things on both.
+- **Radio:** nobody uses ESP-NOW yet; it is in ESP-IDF 5.5.5, with the signal strength of each message (W10). It must go through
+  the Wi-Fi runtime of `hal_wifi.cpp`, or `Hal::rest()` would sleep during a game. The free memory with Wi-Fi on is not known.
+- **Messages** have 250 bytes in version 1. All the rocks and shots of W5 need about 300: less precision, two messages, or version 2.
+- **Rules:** the same files on both devices, but for one player. W8, W9 and W11 use them almost as they are. W5 has one ship in
+  `meteor_rules`: a second one touches most of it.
+- **Touch:** the apps get three buttons, not the place of the finger. W9 and the caress of W11 need a new `Hal` function.
+- **Vibration:** on or off, always as strong. W8 and W10 must speak with length and rhythm.
+- **Fingers:** the picture is 31 mm wide. A 10x10 board has squares of 3 mm, 6x6 of 5 mm: W3 needs a cursor or a small board. A
+  finger held on OK hides the middle: in W5 the StopWatch must fire with a button.
+- **Battery:** M5Stack measured about 45 mA with the display at half and about 100 mA with Wi-Fi always on and the display off: some
+  three hours of games with 450 mAh, as a rough sum.
+
+| | Vote | Why |
+|---|---|---|
+| W1 Duel | 1st | proves link, pairing and results; physical buttons on both, because the touch screen is slower |
+| W2 Long Pong | 2nd | few messages, great to watch |
+| W8 Safe Heist | 3rd | rules ready, only possible with two different devices |
+| W7 Defuse | 4th | the same seed on both: almost no radio; needs many good riddles |
+| W6 Submarine | 5th | the round screen is a sonar; new rules |
+| W11 Pet Visit | 6th | the pet is a short text; it must never be lost or doubled if the link breaks |
+| W10 Hot & Cold | 7th | easy, but the distance is rough: to try early with the link |
+| W9 Control Tower | 8th | nice, after the place of the finger is available |
+| W3 Sea Battle | 9th | works, but the board is small |
+| W5 Meteor Duel | last | most work, depends on the delay |
+| W4 Sumo | last | depends the most on the delay |
+
+A new one, **W12 Ring Pong**: `pong_rules` already has a round field, as the StopWatch. Two paddles on the same ring, each defends its half.
+It keeps the same ball on both, so it waits for the measure of the delay.
+
+Order: first flash of the StopWatch; link, W1 and the measure of delay, range and memory; stop. Then W2 and W8; then W7 and W6.
