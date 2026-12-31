@@ -32,10 +32,11 @@ while they are open, and an alarm closes them to ring.
   here.
 - **Daily Challenge**: it depends only on the date, so it is the same on all devices. Eighteen games in shuffled order before
   one repeats, three easy days, three medium and one hard. Any play of that game counts, also when opened from the folder.
-  Skipping a day resets the streak.
+  Skipping a day resets the streak. Since 0.40.0 Beat Tap is no longer one of the games: **the order of the challenges changed**, so a device with an
+  older version shows another game for the same day. The streak stays. The old record `rec_beat` stays in the memory of the device, unused.
 - **Flight School**: twelve lessons with Paper Pilot, Sky Glider, Mail Plane and Final Approach, to pass in order; a license
   every four (Student pilot, Pilot, Captain). New plays count, not old records.
-- **Beat Tap**: 32 bars made up each time, from 96 to 120 beats per minute. "Perfect" within 50 ms, "Good" within 120. The bar
+- **Beat Tap** (removed in 0.40.0): 32 bars made up each time, from 96 to 120 beats per minute. "Perfect" within 50 ms, "Good" within 120. The bar
   goes down with each mistake. 10000 points at most. It has no pause: OK is one of the three buttons.
 - **Tiny Planet**: the game is identical (`planet_rules` has not changed). Next to the title, with NEXT, there are six looks of
   the planet, unlocked by the record: 0, 500, 1000, 1500, 2200 and 3000 km. Moons and rings touch nothing.
@@ -52,7 +53,7 @@ playing. `scores::gameEnded()` is called at the end of each play; `launcher::ope
   or noise. Frequency of Spectrum within 6 Hz.
 - `scores_test`: 3000 rounds of challenges without repeats, and the streak of days. `tools_test`: stopwatch also when the
   counter of the device starts over, SOS, angles.
-- `beat_rules_test`: who does not play loses after 12 s; errors up to 100 ms give 6200 points, up to 70 ms 8100, up to 30 ms
+- `beat_rules_test` (removed in 0.40.0): who does not play loses after 12 s; errors up to 100 ms give 6200 points, up to 70 ms 8100, up to 30 ms
   10000.
 
 ## Tests on the device
@@ -67,5 +68,4 @@ playing. `scores::gameEnded()` is called at the end of each play; `launcher::ope
 | Night Clock in the dark | readable without dazzling; an alarm rings and is clearly visible |
 | Catch something, then wait for the screensaver | the fish is in the aquarium |
 | Tiny Planet, NEXT | the looks unlocked by the record; the game is the one from before |
-| Beat Tap | the notes arrive in time with the music: say if the sound is late |
 | Trophies, Daily Challenge, Flight School | OK opens the game, the red button comes back here, a goal that was reached is marked |

@@ -32,7 +32,7 @@ int main()
         CHECK(*nextTarget(game, game.silver) == game.gold);
         CHECK(!nextTarget(game, game.gold));
     }
-    CHECK(findGame("Sand Art") == nullptr);
+    CHECK(findGame("Dice") == nullptr);
 
     // All the games come in each turn, and never the same one for two days.
     constexpr auto Count = static_cast<std::int32_t>(PlayedGames);

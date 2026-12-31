@@ -58,8 +58,6 @@ idf_component_register(
 
 # Loops over many pixels or samples, faster than the rest that is built for size.
 set_source_files_properties(
-    "apps/app_sand_art/sand_game.cpp"
-    "apps/app_sand_art/sand_rules.cpp"
     "apps/app_sound_maker/synth.cpp"
     "apps/app_spectrum/spectrum.cpp"
     "apps/app_tuner/pitch.cpp"

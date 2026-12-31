@@ -58,6 +58,7 @@ States: `to do`, `in progress`, `compiled`, `seen in the simulator`, `tried on t
 | P2 | Pocket Lock (0.36.1): two presses to leave the screensaver and the standby | compiled and seen in the simulator | `docs/pocket-lock.md`, `docs/ui/pocket-lock/` |
 | Z | Settings reorganized, with values, and Sync Now for the clock (0.37.0) | compiled and seen in the simulator | `docs/settings.md`, `docs/ui/settings/` |
 | W2P | Games for two devices (0.38.0): Duel, Sea Battle, Ring Pong, Safe Heist, Pet Visit, with ESP-NOW; question before leaving (0.38.1); Sumo and Defuse (0.39.0) | 0.38.0 tried on the two devices: "it all works very well", Ring Pong slightly slow; 0.38.1 and 0.39.0 compiled and seen between two simulators | `docs/two-player-games.md`, `docs/ui/two-players/` |
+| J | Sand Art and Beat Tap removed (0.40.0) | compiled and seen in the simulator | `docs/system.md`; order of the daily challenges changed, `docs/phase-10.md` |
 
 ### Resuming
 

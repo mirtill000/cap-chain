@@ -78,12 +78,14 @@ Versions 0.21.0 and 0.30.0, requested by the user. Compiled and seen in the simu
 | Lab | Wi-Fi Scan, Wi-Fi Signal, Wi-Fi Channels, Wi-Fi Guard, LAN Devices, LAN Ports, BLE Scan, BLE Finder, BLE Trackers, Beacon Reader |
 | Tools | Light, Stopwatch, Bubble Level, Motion Guard, Tuner, Sound Maker, Spectrum, Noise |
 | Games | Motion, Flying, Classics, Pet, Daily Challenge, Trophies |
-| Games, Motion | Tiny Planet, Gone Fishing, Moon Lander, Ski Slalom, Meteor Field, Safe Cracker, Gyro Pong, Lighthouse, Tea Time, Marble Maze, Sand Art |
+| Games, Motion | Tiny Planet, Gone Fishing, Moon Lander, Ski Slalom, Meteor Field, Safe Cracker, Gyro Pong, Lighthouse, Tea Time, Marble Maze |
 | Games, Flying | Flight School, Paper Pilot, Sky Glider, Mail Plane, Final Approach |
-| Games, Classics | Snake, Bricks, 2048, Beat Tap, Sequence, Reflex, Dice, Your Turn |
+| Games, Classics | Snake, Bricks, 2048, Sequence, Reflex, Dice, Your Turn |
 | Games, Two Players | Duel, Sea Battle, Ring Pong, Sumo, Safe Heist, Defuse, Pet Visit: with another device (`docs/two-player-games.md`) |
 | Settings | Update, Motion Test and I2C Scan are opened from here and come back here |
 
+- 0.40.0: Sand Art and Beat Tap removed at the request of the user. A favorite, a tile or a held button that names a removed app is
+  skipped, without errors; the saved choice is not changed.
 - 0.30.0: no list has more than 10 items (Games had 25). From the dashboard, with the folders never opened before, an app takes
   8.2 presses on average instead of 9.8, and 12 at most instead of 17; the count is made on the lists, it is not a measurement
   of use. IR Copy, Daily Challenge, 2048, Dice and Pet take two presses more.

@@ -76,7 +76,6 @@ void setup()
     launcher::installInFolder(launcher::Folder::Motion, std::make_unique<AppLighthouse>());
     launcher::installInFolder(launcher::Folder::Motion, std::make_unique<AppTeaTime>());
     launcher::installInFolder(launcher::Folder::Motion, std::make_unique<AppMarbleMaze>());
-    launcher::installInFolder(launcher::Folder::Motion, std::make_unique<AppSandArt>());
     launcher::installInFolder(launcher::Folder::Flying, std::make_unique<AppFlightSchool>());
     launcher::installInFolder(launcher::Folder::Flying, std::make_unique<AppPaperPilot>());
     launcher::installInFolder(launcher::Folder::Flying, std::make_unique<AppSkyGlider>());
@@ -85,7 +84,6 @@ void setup()
     launcher::installInFolder(launcher::Folder::Classics, std::make_unique<AppSnake>());
     launcher::installInFolder(launcher::Folder::Classics, std::make_unique<AppBricks>());
     launcher::installInFolder(launcher::Folder::Classics, std::make_unique<AppTiles>());
-    launcher::installInFolder(launcher::Folder::Classics, std::make_unique<AppBeatTap>());
     launcher::installInFolder(launcher::Folder::Classics, std::make_unique<AppSequence>());
     launcher::installInFolder(launcher::Folder::Classics, std::make_unique<AppReflex>());
     launcher::installInFolder(launcher::Folder::Classics, std::make_unique<AppDice>());

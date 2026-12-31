@@ -34,14 +34,13 @@ struct GameScore {
     bool lowerIsBetter = false;
 };
 
-inline constexpr std::array<GameScore, 21> AllGames = {{
+inline constexpr std::array<GameScore, 20> AllGames = {{
     {"Snake", "rec_snake", 10, 25, 45},
     {"Marble Maze", "rec_marble", 3, 6, 10},
     {"Reflex", "rec_reflex", 330, 270, 220, " ms", true},
     {"Bricks", "rec_bricks", 40, 100, 200},
     {"Sequence", "rec_sequence", 6, 10, 15},
     {"2048", "rec_tiles", 2000, 7000, 16000},
-    {"Beat Tap", "rec_beat", 3000, 6000, 8500},
     {"Safe Cracker", "rec_safe", 500, 1500, 2800},
     {"Gyro Pong", "rec_pong", 200, 500, 1000},
     {"Lighthouse", "rec_light", 300, 700, 1100},

@@ -15,7 +15,7 @@ Stop also if the firmware goes over 85% of the partition or a game stays under 3
 | 2 | Gyro Pong | tried on the device: "All ok. Perfect", without details or fps |
 | 3 | Lighthouse | tried on the device: "All ok. Perfect", without details or fps |
 | 4 | Tea Time | tried on the device: "All ok. Perfect", without details or fps |
-| 5 | Sand Art | compiled and seen in the simulator |
+| 5 | Sand Art | compiled and seen in the simulator; **removed in 0.40.0** at the request of the user |
 | 6 | Tiny Planet | compiled and seen in the simulator |
 | 7 | Gone Fishing | compiled and seen in the simulator |
 | 8 | Moon Lander | compiled and seen in the simulator |
@@ -100,7 +100,7 @@ constant speed it is still, at jerks it leans and over the rim it spills.
 - Who plays slowly gets to about 700 points, who runs without care to almost zero: measured with the simulated players of
   `tests/tea_rules_test.cpp`.
 
-## 5. Sand Art
+## 5. Sand Art (removed in 0.40.0)
 
 A square of 120 x 120 cells where sand of eight colors falls. There are no points and no end.
 
@@ -270,14 +270,13 @@ Write down the fps of each game: OK held for a second shows them in the pause.
 
 ## Test 4: after Moon Lander
 
-Write down the fps of each game: OK held for a second in Sand Art and Tiny Planet, PREV+NEXT together in Gone Fishing and Moon
+The tests of Sand Art were removed with the game in 0.40.0.
+
+Write down the fps of each game: OK held for a second in Tiny Planet, PREV+NEXT together in Gone Fishing and Moon
 Lander.
 
 | Game | What to do | Expected result |
 |---|---|---|
-| Sand Art | pour while holding the device upright, then turn it on each side | the sand always falls towards the real bottom |
-| Sand Art | fill half of the screen and turn fast | smooth, at least 30 fps, the drawing does not erase itself |
-| Sand Art | a firm flick | it erases at the first attempt |
 | Tiny Planet | tilt in every direction, use OK | the planet goes where it is tilted; small and big are told apart at once |
 | Gone Fishing | cast softly and hard | the distance changes |
 | Gone Fishing | wait, hook, reel in | the gesture does not start by itself during the wait; the sound of the bite is heard |

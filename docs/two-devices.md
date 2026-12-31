@@ -103,6 +103,6 @@ Proposals only. "Radio" tells how much the game depends on the delay.
 | W21 | **Rowers:** one oar each, down the rapids; straight only if they row together | little | medium |
 | W22 | **Ghost House:** one walks in the dark, the other one sees the ghosts but not the walls; out with three keys | little | medium |
 | W23 | **Sky Crew:** one flies, the other one keeps fuel, engines and fires in order; they have to talk | little | medium |
-| W24 | **Duet:** Beat Tap for two, each one has half of the notes; the song sounds right only together | no | medium |
+| W24 | **Duet:** a rhythm game for two (Beat Tap was removed in 0.40.0), each one has half of the notes; the song sounds right only together | no | medium |
 
 Suggested first: W13 and W20 (quick, no delay), then W14 and W19.

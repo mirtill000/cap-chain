@@ -20,7 +20,6 @@ extern "C" {
 extern const gfx_image_dsc_t image_app_alarms;
 extern const gfx_image_dsc_t image_app_assistant;
 extern const gfx_image_dsc_t image_app_beacons;
-extern const gfx_image_dsc_t image_app_beat_tap;
 extern const gfx_image_dsc_t image_app_ble_finder;
 extern const gfx_image_dsc_t image_app_ble_remote;
 extern const gfx_image_dsc_t image_app_ble_scan;
@@ -63,7 +62,6 @@ extern const gfx_image_dsc_t image_app_remotes;
 extern const gfx_image_dsc_t image_app_ring_pong;
 extern const gfx_image_dsc_t image_app_safe_cracker;
 extern const gfx_image_dsc_t image_app_safe_heist;
-extern const gfx_image_dsc_t image_app_sand_art;
 extern const gfx_image_dsc_t image_app_sea_battle;
 extern const gfx_image_dsc_t image_app_sequence;
 extern const gfx_image_dsc_t image_app_settings;

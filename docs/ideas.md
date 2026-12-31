@@ -125,7 +125,7 @@ Done in 0.20.0: Night Clock, Stopwatch, Tuner, Spectrum, Light, the protractor a
 6. (N) Deep Dive: a submarine in the dark, with sonar.
 7. (N) Mini Golf: tilt to aim, flick to shoot.
 8. (N) Pinball: PREV/NEXT for the flippers, a shake to nudge.
-9. (N) Beat Tap: rhythm with the three buttons.
+9. (N) Beat Tap: rhythm with the three buttons. Made in 0.20.0, removed in 0.40.0.
 10. (E) Flight School: the four flying games in a career with licenses.
 
 ## LED
@@ -139,7 +139,7 @@ colors and flashes, not for very fast effects. Proposals to choose from:
 4. Recording: steady red while the microphone records.
 5. Wi-Fi Guard: red when it finds something. BLE Finder: blinks faster when closer.
 6. Tuner: red, yellow and green while getting closer to the note.
-7. Games: on the beat in Beat Tap, a flash for medals and records.
+7. Games: a flash for medals and records.
 8. Weather: light blue in the morning if an umbrella is needed.
 9. Night Clock: a dim red courtesy light in place of the display.
 10. Settings: on or off, brightness and silence at night. Needed before all the others.
