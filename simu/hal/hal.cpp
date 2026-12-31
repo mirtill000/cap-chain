@@ -170,8 +170,11 @@ std::uint32_t Hal::millis()
 
 std::uint32_t Hal::randomU32()
 {
+    // The same numbers each time, to repeat a game.
+    static const char* fixed = std::getenv("CHAIN_CAPTAIN_SIMU_RANDOM");
+    static std::mt19937 repeated(fixed != nullptr ? static_cast<std::uint32_t>(std::strtoul(fixed, nullptr, 10)) : 0U);
     static std::random_device device;
-    return device();
+    return fixed != nullptr ? repeated() : device();
 }
 
 bool Hal::runInBackground(std::function<void()> work)

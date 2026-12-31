@@ -393,7 +393,8 @@ void DuoGameApp::listen(std::uint32_t now)
 
 void DuoGameApp::meet(std::uint32_t now)
 {
-    mclog::tagInfo(_info.name, "with {}, {}", partnerName(), _session.host() ? "host" : "guest");
+    mclog::tagInfo(_info.name, "with {}, {}, seed {}", partnerName(), _session.host() ? "host" : "guest",
+                   _session.seed());
     rememberPeer(_session.peer().address);
     audio::play_effect({audio::EffectShape::Triangle, 523.0F, 784.0F, 0.14F, 0.3F, 0.0F});
     audio::play_effect({audio::EffectShape::Triangle, 784.0F, 1047.0F, 0.2F, 0.3F, 0.13F});

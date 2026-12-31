@@ -1,7 +1,8 @@
 # Games between two Capitanos: proposals
 
 Between the Chain Captain and an M5Stack StopWatch (C152), for which the user is making a port of Capitano. Written on 2026-12-30.
-**Done in 0.38.0 on the Chain Captain: W1, W3, W8, W11 and W12** (`docs/two-player-games.md`). The others wait for the user.
+**Done in 0.38.0 on the Chain Captain: W1, W3, W8, W11 and W12** (`docs/two-player-games.md`). **W4 and W7 in 0.39.0.** The others wait
+for the user, with a second series, W13 to W24, at the end.
 
 - The StopWatch of the user is **v1.0.1**. The port is `mirtill000/stop-watch`, branch `claude/clever-galileo-ne3f30`: Capitano 0.37.0,
   same rules of the games, not tried on the device yet.
@@ -31,10 +32,8 @@ Between the Chain Captain and an M5Stack StopWatch (C152), for which the user is
 Rules proposed for those that are missing, not chosen yet:
 
 - **W2 Long Pong:** the two screens are one long field, each player tilts a paddle at the far end; first to five points.
-- **W4 Sumo:** tilt pushes the marble, OK is a dash that recharges; who leaves the ring loses, the ring shrinks; best of five.
 - **W5 Meteor Duel:** rocks give points, hitting the other ship more; three ships, or the points after three minutes.
 - **W6 Submarine:** the pilot sees depth, heading and speed, the sonar sees rocks, mines and the exit; three hits and it sinks.
-- **W7 Defuse:** wires and symbols on one, the manual on the other, against the time; three mistakes and it explodes; then the roles change.
 - **W9 Control Tower:** the pilot has only the instruments, the radar draws a route with a finger that becomes an arrow; the landing counts.
 - **W10 Hot & Cold:** one device is hidden, the other one warms up with the signal; OK on the hidden one ends the time; then they change.
 
@@ -83,3 +82,27 @@ A new one, **W12 Ring Pong**: `pong_rules` already has a round field, as the Sto
 As made, each device decides only its own half, so that it does not depend on the delay.
 
 Order: first flash of the StopWatch; link, W1 and the measure of delay, range and memory; stop. Then W2 and W8; then W7 and W6.
+
+## Second series, 2026-12-31
+
+Proposals only. "Radio" tells how much the game depends on the delay.
+
+| | One against the other | Radio | Effort |
+|---|---|---|---|
+| W13 | **Liar's Dice:** five hidden dice each, shaken for real. Bids go up until one says "Liar!"; who is wrong loses a die | no | low |
+| W14 | **Curling:** stones thrown by tilting, in turns, on the same ice; they push the others away, the nearest to the center count | no | medium |
+| W15 | **Trails:** two lines that never stop and leave a wall; who hits one loses. A new map each round | some | medium |
+| W16 | **Cannons:** two ships on the waves, angle by tilting, OK held for the strength, wind that changes; in turns | no | medium |
+| W17 | **Copycat:** the first one makes a sequence of moves and buttons, the other one repeats it and adds one | no | low |
+| W18 | **Tug of War:** a rope between the displays; who keeps the right rhythm pulls, who hurries slips | little | low |
+
+| | Together | Radio | Effort |
+|---|---|---|---|
+| W19 | **Two Hands Maze:** one marble, one tilts left and right, the other one up and down | some | medium |
+| W20 | **Same Mind:** both see the same twelve pictures and choose one without talking; the more they agree, the harder it gets | no | low |
+| W21 | **Rowers:** one oar each, down the rapids; straight only if they row together | little | medium |
+| W22 | **Ghost House:** one walks in the dark, the other one sees the ghosts but not the walls; out with three keys | little | medium |
+| W23 | **Sky Crew:** one flies, the other one keeps fuel, engines and fires in order; they have to talk | little | medium |
+| W24 | **Duet:** Beat Tap for two, each one has half of the notes; the song sounds right only together | no | medium |
+
+Suggested first: W13 and W20 (quick, no delay), then W14 and W19.

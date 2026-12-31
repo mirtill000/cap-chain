@@ -6,10 +6,12 @@
 #include "check.h"
 
 #include <algorithm>
+#include <apps/app_defuse/defuse_rules.h>
 #include <apps/app_duel/duel_rules.h>
 #include <apps/app_pet_visit/visit_rules.h>
 #include <apps/app_ring_pong/ring_rules.h>
 #include <apps/app_sea_battle/sea_rules.h>
+#include <apps/app_sumo/sumo_rules.h>
 #include <cmath>
 #include <deque>
 #include <random>
@@ -298,6 +300,214 @@ void testPet()
     }
 }
 
+// Pushes the other one out, from the side of the center, and does not fall. Clumsy: late and not exact.
+sumo::Vector sumoHand(const sumo::Rules& rules, float wrong)
+{
+    const auto mine   = rules.mine();
+    const auto their  = rules.their();
+    const float edge  = std::hypot(mine.place.x, mine.place.y) / rules.table();
+    float x           = their.place.x - mine.place.x + their.speed.x * 0.1F;
+    float y           = their.place.y - mine.place.y + their.speed.y * 0.1F;
+    const float going = (mine.speed.x * mine.place.x + mine.speed.y * mine.place.y) / 100.0F;
+    if (edge + going * 0.004F > 0.75F) {
+        x = -mine.place.x - mine.speed.x * 0.3F;
+        y = -mine.place.y - mine.speed.y * 0.3F;
+    }
+    const float size  = std::max(1.0F, std::hypot(x, y));
+    const float angle = std::atan2(y, x) + wrong;
+    return {std::cos(angle) * std::min(1.0F, size / 20.0F), std::sin(angle) * std::min(1.0F, size / 20.0F)};
+}
+
+void testSumo()
+{
+    constexpr float Step = 1.0F / 60.0F;
+    for (const int lag : {0, 2, 5}) {
+        int won[2] = {}, bouts = 0, steps = 0, dashes = 0;
+        double apart = 0.0;
+        int looked   = 0;
+        int trip     = 0;
+        for (std::uint32_t seed = 1; seed <= 200; ++seed) {
+            sumo::Rules rules[2];
+            Mail<sumo::Bytes> news[2], states[2];
+            rules[0].start(true);
+            rules[1].start(false);
+            float wrong[2] = {};
+            int step       = 0;
+            for (; step < 60 * 900; ++step) {
+                for (int side = 0; side < 2; ++side) {
+                    auto& mine = rules[side];
+                    sumo::Bytes bytes;
+                    while (news[side].take(step, bytes)) {
+                        mine.receive(bytes);
+                    }
+                    while (states[side].take(step, bytes)) {
+                        // A tenth is lost.
+                        if (generator() % 10U != 0) {
+                            mine.receiveState(bytes);
+                        }
+                    }
+                    if (step % 12 == 0) {
+                        wrong[side] = static_cast<float>(generator() % 2001U) / 1000.0F - 1.0F;
+                    }
+                    const bool dash   = generator() % 150U == 0;
+                    const auto events = mine.step(sumoHand(mine, wrong[side]), dash, Step);
+                    dashes += (events & sumo::Dashed) != 0 ? 1 : 0;
+                    bouts += side == 0 && (events & (sumo::Fell | sumo::Won)) != 0 ? 1 : 0;
+                    CHECK(std::isfinite(mine.mine().place.x) &&
+                          std::hypot(mine.mine().place.x, mine.mine().place.y) < 900.0F);
+                    if (const auto told = mine.takeNews()) {
+                        news[1 - side].put(step, lag, *told);
+                    }
+                    if (step % 2 == 0) {
+                        states[1 - side].put(step, lag, mine.state());
+                    }
+                }
+                if (rules[0].phase() == sumo::Phase::Fighting && rules[1].phase() == sumo::Phase::Fighting) {
+                    apart += std::hypot(rules[0].mine().place.x + rules[1].their().place.x,
+                                        rules[0].mine().place.y + rules[1].their().place.y);
+                    ++looked;
+                }
+                if (rules[0].phase() == sumo::Phase::Over && rules[1].phase() == sumo::Phase::Over) {
+                    break;
+                }
+            }
+            steps += step;
+            trip = rules[0].roundTrip();
+            CHECK(rules[0].phase() == sumo::Phase::Over && rules[1].phase() == sumo::Phase::Over);
+            CHECK(rules[0].points() == rules[1].theirPoints() && rules[1].points() == rules[0].theirPoints());
+            CHECK(rules[0].won() != rules[1].won());
+            ++won[rules[0].won() ? 0 : 1];
+        }
+        std::printf("sumo, lag %d: %d and %d wins, %.1f s for a bout, %.1f px apart, %d dashes, %d ms\n", lag, won[0],
+                    won[1], steps / 60.0 / bouts, apart / looked, dashes, trip);
+        // The host has no real advantage, and the two pictures agree.
+        CHECK(won[0] > 60 && won[1] > 60 && apart / looked < 8.0);
+        CHECK(steps / 60.0 / bouts > 4.0 && steps / 60.0 / bouts < 45.0);
+    }
+    // Two that never move: the table shrinks under them.
+    sumo::Rules idle;
+    idle.start(true);
+    int step = 0;
+    while (idle.phase() != sumo::Phase::Over && step < 60 * 600) {
+        idle.step({}, false, 1.0F / 60.0F);
+        ++step;
+    }
+    CHECK(idle.phase() == sumo::Phase::Over);
+    // Nonsense from the radio.
+    sumo::Rules guest;
+    guest.start(false);
+    for (int count = 0; count < 20000; ++count) {
+        sumo::Bytes bytes(generator() % 24U);
+        std::generate(bytes.begin(), bytes.end(), []() { return static_cast<std::uint8_t>(generator() % 4U); });
+        guest.receive(bytes);
+        guest.receiveState(bytes);
+        guest.step({}, false, 1.0F / 60.0F);
+    }
+    CHECK(std::isfinite(guest.mine().place.x));
+}
+
+void testDefuse()
+{
+    int rules_used[4] = {}, wires_cut[defuse::WireCount] = {}, kinds[defuse::KindCount] = {};
+    for (std::uint32_t seed = 1; seed <= 4000; ++seed) {
+        const int level = static_cast<int>(seed % 5U);
+        defuse::Bomb bomb, book;
+        bomb.start(seed * 2654435761U | 1U, level);
+        book.start(seed * 2654435761U | 1U, level);
+        CHECK(bomb.stages() == std::min(6, 3 + level) && !bomb.over());
+        const auto& manual = book.manual();
+        int guard          = 0;
+        while (!bomb.over() && ++guard < 100) {
+            const auto stage = bomb.stage();
+            const int number = bomb.stageNumber();
+            ++kinds[static_cast<int>(stage.kind)];
+            switch (stage.kind) {
+                case defuse::Kind::Wires: {
+                    // Read again here as a player would, from the words.
+                    int used = 0;
+                    for (; used < 3; ++used) {
+                        const auto& rule   = manual.wires[static_cast<std::size_t>(used)];
+                        const auto text    = rule.condition();
+                        const auto count   = std::count(stage.wires.begin(), stage.wires.end(), rule.color);
+                        const bool applies = (text.rfind("No ", 0) == 0 && count == 0) ||
+                                             (text.rfind("Two", 0) == 0 && count >= 2) ||
+                                             (text.rfind("The first", 0) == 0 && stage.wires[0] == rule.color) ||
+                                             (text.rfind("The last", 0) == 0 && stage.wires[4] == rule.color) ||
+                                             (text.rfind("First and", 0) == 0 && stage.wires[0] == stage.wires[4]);
+                        if (applies) {
+                            break;
+                        }
+                    }
+                    ++rules_used[used];
+                    const int wire = defuse::wireToCut(manual, stage.wires);
+                    CHECK(wire >= 0 && wire < defuse::WireCount);
+                    const auto& rule = manual.wires[static_cast<std::size_t>(used)];
+                    if (rule.cut == defuse::WireRule::Cut::FirstOf) {
+                        CHECK(stage.wires[static_cast<std::size_t>(wire)] == rule.color);
+                    } else {
+                        CHECK(wire == static_cast<int>(rule.cut));
+                    }
+                    ++wires_cut[wire];
+                    CHECK((bomb.cutWire(wire) & defuse::Solved) != 0);
+                    break;
+                }
+                case defuse::Kind::Symbols: {
+                    const int row = defuse::rowOf(manual, stage.keys);
+                    CHECK(row >= 0);
+                    for (const auto symbol : manual.rows[static_cast<std::size_t>(row)]) {
+                        const auto place = std::find(stage.keys.begin(), stage.keys.end(), symbol) - stage.keys.begin();
+                        if (place < defuse::KeyCount) {
+                            CHECK((bomb.pressKey(static_cast<int>(place)) & (defuse::Right | defuse::Solved)) != 0);
+                        }
+                    }
+                    break;
+                }
+                case defuse::Kind::Lights:
+                    for (const auto color : stage.flashes) {
+                        CHECK((bomb.pressButton(manual.lights[static_cast<std::size_t>(color)]) &
+                               (defuse::Right | defuse::Solved)) != 0);
+                    }
+                    break;
+                case defuse::Kind::Dial:
+                    CHECK((bomb.setDial(manual.dial[static_cast<std::size_t>(stage.letter)]
+                                                   [static_cast<std::size_t>(stage.lamps - 1)]) &
+                           defuse::Solved) != 0);
+                    break;
+            }
+            CHECK(bomb.stageNumber() == number + 1);
+        }
+        CHECK(bomb.defused() && bomb.mistakes() == 0);
+    }
+    std::printf("defuse: rules %d %d %d %d, wires %d %d %d %d %d, kinds %d %d %d %d\n", rules_used[0], rules_used[1],
+                rules_used[2], rules_used[3], wires_cut[0], wires_cut[1], wires_cut[2], wires_cut[3], wires_cut[4],
+                kinds[0], kinds[1], kinds[2], kinds[3]);
+    CHECK(*std::min_element(rules_used, rules_used + 4) > 200 && *std::min_element(wires_cut, wires_cut + 5) > 200);
+
+    // Three mistakes, ten seconds each, and it explodes. Without hands too.
+    for (std::uint32_t seed = 1; seed < 300; ++seed) {
+        defuse::Bomb bomb;
+        bomb.start(seed, 0);
+        const float before = bomb.secondsLeft();
+        for (int count = 0; count < 500 && !bomb.over(); ++count) {
+            const int stage = bomb.stageNumber();
+            const auto told = static_cast<std::uint8_t>(bomb.cutWire(count % 5) | bomb.pressKey(count % 4) |
+                                                        bomb.pressButton(static_cast<defuse::Button>(count % 3)) |
+                                                        bomb.setDial(count % 10));
+            CHECK((told & defuse::Solved) == 0 || bomb.stageNumber() > stage);
+        }
+        CHECK(bomb.over());
+        CHECK(std::abs(before - bomb.secondsLeft() - 10.0F * static_cast<float>(bomb.mistakes())) < 0.01F);
+        CHECK(bomb.defused() == (bomb.mistakes() < defuse::Mistakes));
+        defuse::Bomb slow;
+        slow.start(seed, 1);
+        int seconds = 0;
+        for (int step = 0; step < 60 * 400 && !slow.over(); ++step) {
+            seconds += (slow.step(1.0F / 60.0F) & defuse::Tick) != 0 ? 1 : 0;
+        }
+        CHECK(slow.over() && !slow.defused() && std::abs(seconds - 170) <= 1);
+    }
+}
+
 }  // namespace
 
 int main()
@@ -306,5 +516,7 @@ int main()
     testSea();
     testRing();
     testPet();
+    testSumo();
+    testDefuse();
     return finish();
 }

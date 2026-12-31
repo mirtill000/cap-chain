@@ -1,4 +1,4 @@
-# Games for two devices, version 0.38.0
+# Games for two devices, version 0.39.0
 
 Two Capitanos that play together without a network: Chain Captain and StopWatch, or two equal ones. In Games, **Two Players**.
 Status: compiled, tested with logic tests and between two simulators, Captain and StopWatch too, also with packets lost and late. **Tried on the two
@@ -32,6 +32,26 @@ without an answer to go on. Meanwhile the game is paused on both, and the other 
 - **Pet Visit:** the pet at home stays saved, and gets what happens to the copy that travels. When the link breaks everybody is at
   home: nothing is lost or doubled. An egg can only host.
 
+## Sumo and Defuse, 0.39.0
+
+Compiled, tested with logic tests and between two simulators, also with 10% of the packets lost and 60 ms late. **Not tried on the devices.**
+Pictures: `docs/ui/two-players/sumo.png`, `defuse.png` (the bomb, and the manual that the other one reads).
+
+| Game | What it is | Hands |
+|---|---|---|
+| **Sumo** (W4) | two marbles on a table that shrinks: push the other one out; the first to three points | tilt; OK is a dash, again after 2.5 seconds |
+| **Defuse** (W7) | together: one has the bomb, the other one its manual, and they talk; then they change | arrows and OK |
+
+- **Sumo:** everyone is below, in blue. Both devices move everything, so the own marble answers at once; only the host decides who
+  falls. The host waits before its own push as long as that of the guest travels, measured during the game: without this, with a slow radio, the host
+  won 166 games of 200; now 109, and 114 without delay. The dash goes where the hand tilts, or to the other marble if it is flat. The gold ring means that it is ready.
+- **Defuse:** bomb and manual come from the same seed, another one each game: the manual cannot be learned. 150 seconds, three parts;
+  after each defused bomb one more part, up to six, and 20 seconds more. A mistake costs 10 seconds, the third one explodes.
+  - Wires: the first true rule of four tells which one of the five to cut.
+  - Symbols: one row only of the manual has all four; they are pressed in its order.
+  - Lights: a sequence of colors, a button for each. A mistake starts it again.
+  - Dial: a letter and how many lamps are lit tell the number.
+
 ## Protocol, version 1
 
 ESP-NOW on channel 1, not encrypted: what travels are moves of a game, and nothing that arrives can command the device. Never
@@ -43,7 +63,7 @@ changes a message increases `ProtocolVersion`, so that an older firmware says "A
 | 0-1 | `C`, `P` |
 | 2 | version |
 | 3 | type: 0 Hello, 1 Data, 2 State, 3 Alive, 4 Bye |
-| 4 | game: 1 Duel, 2 Sea Battle, 3 Ring Pong, 4 Safe Heist, 5 Pet Visit |
+| 4 | game: 1 Duel, 2 Sea Battle, 3 Ring Pong, 4 Safe Heist, 5 Pet Visit, 6 Sumo, 7 Defuse |
 | 5 | bit 0: this player said yes |
 | 6-9 | number of the sender, another one each time, little endian |
 | 10-13 | number of the receiver, 0 before it is known |
@@ -63,6 +83,8 @@ changes a message increases `ProtocolVersion`, so that an older firmware says "A
 | Sea Battle | 1 ready; 2, cell; 3, cell, mark, ship cell, length, down | |
 | Ring Pong | 1, x, y, landing, speed (each 2 bytes, 1/50); 2, balls missed | angle of the paddle |
 | Safe Heist | 1, events of `safe_rules.h`, safes, score (2 bytes); 2 stop | clicks, nearness, on the number, alarm, found, seconds |
+| Sumo | 1, bout, push of the dash (x, y, each 1/100); 2, bout, 1 if the host fell, points of the host, of the guest | host: bout, seconds (2 bytes, 1/20), its marble and the other one (x, y 1/50, speeds 1/20, each 2 bytes), its push, step, round trip (1/10 of a step); guest: bout, push, last step of the host |
+| Defuse | 1, events of `defuse_rules.h`, parts done, mistakes, tenths of a second left (2 bytes) | parts done, mistakes, tenths left (2 bytes) |
 | Pet Visit | 1 and the text of the pet, 2 leaves, 3 treat, 4 ball, 5 ball together | |
 
 ## Code
@@ -71,9 +93,9 @@ changes a message increases `ProtocolVersion`, so that an older firmware says "A
 - `Hal::startLink()` and companions: `main/hal/hal_link.cpp` (ESP-NOW), `simu/hal/hal_link.cpp` (sockets in a common folder).
 - `common/duo_game`: `DuoGameApp` does all that is around a game, `DuoGame` is the game. Only `this_device.h` and `feel.cpp` change
   from a device to another.
-- Rules without display or hardware: `duel_rules`, `sea_rules`, `ring_rules`, `visit_rules`, and `safe_rules` of Safe Cracker.
+- Rules without display or hardware: `duel_rules`, `sea_rules`, `ring_rules`, `visit_rules`, `sumo_rules`, `defuse_rules`, and `safe_rules` of Safe Cracker.
   Test: `tests/duo_games_test.cpp`.
-- Two simulators: `tools/simu_duo.sh`; by hand, open two of them: they meet in the folder of the temporary files.
+- Two simulators: `tools/simu_duo.sh`; `DUO_RANDOM=NUMBER` repeats the same game; by hand, open two of them: they meet in the folder of the temporary files.
 
 ## Tests on the devices
 
@@ -83,6 +105,8 @@ changes a message increases `ProtocolVersion`, so that an older firmware says "A
 | Duel, five games | times that make sense, the same result on both |
 | Ring Pong, three games | the ball never jumps back for more than a moment |
 | Safe Heist, one game each role | with the eyes closed the right number is felt |
+| Sumo, three games, then with the roles of host and guest exchanged | the marbles never jump, nobody wins because of the device; the tilt is right |
+| Defuse, two bombs, one each role | the manual can be read aloud, the time is right |
 | Walk away during a game | how far it goes; "Waiting for the other", then it goes on |
 | Pet Visit, turn a device off while the pet is away | it is at home, on its device, with its food and fun |
 | Log `HAL-LINK: started` | internal memory with the radio on: to write in `docs/size.md` |

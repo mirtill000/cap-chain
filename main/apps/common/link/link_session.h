@@ -39,6 +39,8 @@ enum class GameId : std::uint8_t {
     RingPong,
     SafeHeist,
     PetVisit,
+    Sumo,
+    Defuse,
 };
 
 struct Packet {

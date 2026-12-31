@@ -128,6 +128,20 @@
             "height": 100
         },
         {
+            "source": "images/apps/defuse.svg",
+            "symbol": "image_app_defuse",
+            "format": "GFX_INDEXED_RUNS",
+            "width": 100,
+            "height": 100
+        },
+        {
+            "source": "images/apps/sumo.svg",
+            "symbol": "image_app_sumo",
+            "format": "GFX_INDEXED_RUNS",
+            "width": 100,
+            "height": 100
+        },
+        {
             "source": "images/apps/safe_heist.svg",
             "symbol": "image_app_safe_heist",
             "format": "GFX_INDEXED_RUNS",
