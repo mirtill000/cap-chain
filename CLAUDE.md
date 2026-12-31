@@ -59,6 +59,7 @@ States: `to do`, `in progress`, `compiled`, `seen in the simulator`, `tried on t
 | Z | Settings reorganized, with values, and Sync Now for the clock (0.37.0) | compiled and seen in the simulator | `docs/settings.md`, `docs/ui/settings/` |
 | W2P | Games for two devices (0.38.0): Duel, Sea Battle, Ring Pong, Safe Heist, Pet Visit, with ESP-NOW; question before leaving (0.38.1); Sumo and Defuse (0.39.0) | 0.38.0 tried on the two devices: "it all works very well", Ring Pong slightly slow; 0.38.1 and 0.39.0 compiled and seen between two simulators | `docs/two-player-games.md`, `docs/ui/two-players/` |
 | J | Sand Art and Beat Tap removed (0.40.0) | compiled and seen in the simulator | `docs/system.md`; order of the daily challenges changed, `docs/phase-10.md` |
+| C | Time asked to the network at startup and once a day (0.40.0) | compiled and seen in the simulator | `docs/reliability.md` |
 
 ### Resuming
 
@@ -69,7 +70,8 @@ Update this section before every interruption: what is halfway, what blocks, nex
 - **AI assistant:** steps 1-3 done in 0.25.0, tests in `docs/ai-assistant.md`. Next, on request: Note taker and voice.
   The user enters the key from the phone: never in chat, in the repository or in the logs.
 - **Towards 1.0:** the user has to choose among the proposals of `docs/version-1.0.md`.
-- **Next step:** the user was installing 0.24.0, outcome not reported; 0.35.0 being installed on 2026-12-28, outcome to ask; 0.38.0 is on the device; ok asked for the flash of 0.39.0 (0.26.0 to
+- **Next step:** the user was installing 0.24.0, outcome not reported; 0.35.0 being installed on 2026-12-28, outcome to ask; 0.38.0 is on the device; ok asked for the flash of 0.40.0, which
+  is on `claude/brave-heisenberg-bwcvo2` and not on `capitano` (still 0.39.0) by request of the user (0.26.0 to
   0.29.0 not reported). Tests of 0.30.0 in `docs/system.md`, Menu. Tests of 0.29.0 in `docs/shortcuts.md`. Tests of 0.28.0 in `docs/review-0.28.0.md`. Tests of Water and Pet
   in row Q. Tests of `docs/lan-ports.md` and `docs/phase-11.md`, first of all Power Save (the sleep of the processor cannot be
   tried in the simulator; if it gives trouble it is turned off in Settings, Battery). Then those of `docs/system.md` and
@@ -101,7 +103,7 @@ Update this section before every interruption: what is halfway, what blocks, nex
   `common/qr_view`, `common/web`, `common/ble`, `Hal::httpGet`/`httpPost`/`httpUpload`, `common/text_view` (long text, with
   accents), `common/text_file`, `Hal::startWebForm`/`startWebSite`, `Hal::loadAppText`/`saveAppText` (NVS).
 - Simulator: `CHAIN_CAPTAIN_SIMU_WIFI_SCAN`, `_BLE_SCAN`, `_HTTP`, `_POST`, `_POST_BODY`, `_FORM`, `_NO_WIFI`, `_WEATHER_CODE`,
-  `_NTP` (time of the network, seconds since 1970), `_CRASH`, `_GUARD`, `_BLE_REMOTE`, `_UPLOAD`, `_MEMO`, `_JOIN`, `_IRDB`, `_IR`, `_NOISE`, `_I2C`, `_LAN_NEW`, `_WAKE_LOG`, `_REST` (=1: on
+  `_NTP` (time of the network, seconds since 1970), `_TIMEZONE` (a time zone already chosen), `_CRASH`, `_GUARD`, `_BLE_REMOTE`, `_UPLOAD`, `_MEMO`, `_JOIN`, `_IRDB`, `_IR`, `_NOISE`, `_I2C`, `_LAN_NEW`, `_WAKE_LOG`, `_REST` (=1: on
   battery, the log tells when it rests), `_SCREEN_OFF` and `_SPLASH` (seconds), `_SPEED` (how much faster time goes with the display off), `_CLOCK` (startup time, seconds since 1970); the
   step `wifi:high` of `tools/simu_shot.py`, after the app opens, simulates the connection. `SIMU_SHOT_STORAGE` gives a starting
   memory. It starts on the dashboard: `ok` opens the menu, where `prev` goes to Settings, Games, Tools, Lab, Control, Daily, Favorites.

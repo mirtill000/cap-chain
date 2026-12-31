@@ -398,6 +398,7 @@ void AppLauncher::_update_folder()
 
 void AppLauncher::onLauncherRunning()
 {
+    _clock_check.update(GetHAL().millis(), _forecast_update.state() == weather::ForecastUpdate::State::Running);
     // The screensaver comes first.
     if (GetHAL().millis() - _used_at < screensaverTime()) {
         screen_off::stayReadable();
@@ -503,6 +504,7 @@ void AppLauncher::onLauncherClose()
 {
     mclog::tagInfo(getAppInfo().name, "on close");
 
+    _clock_check.stop();
     _screensaver.reset(GetHAL().millis());
     _view.reset();
     _dashboard.reset();

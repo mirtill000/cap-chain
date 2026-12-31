@@ -54,6 +54,11 @@ capitano_test(alarm_service_test
 target_include_directories(alarm_service_test BEFORE PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/alarm_stub")
 capitano_test(battery_gauge_test)
 capitano_test(clock_test)
+capitano_test(clock_check_test
+    "${ROOT}/main/apps/app_launcher/clock_check.cpp"
+    "${ROOT}/main/apps/common/connection/connection.cpp"
+)
+target_include_directories(clock_check_test BEFORE PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/clock_stub")
 capitano_test(held_key_test)
 capitano_test(lighthouse_rules_test
     "${ROOT}/main/apps/app_lighthouse/lighthouse_rules.cpp"

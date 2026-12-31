@@ -28,6 +28,11 @@ public:
 
     void start();
     void stop();
+    // Wi-Fi stays on, for someone else who has started it too.
+    void leave()
+    {
+        _state = State::Off;
+    }
     State update();
     State state() const
     {

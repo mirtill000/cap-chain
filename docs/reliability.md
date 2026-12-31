@@ -7,7 +7,12 @@ simulator. Nothing has been tried on the device yet.
 
 - **Time from the network** (`main/hal/hal_time_sync.cpp`, rules in `time_sync.h`). The switch "Automatic Wi-Fi Time Sync" was in
   the original firmware too, but no code used it. Now the time is asked to `pool.ntp.org` when Wi-Fi is already on for something
-  else, at most every 6 hours. It never turns Wi-Fi on; Sync Now does, since 0.37.0 (`docs/settings.md`).
+  else, at most every 6 hours. Until 0.36.1 nothing turned Wi-Fi on for it; Sync Now does since 0.37.0 (`docs/settings.md`), and the
+  menu since 0.40.0.
+- **At startup, then once a day** (0.40.0, `main/apps/app_launcher/clock_check.h`, from the firmware of the StopWatch). About 4 seconds
+  after the start the menu turns Wi-Fi on, asks for the time and turns it off: 45 seconds at most, and nothing on the screen if it
+  fails. Again after 24 hours, or after 6 if it failed. Only with Automatic Sync on, a time zone chosen and a saved network, never with
+  the display off. An app that opens stops it, and it starts again in the menu; the forecast of the dashboard keeps its Wi-Fi.
 - **Only after a time zone is chosen.** The clock chip keeps UTC. Who left the zone at UTC and set the local time by hand would
   see the clock move by hours: with UTC the network is not asked, and the switch says "Choose the time zone".
 - **Daylight saving time:** Settings, Date & Time, Time Zone has 38 cities before the fixed offsets
@@ -49,7 +54,11 @@ Wi-Fi Channels now draws 30 pictures per second instead of as many as possible.
 
 - `tests/clock_test.cpp`: zones, real seconds between two local times across the changes, when the network is asked.
 - `tests/alarm_service_test.cpp`, `testClockSteps()`: the table of the alarms, except for the device that is off.
-- Simulator: `CHAIN_CAPTAIN_SIMU_NTP` (time of the network, seconds since 1970) and `CHAIN_CAPTAIN_SIMU_CRASH` (text).
+- `tests/clock_check_test.cpp`: the request at startup, with a false network: 4 and 45 seconds, 24 and 6 hours, when it is not wanted,
+  an app that opens, the forecast.
+- Simulator: `CHAIN_CAPTAIN_SIMU_NTP` (time of the network, seconds since 1970), `_TIMEZONE` (a time zone already chosen), `_CLOCK` (time
+  at the start) and `CHAIN_CAPTAIN_SIMU_CRASH` (text). Seen in 0.40.0: a wrong clock that corrects itself, no request without a zone,
+  without networks or with Automatic Sync off, an app opened meanwhile, Wi-Fi off at the end. Before and after: `docs/ui/reliability/`.
 
 ## Tests on the device
 
@@ -61,3 +70,4 @@ Wi-Fi Channels now draws 30 pictures per second instead of as many as possible.
 | Play three games, then Check-up | 30 or more for each: write the values in `docs/motion-games.md` |
 | Check-up after a day of use | write lowest memory and settings in `docs/size.md` |
 | Wi-Fi Channels | the bars still move smoothly |
+| 0.40.0: Automatic Sync on again, turn the device off and on, stay in the menu | the time is right within a minute, then Wi-Fi is off |

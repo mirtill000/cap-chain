@@ -86,6 +86,7 @@ Versions 0.21.0 and 0.30.0, requested by the user. Compiled and seen in the simu
 
 - 0.40.0: Sand Art and Beat Tap removed at the request of the user. A favorite, a tile or a held button that names a removed app is
   skipped, without errors; the saved choice is not changed.
+- 0.40.0: the menu asks the network for the time at startup and then once a day: `docs/reliability.md`, Clock.
 - 0.30.0: no list has more than 10 items (Games had 25). From the dashboard, with the folders never opened before, an app takes
   8.2 presses on average instead of 9.8, and 12 at most instead of 17; the count is made on the lists, it is not a measurement
   of use. IR Copy, Daily Challenge, 2048, Dice and Pet take two presses more.

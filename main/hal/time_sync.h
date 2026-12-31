@@ -24,7 +24,7 @@ inline bool isPlausibleTime(std::time_t time)
     return time >= 1767225600 && time < 4102444800;
 }
 
-// Asks for the time when Wi-Fi is on for something else, or for a request: it never turns it on.
+// Asks for the time when Wi-Fi is on for something else, or for a request: turning it on is of who asks.
 class TimeSync {
 public:
     enum class Step : std::uint8_t {

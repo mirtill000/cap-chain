@@ -5,6 +5,7 @@
  */
 #pragma once
 
+#include "clock_check.h"
 #include "folders.h"
 #include "held_apps.h"
 #include "shortcut.h"
@@ -53,6 +54,7 @@ private:
     std::unique_ptr<view::LauncherView> _view;
     // Used by the dashboard, which stops it.
     weather::ForecastUpdate _forecast_update;
+    launcher::ClockCheck _clock_check;
     // The first screen, in place of the carousel. Home goes back to it.
     std::unique_ptr<view::DashboardView> _dashboard;
     // Those of the tiles, in order.

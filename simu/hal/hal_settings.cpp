@@ -40,6 +40,10 @@ bool Hal::loadDeviceSettings()
     if (const char* seconds = std::getenv("CHAIN_CAPTAIN_SIMU_SCREEN_OFF"); seconds != nullptr) {
         settings.screenOffSeconds = std::atoi(seconds);
     }
+    // As in Settings, for example CET-1CEST,M3.5.0,M10.5.0/3.
+    if (const char* zone = std::getenv("CHAIN_CAPTAIN_SIMU_TIMEZONE"); zone != nullptr) {
+        settings.timezone = zone;
+    }
     _device_settings      = sanitizeSettings(settings);
     _backlight_brightness = _device_settings.backlightBrightness;
     _display_rotation     = _device_settings.displayRotation;

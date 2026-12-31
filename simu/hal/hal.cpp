@@ -364,6 +364,7 @@ bool Hal::stopWifiStation()
         _wifi_status.rssi   = 0;
         _wifi_status.ssid.clear();
         _wifi_status.ipAddress.clear();
+        mclog::tagInfo(Tag, "simulator Wi-Fi station stopped");
     }
     return true;
 }
