@@ -28,6 +28,16 @@ Between the Chain Captain and an M5Stack StopWatch (C152), for which the user is
 | W10 | Hot & Cold | the strength of the signal tells how close the other one is, roughly | low |
 | W11 | Pet Visit | the pet goes to the other device, and comes back | medium |
 
+Rules proposed for those that are missing, not chosen yet:
+
+- **W2 Long Pong:** the two screens are one long field, each player tilts a paddle at the far end; first to five points.
+- **W4 Sumo:** tilt pushes the marble, OK is a dash that recharges; who leaves the ring loses, the ring shrinks; best of five.
+- **W5 Meteor Duel:** rocks give points, hitting the other ship more; three ships, or the points after three minutes.
+- **W6 Submarine:** the pilot sees depth, heading and speed, the sonar sees rocks, mines and the exit; three hits and it sinks.
+- **W7 Defuse:** wires and symbols on one, the manual on the other, against the time; three mistakes and it explodes; then the roles change.
+- **W9 Control Tower:** the pilot has only the instruments, the radar draws a route with a finger that becomes an arrow; the landing counts.
+- **W10 Hot & Cold:** one device is hidden, the other one warms up with the signal; OK on the hidden one ends the time; then they change.
+
 ## How
 
 - ESP-NOW, without a router. Radio on only during a game. Delay and range are to be measured: W4 and W5 depend on them.

@@ -1,8 +1,8 @@
 # Games for two devices, version 0.38.0
 
 Two Capitanos that play together without a network: Chain Captain and StopWatch, or two equal ones. In Games, **Two Players**.
-Status: compiled, tested with logic tests and between two simulators, Captain and StopWatch too, also with packets lost and late. **The radio was never tried on
-the devices.** How they were chosen: `docs/two-devices.md`.
+Status: compiled, tested with logic tests and between two simulators, Captain and StopWatch too, also with packets lost and late. **Tried on the two
+devices by the user**: "it all works very well", only Ring Pong is slightly slow, accepted; no measurements. How they were chosen: `docs/two-devices.md`.
 
 ## Use
 
@@ -12,6 +12,10 @@ the devices.** How they were chosen: `docs/two-devices.md`.
 3. The instruction, OK, and the game begins when both are ready. After the result, "Again" is accepted on the other side.
 
 If the other one is silent for a second the game waits; after 10 seconds, or if it leaves, both are told. Home closes the game.
+
+Since 0.38.1, once the two are together **Home asks first: "Leave the game?"**. The choice is on Stay: NEXT and OK to leave; OK, Home again, or 10 seconds
+without an answer to go on. Meanwhile the game is paused on both, and the other one reads "The other one paused". Picture:
+`docs/ui/two-players/leave.png`. Compiled and seen between two simulators.
 
 | Game | What it is | Hands |
 |---|---|---|
@@ -49,6 +53,9 @@ changes a message increases `ProtocolVersion`, so that an older firmware says "A
 
 - Hello goes to everyone, 5 times a second. Data is sent again every 50 ms until it is answered: once and in order. State can be
   lost, and the last one counts. The host is the lower address; the seed comes from the two numbers.
+
+- Data 2, then 1 or 0 (since 0.38.1): paused, or going on. The version of the protocol is still 1: who does not know this message ignores
+  it and goes on playing, while the one that asked stands still.
 
 | Game | Data | State |
 |---|---|---|
