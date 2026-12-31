@@ -22,6 +22,8 @@ constexpr std::uint8_t RtcAddress           = 0x32;
 constexpr std::uint8_t TimeReg              = 0x10;
 constexpr std::uint8_t FlagReg              = 0x1d;
 constexpr std::uint8_t ControlReg           = 0x1e;
+constexpr std::uint8_t BackupReg            = 0x1f;
+constexpr std::uint8_t BackupBit            = 1U << 4;
 constexpr std::uint8_t StopBit              = 1U << 6;
 constexpr std::uint8_t VoltageLowFlag       = 1U << 1;
 constexpr int I2cTimeoutMs                  = 100;
@@ -281,6 +283,21 @@ esp_err_t rtcInit()
     if (result != ESP_OK) {
         ESP_LOGE(Tag, "RX8130 initialization failed: %s", esp_err_to_name(result));
         return result;
+    }
+
+    // INIEN lets the chip go over to its second supply when the first one goes away, as in M5Unified for this device.
+    // The other bits stay as they are. Here the second supply is only a small capacitor and the first one is always on:
+    // docs/reliability.md. Without an answer the startup goes on as before.
+    std::uint8_t backup = 0;
+    if (const esp_err_t backup_result = readRegisters(BackupReg, &backup, 1); backup_result != ESP_OK) {
+        ESP_LOGW(Tag, "RX8130 backup supply not read: %s", esp_err_to_name(backup_result));
+    } else if ((backup & BackupBit) != 0) {
+        ESP_LOGI(Tag, "RX8130 backup supply already enabled: 0x%02X", static_cast<unsigned>(backup));
+    } else {
+        const std::uint8_t wanted = backup | BackupBit;
+        const bool written        = writeRegisters(BackupReg, &wanted, 1) == ESP_OK;
+        ESP_LOGI(Tag, "RX8130 backup supply %s, it was 0x%02X", written ? "enabled" : "not enabled",
+                 static_cast<unsigned>(backup));
     }
 
     std::uint8_t flags          = 0;

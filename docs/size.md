@@ -49,6 +49,7 @@ Minimum heap measured on the device; the simulator does not test it.
 | 0.38.0, games for two devices (`docs/two-player-games.md`) | 2895440 | 5242880 (ota_0 / ota_1) | 55.2% | with the radio on, in the log: to report | to report |
 | 0.38.1, question before leaving a game for two | 2896384 | 5242880 (ota_0 / ota_1) | 55.2% | with the radio on, in the log: to report | to report |
 | 0.39.0, Sumo and Defuse (`docs/two-player-games.md`) | 2921760 | 5242880 (ota_0 / ota_1) | 55.7% | with the radio on, in the log: to report | to report |
+| 0.40.0, Sand Art and Beat Tap removed, time at startup | 2910288 | 5242880 (ota_0 / ota_1) | 55.5% | with the radio on, in the log: to report | to report |
 
 Since Phase 2 the firmware writes the minimum heap in the serial log 15 s after startup (`HAL-OTA: running ...`).
 When Wi-Fi Scan closes it writes the free internal heap, the largest block and the minimum (`HAL-WIFI-SCAN: stopped ...`): these

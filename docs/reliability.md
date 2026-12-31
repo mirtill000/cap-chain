@@ -27,6 +27,37 @@ simulator. Nothing has been tried on the device yet.
   | The clock is set by hand, or corrected by 2 minutes or more | back: it rings again; forwards: only what was within 10 minutes |
   | The device is off during the change | the power chip is asked for the real seconds left, so it wakes on time |
 
+## Clock with the device off, 0.40.0
+
+The firmware of the StopWatch has two changes to keep the time while off. The Chain Captain has another circuit, so each one was
+checked again here. **Nothing of this has been tried on the Chain Captain yet.**
+
+What the [schematic of the C160](https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1295/Chain_Captain_V0.6_SCH_PDF_20261104.pdf) (V0.6) says:
+
+| Part | Supply |
+|---|---|
+| RX8130, pins VDD and VIO | 3V3_L0, the same as the power chip: regulator U10, "Always ON", its enable pin tied to VSYS, so the firmware cannot turn it off |
+| RX8130, pin VBAT | only C51, a 10 uF capacitor. No battery |
+| Motion sensor | 3V3_L1: regulator U9, turned on by `LDO3V3_EN_PP` of the power chip |
+| Processor and the rest | 3V3_L2 |
+
+By this drawing the clock has current while the device is off, as long as the battery is not empty, without any change.
+
+- **Done, INIEN:** at startup bit `0x10` of register `0x1F` of the RX8130 is added, the others stay as they are, and the log says
+  `RX8130 backup supply enabled`, `already enabled` or `not enabled`. It lets the chip go over to VBAT. M5Unified 0.3.3 does the same
+  for every device with this chip (`src/utility/rtc/RX8130_Class.inl`). If the register cannot be read the startup goes on. Little is
+  expected from it here: the capacitor is not charged by the chip.
+- **Left out, CHGEN** (bit `0x20`, charge of VBAT): M5Unified asks for it on the StopWatch, not on the Chain Captain
+  (`src/utility/RTC_Class.inl`).
+- **Left out, `ldoSetPowerHold(true)`** of the power chip. In the library M5PM1 1.0.7 it keeps the LDO on after power off: here that is
+  3V3_L1, the motion sensor, not the clock. It would use battery for nothing; how much is not stated by any source read. Neither
+  M5Unified nor the original firmware (`50260e6`) uses it here.
+
+**Not known:** whether the device of the user has the circuit of V0.6, and whether the clock really keeps the time: the test below
+tells. If it does not, the cause is still to be found.
+
+With the battery completely empty the time is lost in any case: the request at startup corrects it.
+
 ## Settings memory
 
 24 KB, also used by Wi-Fi, Bluetooth and the radio. In intense use it could reach about 90%, by estimate, and then nothing more is
@@ -70,4 +101,5 @@ Wi-Fi Channels now draws 30 pictures per second instead of as many as possible.
 | Play three games, then Check-up | 30 or more for each: write the values in `docs/motion-games.md` |
 | Check-up after a day of use | write lowest memory and settings in `docs/size.md` |
 | Wi-Fi Channels | the bars still move smoothly |
+| 0.40.0, on battery: time zone, Sync Now, then Automatic Sync off; off for 10 minutes, on again. Then a whole night | the time is right: the clock works while off |
 | 0.40.0: Automatic Sync on again, turn the device off and on, stay in the menu | the time is right within a minute, then Wi-Fi is off |
