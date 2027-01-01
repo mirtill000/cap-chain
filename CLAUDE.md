@@ -71,6 +71,8 @@ Update this section before every interruption: what is halfway, what blocks, nex
   English; screenshots with sample data in English.
 - **AI assistant:** steps 1-3 done in 0.25.0, tests in `docs/ai-assistant.md`. Next, on request: Note taker and voice.
   The user enters the key from the phone: never in chat, in the repository or in the logs.
+- `README.md` is the home of the project on GitHub, for who does not know it: a new app goes in its table too. Its strips of pictures come from
+  `docs/ui/` with `tools/readme_images.py`.
 - **Towards 1.0:** the user has to choose among the proposals of `docs/version-1.0.md`.
 - **Next step:** the user was installing 0.24.0, outcome not reported; 0.35.0 being installed on 2026-12-28, outcome to ask; 0.38.0 is on the device; 0.41.0 (it contains 0.40.0) is on the device, the user notices slow pictures: 0.42.1 (`docs/speed.md`) answers, ok to its flash to ask; 0.41.0 on
   `capitano` since 2027-01-01 with the ok of the user (0.26.0 to
