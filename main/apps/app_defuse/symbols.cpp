@@ -90,7 +90,7 @@ void drawSymbol(lgfx::LGFX_Sprite& canvas, Symbol symbol, int x, int y, std::uin
             canvas.fillRect(x - 13, y + 10, 22, 3, color);
             break;
         case Symbol::Umbrella:
-            canvas.fillArc(x, y, 13, 0, 180.0F, 360.0F, color);
+            gfx::fillArc(canvas, x, y, 13, 0, 180.0F, 360.0F, color);
             canvas.fillRect(x - 1, y, 3, 11, color);
             canvas.drawArc(x - 3, y + 10, 4, 2, 0.0F, 180.0F, color);
             break;

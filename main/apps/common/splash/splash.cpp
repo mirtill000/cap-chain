@@ -5,6 +5,7 @@
  */
 #include "splash.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/night/night.h>
 #include <assets/assets.h>
@@ -56,8 +57,8 @@ void drawSpokes(lgfx::LGFX_Sprite& canvas, float angle, float from, float to, fl
         const float x    = std::sin(turn);
         const float y    = -std::cos(turn);
         const auto at    = [](float middle, float offset) { return static_cast<int>(std::lround(middle + offset)); };
-        canvas.drawWideLine(at(Middle, x * from), at(WheelY, y * from), at(Middle, x * to), at(WheelY, y * to), radius,
-                            index == 0 ? first : color);
+        gfx::drawWideLine(canvas, at(Middle, x * from), at(WheelY, y * from), at(Middle, x * to), at(WheelY, y * to),
+                          radius, index == 0 ? first : color);
     }
 }
 
@@ -65,26 +66,27 @@ void drawWheel(lgfx::LGFX_Sprite& canvas, float angle)
 {
     constexpr float Handle = 47.0F;
     drawSpokes(canvas, angle, 30.0F, Handle, 9.0F, Halo, Halo);
-    canvas.fillSmoothCircle(Middle, WheelY, 41, Halo);
+    gfx::fillSmoothCircle(canvas, Middle, WheelY, 41, Halo);
     drawSpokes(canvas, angle, 34.0F, Handle, 6.0F, Outline, Red);
     drawSpokes(canvas, angle, 34.0F, Handle, 3.0F, Light, Coral);
-    canvas.fillSmoothCircle(Middle, WheelY, 38, Outline);
-    canvas.fillSmoothCircle(Middle, WheelY, 34, Wood);
-    canvas.fillSmoothCircle(Middle, WheelY, 26, Outline);
-    canvas.fillSmoothCircle(Middle, WheelY, 22, Halo);
+    gfx::fillSmoothCircle(canvas, Middle, WheelY, 38, Outline);
+    gfx::fillSmoothCircle(canvas, Middle, WheelY, 34, Wood);
+    gfx::fillSmoothCircle(canvas, Middle, WheelY, 26, Outline);
+    gfx::fillSmoothCircle(canvas, Middle, WheelY, 22, Halo);
     drawSpokes(canvas, angle, 0.0F, 23.0F, 3.5F, Outline, Outline);
-    canvas.fillSmoothCircle(Middle, WheelY, 11, Outline);
-    canvas.fillSmoothCircle(Middle, WheelY, 7, Light);
+    gfx::fillSmoothCircle(canvas, Middle, WheelY, 11, Outline);
+    gfx::fillSmoothCircle(canvas, Middle, WheelY, 7, Light);
 }
 
 void drawScene(lgfx::LGFX_Sprite& canvas, float seconds, const char* status)
 {
     const auto& palette = night::palette();
     canvas.fillScreen(palette.background);
-    canvas.fillSmoothRoundRect(SelectorX, SelectorY, SelectorSize, SelectorSize, SelectorRadius, palette.selector);
-    canvas.fillSmoothRoundRect(TileX, TileY, TileSize, TileSize, TileRadius, palette.tile);
+    gfx::fillSmoothRoundRect(canvas, SelectorX, SelectorY, SelectorSize, SelectorSize, SelectorRadius,
+                             palette.selector);
+    gfx::fillSmoothRoundRect(canvas, TileX, TileY, TileSize, TileSize, TileRadius, palette.tile);
     drawWheel(canvas, angleAt(seconds));
-    canvas.fillSmoothRoundRect(PanelX, PanelY, PanelWidth, PanelHeight, PanelRadius, palette.panel);
+    gfx::fillSmoothRoundRect(canvas, PanelX, PanelY, PanelWidth, PanelHeight, PanelRadius, palette.panel);
 
     const lgfx::LVGLFont font{&font_noto_sans_semibold_14};
     canvas.setTextSize(1);
@@ -114,8 +116,9 @@ void drawProgress(lgfx::LGFX_Sprite& canvas, const char* text, int percent)
     drawScene(canvas, 10.0F, text);
     const int left = Middle - Width / 2;
     const int top  = PanelY + 17;
-    canvas.fillSmoothRoundRect(left, top, Width, Size, Size / 2, night::palette().selector);
-    canvas.fillSmoothRoundRect(left, top, std::clamp(Width * percent / 100, Size, Width), Size, Size / 2, 0xFFFFFFU);
+    gfx::fillSmoothRoundRect(canvas, left, top, Width, Size, Size / 2, night::palette().selector);
+    gfx::fillSmoothRoundRect(canvas, left, top, std::clamp(Width * percent / 100, Size, Width), Size, Size / 2,
+                             0xFFFFFFU);
 }
 
 }  // namespace splash

@@ -127,6 +127,7 @@ private:
     std::uint32_t _used_at = 0;
 
     std::uint32_t _started_at = 0;
+    std::uint32_t _drawn_at   = 0;
     std::optional<std::uint32_t> _released_at;
     // Opened by a button that is still down.
     bool _held = false;

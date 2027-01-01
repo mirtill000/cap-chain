@@ -8,6 +8,7 @@
 #ifdef CHAIN_CAPTAIN_ENABLE_CAT_SPRITES
 #include "cat_sprites.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <cmath>
 #include <iterator>
@@ -311,8 +312,8 @@ void CatScreensaver::drawShadow(lgfx::LGFX_Sprite& canvas) const
     const auto shadow = _garden.season() == CatGarden::Season::Winter ? 0x5A6A7AU : 0x454F36U;
     for (int row = -1; row <= 1; ++row) {
         const int span = half_width - (row == 0 ? 0 : 2);
-        canvas.fillRectAlpha(center_x - span * PixelScale, center_y + row * PixelScale, span * 2 * PixelScale,
-                             PixelScale, airborne ? 30 : 65, shadow);
+        gfx::fillRectAlpha(canvas, center_x - span * PixelScale, center_y + row * PixelScale, span * 2 * PixelScale,
+                           PixelScale, airborne ? 30 : 65, shadow);
     }
 }
 #endif

@@ -5,6 +5,7 @@
  */
 #include "vertical_level_view.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/gfx/alpha_renderer.h>
 #include <assets/assets.h>
@@ -126,10 +127,10 @@ FloatPoint rotateAroundScreenCenter(const FloatPoint& point, float angle)
 void drawTick(lgfx::LGFX_Sprite& canvas, const FloatPoint& start, const FloatPoint& end, std::uint32_t color,
               const view::LevelTransitionOffset& offset)
 {
-    canvas.drawWideLine(static_cast<int>(std::lround(start.x + offset.x)),
-                        static_cast<int>(std::lround(start.y + offset.y)),
-                        static_cast<int>(std::lround(end.x + offset.x)),
-                        static_cast<int>(std::lround(end.y + offset.y)), static_cast<float>(TickHeight) / 2.0F, color);
+    gfx::drawWideLine(canvas, static_cast<int>(std::lround(start.x + offset.x)),
+                      static_cast<int>(std::lround(start.y + offset.y)),
+                      static_cast<int>(std::lround(end.x + offset.x)), static_cast<int>(std::lround(end.y + offset.y)),
+                      static_cast<float>(TickHeight) / 2.0F, color);
 }
 
 std::uint8_t glyphBitsPerPixel(lv_font_glyph_format_t format)

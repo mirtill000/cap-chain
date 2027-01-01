@@ -5,6 +5,9 @@
  */
 #pragma once
 
+// M5GFX needs it first.
+#include <cstdio>
+
 #include <M5GFX.h>
 #include <cstdint>
 
@@ -15,6 +18,12 @@ namespace gfx {
 // whole coordinates included, with the canvas first and a color of 24 bits.
 void fillSmoothRoundRect(lgfx::LGFX_Sprite& canvas, std::int32_t x, std::int32_t y, std::int32_t width,
                          std::int32_t height, std::int32_t radius, std::uint32_t color);
+// Part of a ring between two radii, without soft edges. Degrees start from the right side, clockwise.
+void fillArc(lgfx::LGFX_Sprite& canvas, std::int32_t x, std::int32_t y, std::int32_t outer, std::int32_t inner,
+             float start, float end, std::uint32_t color);
+// Any size, a single pixel too. An opacity of 255 covers.
+void fillRectAlpha(lgfx::LGFX_Sprite& canvas, std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height,
+                   std::uint8_t opacity, std::uint32_t color);
 void drawWedgeLine(lgfx::LGFX_Sprite& canvas, std::int32_t x0, std::int32_t y0, std::int32_t x1, std::int32_t y1,
                    float start, float end, std::uint32_t color);
 

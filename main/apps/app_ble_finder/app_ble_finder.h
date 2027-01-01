@@ -60,4 +60,5 @@ private:
     std::uint32_t _opened_at    = 0;
     std::uint32_t _refreshed_at = 0;
     std::uint32_t _beeped_at    = 0;
+    std::uint32_t _drawn_at     = 0;
 };

@@ -5,6 +5,7 @@
  */
 #include "rgb_slider_item.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <array>
@@ -75,8 +76,8 @@ void drawColorStrip(lgfx::LGFX_Sprite& canvas, int x, int y, int width, int heig
         canvas.drawFastVLine(x + offset, y + inset, height - inset * 2, color);
         const auto alpha = static_cast<std::uint8_t>(std::lround((static_cast<float>(inset) - top) * 255.0F));
         if (inset > 0 && alpha > 0) {
-            canvas.fillRectAlpha(x + offset, y + inset - 1, 1, 1, alpha, color);
-            canvas.fillRectAlpha(x + offset, y + height - inset, 1, 1, alpha, color);
+            gfx::fillRectAlpha(canvas, x + offset, y + inset - 1, 1, 1, alpha, color);
+            gfx::fillRectAlpha(canvas, x + offset, y + height - inset, 1, 1, alpha, color);
         }
     }
 }
@@ -200,8 +201,8 @@ void RgbSliderItem::draw(lgfx::LGFX_Sprite& canvas, const ItemVisualState& state
     const auto color          = presetColor(_index);
 
     canvas.setBaseColor(state.theme.background);
-    canvas.fillSmoothRoundRect(state.frame.x, state.frame.y, state.frame.width, state.frame.height, PanelRadius,
-                               panel_color);
+    gfx::fillSmoothRoundRect(canvas, state.frame.x, state.frame.y, state.frame.width, state.frame.height, PanelRadius,
+                             panel_color);
     canvas.setTextSize(1);
     canvas.setTextDatum(lgfx::textdatum_t::top_left);
     canvas.setFont(&LabelFont);
@@ -213,7 +214,7 @@ void RgbSliderItem::draw(lgfx::LGFX_Sprite& canvas, const ItemVisualState& state
     const int strip_y      = state.frame.y + 34;
     const int strip_width  = state.frame.width - 24;
     const int strip_height = 44;
-    canvas.fillSmoothRoundRect(strip_x - 2, strip_y - 2, strip_width + 4, strip_height + 4, 8, BorderColor);
+    gfx::fillSmoothRoundRect(canvas, strip_x - 2, strip_y - 2, strip_width + 4, strip_height + 4, 8, BorderColor);
     drawColorStrip(canvas, strip_x, strip_y, strip_width, strip_height);
 
     if (state.editing) {
@@ -221,10 +222,10 @@ void RgbSliderItem::draw(lgfx::LGFX_Sprite& canvas, const ItemVisualState& state
         const int cursor_x   = strip_x + roundToInt(position * static_cast<float>(strip_width - CursorWidth));
         if (_last_color_mix > AnimationDifference) {
             const auto base_color = colorAtPosition(position);
-            canvas.fillSmoothRoundRect(cursor_x, strip_y - 4, CursorWidth, strip_height + 8, 6,
-                                       blendColor(base_color, CursorColor, _last_color_mix));
-            canvas.fillSmoothRoundRect(cursor_x + 3, strip_y - 1, CursorWidth - 6, strip_height + 2, 3,
-                                       blendColor(base_color, color, _last_color_mix));
+            gfx::fillSmoothRoundRect(canvas, cursor_x, strip_y - 4, CursorWidth, strip_height + 8, 6,
+                                     blendColor(base_color, CursorColor, _last_color_mix));
+            gfx::fillSmoothRoundRect(canvas, cursor_x + 3, strip_y - 1, CursorWidth - 6, strip_height + 2, 3,
+                                     blendColor(base_color, color, _last_color_mix));
         }
     }
 }

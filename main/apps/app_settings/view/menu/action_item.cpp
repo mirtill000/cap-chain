@@ -5,6 +5,7 @@
  */
 #include "action_item.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <apps/common/list_view/list_view.h>
 #include <assets/assets.h>
@@ -84,7 +85,7 @@ void ActionItem::draw(lgfx::LGFX_Sprite& canvas, const ItemVisualState& state) c
     const auto& frame  = state.frame;
     const auto surface = _enabled ? state.theme.surface : state.theme.disabledSurface;
     const auto text    = _enabled ? state.theme.text : state.theme.disabledText;
-    canvas.fillSmoothRoundRect(frame.x, frame.y, frame.width, frame.height, Radius, surface);
+    gfx::fillSmoothRoundRect(canvas, frame.x, frame.y, frame.width, frame.height, Radius, surface);
 
     const int label_width = frame.width - HorizontalInset * 2;
     if (!_value.empty()) {

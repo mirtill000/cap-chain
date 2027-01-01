@@ -5,6 +5,7 @@
  */
 #include "view.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/toast/toast.h>
@@ -90,10 +91,10 @@ void drawSurface(lgfx::LGFX_Sprite& canvas, int x, int y, int width, int height,
     }
     radius      = std::clamp(radius, 0, std::min(width, height) / 2);
     borderWidth = std::clamp(borderWidth, 0, std::min(width, height) / 2);
-    canvas.fillSmoothRoundRect(x, y, width, height, radius, border);
+    gfx::fillSmoothRoundRect(canvas, x, y, width, height, radius, border);
     if (width > borderWidth * 2 && height > borderWidth * 2) {
-        canvas.fillSmoothRoundRect(x + borderWidth, y + borderWidth, width - borderWidth * 2, height - borderWidth * 2,
-                                   std::max(0, radius - borderWidth), fill);
+        gfx::fillSmoothRoundRect(canvas, x + borderWidth, y + borderWidth, width - borderWidth * 2,
+                                 height - borderWidth * 2, std::max(0, radius - borderWidth), fill);
     }
 }
 
@@ -405,8 +406,8 @@ void RecorderView::draw(std::uint32_t currentTime)
     canvas.clear(BackgroundColor);
 
     const auto& panel = _render_state.panelOffset;
-    canvas.fillSmoothRoundRect(38 + panel[2], 69 + panel[3], 268, 188, 56, DecorationBackColor);
-    canvas.fillSmoothRoundRect(-86 + panel[0], -42 + panel[1], 268, 188, 56, DecorationFrontColor);
+    gfx::fillSmoothRoundRect(canvas, 38 + panel[2], 69 + panel[3], 268, 188, 56, DecorationBackColor);
+    gfx::fillSmoothRoundRect(canvas, -86 + panel[0], -42 + panel[1], 268, 188, 56, DecorationFrontColor);
 
     canvas.setTextSize(1);
     canvas.setTextDatum(lgfx::textdatum_t::middle_left);
@@ -488,8 +489,8 @@ void RecorderView::draw(std::uint32_t currentTime)
             const int wave_y        = y + height / 2 - 8;
             for (int bar = 0; bar < BarCount; ++bar) {
                 const int bar_height = frame.bars[bar];
-                canvas.fillSmoothRoundRect(wave_x + bar * (BarWidth + BarGap), wave_y - bar_height / 2, BarWidth,
-                                           bar_height, BarWidth / 2, content_color);
+                gfx::fillSmoothRoundRect(canvas, wave_x + bar * (BarWidth + BarGap), wave_y - bar_height / 2, BarWidth,
+                                         bar_height, BarWidth / 2, content_color);
             }
 
             canvas.setFont(&StatusFont);
@@ -512,7 +513,7 @@ void RecorderView::draw(std::uint32_t currentTime)
     if (_render_state.pageMask == 255) {
         canvas.fillScreen(BackgroundColor);
     } else if (_render_state.pageMask > 0) {
-        canvas.fillRectAlpha(0, 0, ScreenWidth, ScreenHeight, _render_state.pageMask, BackgroundColor);
+        gfx::fillRectAlpha(canvas, 0, 0, ScreenWidth, ScreenHeight, _render_state.pageMask, BackgroundColor);
     }
     _render_requested = false;
     GetHAL().presentGfx();

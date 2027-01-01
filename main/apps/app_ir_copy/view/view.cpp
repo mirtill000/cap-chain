@@ -5,6 +5,7 @@
  */
 #include "view.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
@@ -153,10 +154,10 @@ void drawSurface(lgfx::LGFX_Sprite& canvas, int x, int y, int width, int height,
     }
     radius      = std::clamp(radius, 0, std::min(width, height) / 2);
     borderWidth = std::clamp(borderWidth, 0, std::min(width, height) / 2);
-    canvas.fillSmoothRoundRect(x, y, width, height, radius, border);
+    gfx::fillSmoothRoundRect(canvas, x, y, width, height, radius, border);
     if (width > borderWidth * 2 && height > borderWidth * 2) {
-        canvas.fillSmoothRoundRect(x + borderWidth, y + borderWidth, width - borderWidth * 2, height - borderWidth * 2,
-                                   std::max(0, radius - borderWidth), fill);
+        gfx::fillSmoothRoundRect(canvas, x + borderWidth, y + borderWidth, width - borderWidth * 2,
+                                 height - borderWidth * 2, std::max(0, radius - borderWidth), fill);
     }
 }
 
@@ -170,8 +171,8 @@ void drawPageIndicator(lgfx::LGFX_Sprite& canvas, int selectedIndex, int offsetX
     for (int index = 0; index < static_cast<int>(ir_copy::SlotCount); ++index) {
         const bool selected = index == selectedIndex;
         const int size      = selected ? IndicatorActiveSize : IndicatorDotSize;
-        canvas.fillSmoothRoundRect(indicatorCenterX(index) + offsetX - size / 2, IndicatorY - size / 2, size, size,
-                                   size / 2, selected ? CardBorderColor : HintColor);
+        gfx::fillSmoothRoundRect(canvas, indicatorCenterX(index) + offsetX - size / 2, IndicatorY - size / 2, size,
+                                 size, size / 2, selected ? CardBorderColor : HintColor);
     }
 }
 
@@ -578,7 +579,7 @@ void IrCopyView::drawPageBadge(lgfx::LGFX_Sprite& canvas, int slot, int offsetX,
     if (slot < 0 || slot >= static_cast<int>(SlotCount)) return;
     const int badgeX = BadgeX + offsetX;
     const int badgeY = BadgeY + offsetY;
-    canvas.fillSmoothRoundRect(badgeX, badgeY, BadgeWidth, BadgeHeight, BadgeRadius, BackgroundColor);
+    gfx::fillSmoothRoundRect(canvas, badgeX, badgeY, BadgeWidth, BadgeHeight, BadgeRadius, BackgroundColor);
     canvas.setTextDatum(lgfx::textdatum_t::middle_center);
     canvas.setTextColor(HintColor);
     canvas.setBaseColor(BackgroundColor);
@@ -622,7 +623,7 @@ void IrCopyView::drawWaveformPanel(lgfx::LGFX_Sprite& canvas, int slot, int offs
         const auto drawWaveLine            = [&](int x0, int y0, int x1, int y1) {
             std::int32_t clipX, clipY, clipWidth, clipHeight;
             canvas.getClipRect(&clipX, &clipY, &clipWidth, &clipHeight);
-            canvas.drawWideLine(x0, y0, x1, y1, WaveformLineRadius, waveform_color);
+            gfx::drawWideLine(canvas, x0, y0, x1, y1, WaveformLineRadius, waveform_color);
             canvas.setClipRect(clipX, clipY, clipWidth, clipHeight);
         };
         int previousX = left + offsetX;
@@ -645,9 +646,9 @@ void IrCopyView::draw(std::uint32_t /*currentTime*/)
     auto& canvas = GetHAL().gfxCanvas();
     canvas.setClipRect(0, 0, canvas.width(), canvas.height());
     canvas.clear(BackgroundColor);
-    canvas.fillSmoothRoundRect(DecorationX + _render_state.decorationOffsetX,
-                               DecorationY + _render_state.decorationOffsetY, DecorationWidth, DecorationHeight,
-                               DecorationRadius, DecorationColor);
+    gfx::fillSmoothRoundRect(canvas, DecorationX + _render_state.decorationOffsetX,
+                             DecorationY + _render_state.decorationOffsetY, DecorationWidth, DecorationHeight,
+                             DecorationRadius, DecorationColor);
 
     if (_render_state.status == StatusWindowKind::None) {
         drawSurface(canvas, _render_state.selectorX, _render_state.selectorY, _render_state.selectorWidth,

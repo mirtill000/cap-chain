@@ -181,9 +181,9 @@ void SumoGame::draw(lgfx::LGFX_Sprite& canvas)
     if (_rules.phase() == Phase::Fighting) {
         // Full when the dash is ready.
         const float charge = _rules.dashCharge();
-        canvas.fillArc(static_cast<int>(std::lround(mine.x)), static_cast<int>(std::lround(mine.y)),
-                       static_cast<int>(own) + 6, static_cast<int>(own) + 3, -90.0F, -90.0F + 360.0F * charge,
-                       charge >= 1.0F ? Gold : Charging);
+        gfx::fillArc(canvas, static_cast<int>(std::lround(mine.x)), static_cast<int>(std::lround(mine.y)),
+                     static_cast<int>(own) + 6, static_cast<int>(own) + 3, -90.0F, -90.0F + 360.0F * charge,
+                     charge >= 1.0F ? Gold : Charging);
     }
     for (const auto& spark : _sparks.items()) {
         if (spark.alive()) {

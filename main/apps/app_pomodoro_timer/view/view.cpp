@@ -5,6 +5,7 @@
  */
 #include "view.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/gfx/alpha_renderer.h>
@@ -299,13 +300,13 @@ void PomodoroTimerView::drawRectangle(lgfx::LGFX_Sprite& canvas, const PanelVisu
     }
 
     if (border_width > 0) {
-        canvas.fillSmoothRoundRect(x, y, width, height, radius, blendColor(color, BackgroundColor, active_mix));
+        gfx::fillSmoothRoundRect(canvas, x, y, width, height, radius, blendColor(color, BackgroundColor, active_mix));
         if (width > border_width * 2 && height > border_width * 2) {
-            canvas.fillSmoothRoundRect(x + border_width, y + border_width, width - border_width * 2,
-                                       height - border_width * 2, std::max(0, radius - border_width), color);
+            gfx::fillSmoothRoundRect(canvas, x + border_width, y + border_width, width - border_width * 2,
+                                     height - border_width * 2, std::max(0, radius - border_width), color);
         }
     } else {
-        canvas.fillSmoothRoundRect(x, y, width, height, radius, color);
+        gfx::fillSmoothRoundRect(canvas, x, y, width, height, radius, color);
     }
 }
 

@@ -301,7 +301,7 @@ void GliderGame::drawHint(lgfx::LGFX_Sprite& canvas, float seconds)
     const float part = std::fmod(seconds / 2.4F, 1.0F);
     const float lean = std::sin(seconds * 1.7F);
     const int radius = rounded(12.0F + 36.0F * part * part);
-    canvas.fillArc(Middle, Y - 6, radius, radius - 3 - rounded(part * 3.0F), 0.0F, 360.0F, NextRing);
+    gfx::fillArc(canvas, Middle, Y - 6, radius, radius - 3 - rounded(part * 3.0F), 0.0F, 360.0F, NextRing);
     drawGlider(canvas, Middle + rounded(lean * 12.0F), Y + 22 - rounded(part * 14.0F), lean * 22.0F, 0.9F);
 }
 

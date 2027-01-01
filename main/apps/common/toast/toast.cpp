@@ -5,6 +5,7 @@
  */
 #include "toast.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <assets/assets.h>
@@ -377,10 +378,10 @@ void Toast::draw(lgfx::LGFX_Sprite& canvas) const
     const int y        = static_cast<int>(std::lround(_position_y_value));
     const auto palette = paletteFor(_config.type);
 
-    canvas.fillSmoothRoundRect(x, y, width, ToastHeight, std::min(ToastRadius, width / 2), palette.border);
+    gfx::fillSmoothRoundRect(canvas, x, y, width, ToastHeight, std::min(ToastRadius, width / 2), palette.border);
     if (width > BorderWidth * 2 && ToastHeight > BorderWidth * 2) {
-        canvas.fillSmoothRoundRect(
-            x + BorderWidth, y + BorderWidth, width - BorderWidth * 2, ToastHeight - BorderWidth * 2,
+        gfx::fillSmoothRoundRect(
+            canvas, x + BorderWidth, y + BorderWidth, width - BorderWidth * 2, ToastHeight - BorderWidth * 2,
             std::min(ToastRadius - BorderWidth, (width - BorderWidth * 2) / 2), palette.background);
     }
 
@@ -521,7 +522,7 @@ void ToastManager::draw(lgfx::LGFX_Sprite& canvas, std::uint32_t backdropColor, 
             const auto opacity          = static_cast<std::uint8_t>(
                 std::lround(static_cast<float>(BackdropTopOpacity) * (1.0F - smooth_progress)));
             if (opacity != 0U) {
-                canvas.fillRectAlpha(0, y, ScreenWidth, 1, opacity, backdropColor);
+                gfx::fillRectAlpha(canvas, 0, y, ScreenWidth, 1, opacity, backdropColor);
             }
         }
     }

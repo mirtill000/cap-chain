@@ -7,6 +7,7 @@
 
 #include "theme.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/toast/toast.h>
@@ -86,10 +87,10 @@ void ProgressView::draw(std::uint32_t now)
         const float phase = static_cast<float>(now - _pulse_at) / static_cast<float>(PulseMs);
         const auto color  = uitk::color::blend_in_opacity(uitk::color::Rgb_t(Theme.track),
                                                           uitk::color::Rgb_t(Theme.background), 1.0F - phase);
-        canvas.fillSmoothCircle(CenterX, SignY, SignRadius + static_cast<int>(std::lround(phase * WaveTravel)),
-                                color.toHex());
+        gfx::fillSmoothCircle(canvas, CenterX, SignY, SignRadius + static_cast<int>(std::lround(phase * WaveTravel)),
+                              color.toHex());
     }
-    canvas.fillSmoothCircle(CenterX, SignY, SignRadius, Theme.accent);
+    gfx::fillSmoothCircle(canvas, CenterX, SignY, SignRadius, Theme.accent);
     drawSign();
 
     canvas.setTextSize(1);
@@ -100,10 +101,10 @@ void ProgressView::draw(std::uint32_t now)
     canvas.drawString(_content.title.c_str(), CenterX, TitleY);
     const bool bar = _content.steps > 0;
     if (bar) {
-        canvas.fillSmoothRoundRect(BarX, BarY, BarWidth, BarHeight, BarHeight / 2, Theme.track);
+        gfx::fillSmoothRoundRect(canvas, BarX, BarY, BarWidth, BarHeight, BarHeight / 2, Theme.track);
         const int width = static_cast<int>(std::lround(_progress.directValue() * BarWidth));
-        canvas.fillSmoothRoundRect(BarX, BarY, std::clamp(width, BarHeight, BarWidth), BarHeight, BarHeight / 2,
-                                   Theme.accent);
+        gfx::fillSmoothRoundRect(canvas, BarX, BarY, std::clamp(width, BarHeight, BarWidth), BarHeight, BarHeight / 2,
+                                 Theme.accent);
     }
     canvas.setFont(&DetailFont);
     canvas.drawString(_content.detail.c_str(), CenterX, bar ? DetailY : DetailY - 24);
@@ -118,20 +119,20 @@ void ProgressView::drawSign() const
     const std::uint32_t color = Theme.surface;
     switch (_content.sign) {
         case ProgressContent::Sign::Download:
-            canvas.drawWideLine(CenterX, SignY - 10, CenterX, SignY + 8, 3, color);
-            canvas.drawWideLine(CenterX - 8, SignY + 1, CenterX, SignY + 9, 3, color);
-            canvas.drawWideLine(CenterX + 8, SignY + 1, CenterX, SignY + 9, 3, color);
+            gfx::drawWideLine(canvas, CenterX, SignY - 10, CenterX, SignY + 8, 3, color);
+            gfx::drawWideLine(canvas, CenterX - 8, SignY + 1, CenterX, SignY + 9, 3, color);
+            gfx::drawWideLine(canvas, CenterX + 8, SignY + 1, CenterX, SignY + 9, 3, color);
             break;
         case ProgressContent::Sign::Paused:
-            canvas.fillSmoothRoundRect(CenterX - 9, SignY - 10, 6, 20, 3, color);
-            canvas.fillSmoothRoundRect(CenterX + 3, SignY - 10, 6, 20, 3, color);
+            gfx::fillSmoothRoundRect(canvas, CenterX - 9, SignY - 10, 6, 20, 3, color);
+            gfx::fillSmoothRoundRect(canvas, CenterX + 3, SignY - 10, 6, 20, 3, color);
             break;
         case ProgressContent::Sign::Failed:
-            canvas.fillSmoothRoundRect(CenterX - 3, SignY - 13, 6, 17, 3, color);
-            canvas.fillSmoothCircle(CenterX, SignY + 11, 3, color);
+            gfx::fillSmoothRoundRect(canvas, CenterX - 3, SignY - 13, 6, 17, 3, color);
+            gfx::fillSmoothCircle(canvas, CenterX, SignY + 11, 3, color);
             break;
         default:
-            canvas.fillSmoothCircle(CenterX, SignY, 9, color);
+            gfx::fillSmoothCircle(canvas, CenterX, SignY, 9, color);
             break;
     }
 }

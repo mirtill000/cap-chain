@@ -53,7 +53,7 @@ void drawEar(lgfx::LGFX_Sprite& canvas, int x, int y, std::uint32_t outline, std
     gfx::fillSmoothCircle(canvas, x - 6, y + 20, 14, outline);
     canvas.fillEllipse(x, y - 8, 19, 22, skin);
     gfx::fillSmoothCircle(canvas, x - 6, y + 20, 9, skin);
-    canvas.fillArc(x, y - 7, 12, 8, 180.0F, 400.0F, outline);
+    gfx::fillArc(canvas, x, y - 7, 12, 8, 180.0F, 400.0F, outline);
     gfx::drawWideLine(canvas, x + 8, y + 1, x - 2, y + 10, 2.0F, outline);
 }
 

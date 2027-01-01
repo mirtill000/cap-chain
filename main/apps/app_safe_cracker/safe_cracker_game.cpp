@@ -234,8 +234,8 @@ void SafeCrackerGame::drawRim(lgfx::LGFX_Sprite& canvas) const
     const float arc    = _rules.alarm() * LargestAlarmArc;
     if (arc > 0.5F) {
         const bool lit = !_rules.tooFast() || std::fmod(_time, 0.2F) < 0.12F;
-        canvas.fillArc(Middle, Middle, RimOuter - 2, RimInner + 2, bottom - arc, bottom + arc,
-                       lit ? AlertColor : GoldColor);
+        gfx::fillArc(canvas, Middle, Middle, RimOuter - 2, RimInner + 2, bottom - arc, bottom + arc,
+                     lit ? AlertColor : GoldColor);
     }
     const auto phase = _rules.phase();
     if (phase == Phase::Dialing || phase == Phase::TurningBack) {
@@ -306,7 +306,7 @@ void SafeCrackerGame::draw(lgfx::LGFX_Sprite& canvas)
     }
     drawRim(canvas);
     if (_hints && _rules.onNumber() && _rules.phase() == Phase::Dialing) {
-        canvas.fillArc(Middle, Middle, KnobRadius, KnobRadius - 4, 0.0F, 360.0F, GoldColor);
+        gfx::fillArc(canvas, Middle, Middle, KnobRadius, KnobRadius - 4, 0.0F, 360.0F, GoldColor);
     }
     if (_center != nullptr) {
         drawCenter(*_center);

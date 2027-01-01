@@ -5,6 +5,7 @@
  */
 #include "mode_view.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <cmath>
 
@@ -61,7 +62,7 @@ void fillBoundaryPixel(lgfx::LGFX_Sprite& canvas, int x, int y, float coverage, 
     if (alpha == 255) {
         canvas.fillRect(x, y, 1, 1, color);
     } else if (alpha != 0) {
-        canvas.fillRectAlpha(x, y, 1, 1, alpha, color);
+        gfx::fillRectAlpha(canvas, x, y, 1, 1, alpha, color);
     }
 }
 

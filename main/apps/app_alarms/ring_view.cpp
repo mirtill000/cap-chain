@@ -8,6 +8,7 @@
 #include "alarm_theme.h"
 #include "note_sound.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/audio/adpcm_clip.h>
@@ -58,10 +59,10 @@ void copy(const lgfx::LGFX_Sprite& from, lgfx::LGFX_Sprite& to)
 
 void drawBell(lgfx::LGFX_Sprite& canvas, int x, int y, std::uint32_t color)
 {
-    canvas.fillSmoothCircle(x, y - 19, 4, color);
-    canvas.fillSmoothRoundRect(x - 14, y - 17, 28, 36, 14, color);
-    canvas.fillSmoothRoundRect(x - 20, y + 9, 40, 9, 4, color);
-    canvas.fillSmoothCircle(x, y + 22, 5, color);
+    gfx::fillSmoothCircle(canvas, x, y - 19, 4, color);
+    gfx::fillSmoothRoundRect(canvas, x - 14, y - 17, 28, 36, 14, color);
+    gfx::fillSmoothRoundRect(canvas, x - 20, y + 9, 40, 9, 4, color);
+    gfx::fillSmoothCircle(canvas, x, y + 22, 5, color);
 }
 
 }  // namespace
@@ -243,8 +244,8 @@ void RingView::draw(std::uint32_t elapsed)
     // A wave leaves the bell each second.
     const float wave = seconds - std::floor(seconds);
     const int radius = 34 + static_cast<int>(wave * 16.0F);
-    canvas.fillSmoothCircle(120, 66, radius, Theme.track);
-    canvas.fillSmoothCircle(120, 66, 36, Theme.accent);
+    gfx::fillSmoothCircle(canvas, 120, 66, radius, Theme.track);
+    gfx::fillSmoothCircle(canvas, 120, 66, 36, Theme.accent);
     drawBell(canvas, 120 + static_cast<int>(std::lround(std::sin(seconds * 40.0F) * 2.5F)), 65, 0xFFFFFF);
 
     const auto text = [&canvas](const lgfx::LVGLFont& font, std::uint32_t color, const std::string& value, int y) {
@@ -259,9 +260,9 @@ void RingView::draw(std::uint32_t elapsed)
     if (_task) {
         constexpr int Width = 160;
         text(TitleFont, Theme.text, _task->hint(), 177);
-        canvas.fillSmoothRoundRect(120 - Width / 2, 195, Width, 10, 5, Theme.track);
+        gfx::fillSmoothRoundRect(canvas, 120 - Width / 2, 195, Width, 10, 5, Theme.track);
         if (const int filled = static_cast<int>(_task->progress() * Width); filled > 0) {
-            canvas.fillSmoothRoundRect(120 - Width / 2, 195, std::max(filled, 10), 10, 5, Theme.accent);
+            gfx::fillSmoothRoundRect(canvas, 120 - Width / 2, 195, std::max(filled, 10), 10, 5, Theme.accent);
         }
     } else if (_style.text) {
         const auto lines = ::view::wrapText(canvas, &NoteFont, _subtitle, ScreenSize - 24);

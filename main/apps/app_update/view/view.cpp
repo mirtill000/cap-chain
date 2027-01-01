@@ -5,6 +5,7 @@
  */
 #include "view.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <assets/assets.h>
@@ -117,20 +118,20 @@ void UpdateView::draw()
     drawText(canvas, TitleFont, _content.title, 74, TextColor, BackgroundColor);
 
     if (_content.progress >= 0) {
-        canvas.fillSmoothRoundRect(ButtonX, BarY, ButtonWidth, BarHeight, BarHeight / 2, BarBackground);
+        gfx::fillSmoothRoundRect(canvas, ButtonX, BarY, ButtonWidth, BarHeight, BarHeight / 2, BarBackground);
         const int width = std::clamp(static_cast<int>(std::lround(_bar_width.directValue())), BarHeight, ButtonWidth);
-        canvas.fillSmoothRoundRect(ButtonX, BarY, width, BarHeight, BarHeight / 2, OutlineColor);
+        gfx::fillSmoothRoundRect(canvas, ButtonX, BarY, width, BarHeight, BarHeight / 2, OutlineColor);
     }
 
     if (_content.buttons.empty()) {
         return;
     }
     const int selector_y = static_cast<int>(std::lround(_selector_y.directValue()));
-    canvas.fillSmoothRoundRect(ButtonX - Outline, selector_y - Outline, ButtonWidth + Outline * 2,
-                               ButtonHeight + Outline * 2, ButtonRadius + Outline, OutlineColor);
+    gfx::fillSmoothRoundRect(canvas, ButtonX - Outline, selector_y - Outline, ButtonWidth + Outline * 2,
+                             ButtonHeight + Outline * 2, ButtonRadius + Outline, OutlineColor);
     int y = firstButtonY(_content.buttons.size());
     for (const auto& button : _content.buttons) {
-        canvas.fillSmoothRoundRect(ButtonX, y, ButtonWidth, ButtonHeight, ButtonRadius, ButtonColor);
+        gfx::fillSmoothRoundRect(canvas, ButtonX, y, ButtonWidth, ButtonHeight, ButtonRadius, ButtonColor);
         drawText(canvas, ButtonFont, button, y + ButtonHeight / 2 - 1, TextColor, ButtonColor);
         y += ButtonStep;
     }

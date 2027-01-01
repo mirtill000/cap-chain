@@ -5,6 +5,7 @@
  */
 #include "horizontal_level_view.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <assets/assets.h>
 #include <cmath>
@@ -260,21 +261,21 @@ void HorizontalLevelView::draw(lgfx::LGFX_Sprite& canvas)
 
     const int bubble_x = (ScreenSize - _rendered_bubble_size) / 2 + _rendered_bubble_offset_x;
     const int bubble_y = (ScreenSize - _rendered_bubble_size) / 2 + _rendered_bubble_offset_y;
-    canvas.fillSmoothRoundRect(bubble_x, bubble_y, _rendered_bubble_size, _rendered_bubble_size,
-                               _rendered_bubble_size / 2, _bubble_color.toHex());
+    gfx::fillSmoothRoundRect(canvas, bubble_x, bubble_y, _rendered_bubble_size, _rendered_bubble_size,
+                             _rendered_bubble_size / 2, _bubble_color.toHex());
 
     const int bubble_center_x       = ScreenSize / 2 + _rendered_bubble_offset_x;
     const int bubble_center_y       = ScreenSize / 2 + _rendered_bubble_offset_y;
     const std::uint32_t cross_color = _fixed_cross_color.toHex();
-    canvas.fillSmoothRoundRect(bubble_center_x - BubbleCrossLength / 2, bubble_center_y - CrossThickness / 2,
-                               BubbleCrossLength, CrossThickness, CrossThickness / 2, cross_color);
-    canvas.fillSmoothRoundRect(bubble_center_x - CrossThickness / 2, bubble_center_y - BubbleCrossLength / 2,
-                               CrossThickness, BubbleCrossLength, CrossThickness / 2, cross_color);
+    gfx::fillSmoothRoundRect(canvas, bubble_center_x - BubbleCrossLength / 2, bubble_center_y - CrossThickness / 2,
+                             BubbleCrossLength, CrossThickness, CrossThickness / 2, cross_color);
+    gfx::fillSmoothRoundRect(canvas, bubble_center_x - CrossThickness / 2, bubble_center_y - BubbleCrossLength / 2,
+                             CrossThickness, BubbleCrossLength, CrossThickness / 2, cross_color);
 
-    canvas.fillSmoothRoundRect((ScreenSize - FixedCrossLength) / 2, (ScreenSize - CrossThickness) / 2, FixedCrossLength,
-                               CrossThickness, CrossThickness / 2, cross_color);
-    canvas.fillSmoothRoundRect((ScreenSize - CrossThickness) / 2, (ScreenSize - FixedCrossLength) / 2, CrossThickness,
-                               FixedCrossLength, CrossThickness / 2, cross_color);
+    gfx::fillSmoothRoundRect(canvas, (ScreenSize - FixedCrossLength) / 2, (ScreenSize - CrossThickness) / 2,
+                             FixedCrossLength, CrossThickness, CrossThickness / 2, cross_color);
+    gfx::fillSmoothRoundRect(canvas, (ScreenSize - CrossThickness) / 2, (ScreenSize - FixedCrossLength) / 2,
+                             CrossThickness, FixedCrossLength, CrossThickness / 2, cross_color);
 
     if (_show_data_labels) {
         canvas.setFont(&DataFont);
@@ -294,7 +295,7 @@ void HorizontalLevelView::draw(lgfx::LGFX_Sprite& canvas)
     if (_rendered_mask_opacity == 255U) {
         canvas.fillScreen(_background_color.toHex());
     } else if (_rendered_mask_opacity != 0U) {
-        canvas.fillRectAlpha(0, 0, ScreenSize, ScreenSize, _rendered_mask_opacity, _background_color.toHex());
+        gfx::fillRectAlpha(canvas, 0, 0, ScreenSize, ScreenSize, _rendered_mask_opacity, _background_color.toHex());
     }
 }
 

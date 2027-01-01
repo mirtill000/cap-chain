@@ -61,8 +61,8 @@ Point onScreen(float x, float y, float angle)
 void drawBand(lgfx::LGFX_Sprite& canvas, int x, int y, float outer, float inner, float center, float half,
               std::uint32_t color, bool ends = true)
 {
-    canvas.fillArc(x, y, static_cast<int>(outer), static_cast<int>(inner), center - half - 90.0F, center + half - 90.0F,
-                   color);
+    gfx::fillArc(canvas, x, y, static_cast<int>(outer), static_cast<int>(inner), center - half - 90.0F,
+                 center + half - 90.0F, color);
     if (ends) {
         for (const float end : {center - half, center + half}) {
             const Point place = around(end, (outer + inner) / 2.0F, x, y);

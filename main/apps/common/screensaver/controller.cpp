@@ -5,6 +5,7 @@
  */
 #include "controller.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <apps/common/power_save/power_save.h>
 #include <apps/common/screen_off/screen_off.h>
@@ -27,7 +28,7 @@ const lgfx::LVGLFont HintFont{&font_noto_sans_semibold_16};
 void drawHint(lgfx::LGFX_Sprite& canvas)
 {
     constexpr std::uint32_t Background = 0x3E4A63;
-    canvas.fillSmoothRoundRect(48, 196, 144, 30, 15, Background);
+    gfx::fillSmoothRoundRect(canvas, 48, 196, 144, 30, 15, Background);
     canvas.setTextSize(1);
     canvas.setTextDatum(lgfx::textdatum_t::middle_center);
     canvas.setFont(&HintFont);

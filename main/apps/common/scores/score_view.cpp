@@ -5,6 +5,7 @@
  */
 #include "score_view.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/gfx/image.h>
 #include <apps/common/motion_game/drawing.h>
@@ -63,14 +64,14 @@ void drawMedal(lgfx::LGFX_Sprite& canvas, int x, int y, int radius, Medal medal)
     const float wide  = static_cast<float>(radius) * 0.32F;
     for (const auto& [border, color] : {std::pair<int, std::uint32_t>{line, colors.outline}, {0, colors.ribbon}}) {
         for (const int side : {-1, 1}) {
-            canvas.drawWedgeLine(x + side * radius * 7 / 10, y - radius * 15 / 10, x + side * radius / 5,
-                                 y - radius / 2, wide + static_cast<float>(border), wide + static_cast<float>(border),
-                                 color);
+            gfx::drawWedgeLine(canvas, x + side * radius * 7 / 10, y - radius * 15 / 10, x + side * radius / 5,
+                               y - radius / 2, wide + static_cast<float>(border), wide + static_cast<float>(border),
+                               color);
         }
     }
-    canvas.fillSmoothCircle(x, y, radius + line, colors.outline);
-    canvas.fillSmoothCircle(x, y, radius, colors.disc);
-    canvas.fillSmoothCircle(x, y, radius * 3 / 4, colors.light);
+    gfx::fillSmoothCircle(canvas, x, y, radius + line, colors.outline);
+    gfx::fillSmoothCircle(canvas, x, y, radius, colors.disc);
+    gfx::fillSmoothCircle(canvas, x, y, radius * 3 / 4, colors.light);
     // A star.
     const auto color   = medal == Medal::None ? colors.outline : colors.disc;
     const float reach  = static_cast<float>(radius) * 0.52F;
@@ -78,7 +79,7 @@ void drawMedal(lgfx::LGFX_Sprite& canvas, int x, int y, int radius, Medal medal)
     const float middle = std::max(1.0F, reach * 0.42F);
     for (int arm = 0; arm < 5; ++arm) {
         const auto tip = motion_game::around(static_cast<float>(arm) * 72.0F, reach, x, y);
-        canvas.drawWedgeLine(center.x, center.y, tip.x, tip.y, middle, std::max(0.6F, reach * 0.08F), color);
+        gfx::drawWedgeLine(canvas, center.x, center.y, tip.x, tip.y, middle, std::max(0.6F, reach * 0.08F), color);
     }
 }
 
@@ -96,15 +97,15 @@ void drawGoal(lgfx::LGFX_Sprite& canvas, const motion_game::Theme& theme, const 
 {
     canvas.fillScreen(theme.background);
     write(canvas, card.header.c_str(), Middle, 20, SmallFont, theme.secondary, theme.background);
-    canvas.fillSmoothRoundRect(Middle - IconTile / 2, IconY, IconTile, IconTile, 26, IconBackground);
+    gfx::fillSmoothRoundRect(canvas, Middle - IconTile / 2, IconY, IconTile, IconTile, 26, IconBackground);
     if (const auto* icon = iconOf(card.app); icon != nullptr) {
         gfx::drawImage(canvas, *icon, Middle - icon->width / 2, IconY + (IconTile - icon->height) / 2);
     }
     if (card.done) {
-        canvas.fillSmoothCircle(Middle + 52, IconY + 10, 17, theme.background);
-        canvas.fillSmoothCircle(Middle + 52, IconY + 10, 14, Done);
-        canvas.drawWideLine(Middle + 45, IconY + 10, Middle + 50, IconY + 15, 2.0F, White);
-        canvas.drawWideLine(Middle + 50, IconY + 15, Middle + 59, IconY + 5, 2.0F, White);
+        gfx::fillSmoothCircle(canvas, Middle + 52, IconY + 10, 17, theme.background);
+        gfx::fillSmoothCircle(canvas, Middle + 52, IconY + 10, 14, Done);
+        gfx::drawWideLine(canvas, Middle + 45, IconY + 10, Middle + 50, IconY + 15, 2.0F, White);
+        gfx::drawWideLine(canvas, Middle + 50, IconY + 15, Middle + 59, IconY + 5, 2.0F, White);
     }
     write(canvas, card.title.c_str(), Middle, 168, TitleFont, theme.text, theme.background);
     write(canvas, card.goal.c_str(), Middle, 190, SmallFont, theme.text, theme.background);

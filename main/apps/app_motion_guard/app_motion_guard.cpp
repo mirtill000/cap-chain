@@ -5,6 +5,7 @@
  */
 #include "app_motion_guard.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/app_alarms/alarm_service.h>
@@ -239,7 +240,7 @@ void AppMotionGuard::drawTile(int beat) const
 {
     auto& canvas   = GetHAL().gfxCanvas();
     const int half = 58 + beat;
-    canvas.fillSmoothRoundRect(Middle - half, 84 - half, half * 2, half * 2, 24, Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, Middle - half, 84 - half, half * 2, half * 2, 24, Theme.surface);
     gfx::drawIcon(canvas, image_app_motion_guard, Middle - 50, 34, Theme.surface);
 }
 
@@ -266,8 +267,8 @@ void AppMotionGuard::draw(std::uint32_t now) const
         } else {
             write(canvas, motion_guard::nameOf(_alertness), Middle, 156, TitleFont, strong, background);
             for (int dot = 0; dot < 3; ++dot) {
-                canvas.fillSmoothCircle(Middle - 16 + dot * 16, 182, 5,
-                                        dot <= static_cast<int>(_alertness) ? Theme.accent : Theme.track);
+                gfx::fillSmoothCircle(canvas, Middle - 16 + dot * 16, 182, 5,
+                                      dot <= static_cast<int>(_alertness) ? Theme.accent : Theme.track);
             }
         }
         write(canvas, "OK to start", Middle, 216, SmallFont, weak, background);
@@ -275,7 +276,7 @@ void AppMotionGuard::draw(std::uint32_t now) const
     }
     if (_shown == State::Arming) {
         write(canvas, "Put it down", Middle, 40, TitleFont, strong, background);
-        canvas.fillSmoothCircle(Middle, 118, 54, Theme.surface);
+        gfx::fillSmoothCircle(canvas, Middle, 118, 54, Theme.surface);
         write(canvas, std::to_string(_guard.secondsToArm()).c_str(), Middle, 118, NumberFont, strong, Theme.surface);
     } else {
         const float wave = std::sin(static_cast<float>(now % 3000U) / 3000.0F * 6.2831853F);
@@ -290,8 +291,8 @@ void AppMotionGuard::draw(std::uint32_t now) const
     const float part = held(now);
     if (part > 0.05F) {
         const int width = std::max(12, static_cast<int>(part * 160.0F));
-        canvas.fillSmoothRoundRect(Middle - 80, 210, 160, 12, 6, alarm ? 0xFFB5ADU : Theme.track);
-        canvas.fillSmoothRoundRect(Middle - 80, 210, width, 12, 6, alarm ? 0xFFFFFFU : Theme.accent);
+        gfx::fillSmoothRoundRect(canvas, Middle - 80, 210, 160, 12, 6, alarm ? 0xFFB5ADU : Theme.track);
+        gfx::fillSmoothRoundRect(canvas, Middle - 80, 210, width, 12, 6, alarm ? 0xFFFFFFU : Theme.accent);
     } else {
         write(canvas, "Hold OK to stop", Middle, 216, SmallFont, weak, background);
     }

@@ -7,6 +7,7 @@
 
 #include "pet_clock.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
@@ -373,8 +374,8 @@ void AppPet::draw(std::uint32_t now)
         const int berry  = x + 74 - static_cast<int>(74.0F * path);
         const int y      = 122 - static_cast<int>(std::sin(path * 3.14F) * 26.0F);
         const int radius = 9 - (done > 0.4F ? 3 : 0) - (done > 0.6F ? 3 : 0);
-        canvas.fillSmoothCircle(berry, y, radius, BerryColor);
-        canvas.fillSmoothCircle(berry + 1, y - radius, 2, 0x9CCB5E);
+        gfx::fillSmoothCircle(canvas, berry, y, radius, BerryColor);
+        gfx::fillSmoothCircle(canvas, berry + 1, y - radius, 2, 0x9CCB5E);
     } else if (_playing) {
         drawBall(CenterX + static_cast<int>(std::lround(_body.ball().x)));
     }
@@ -411,10 +412,10 @@ void AppPet::drawBall(int x) const
     const auto radius = static_cast<int>(pet::Body::BallRadius);
     const int y       = GroundY + 3 - radius - static_cast<int>(std::lround(ball.y));
     canvas.fillEllipse(x, GroundY + 4, std::max(4, radius - static_cast<int>(ball.y * 0.1F)), 3, Theme.track);
-    canvas.fillSmoothCircle(x, y, radius, BallColor);
+    gfx::fillSmoothCircle(canvas, x, y, radius, BallColor);
     // It turns while it rolls.
-    canvas.fillSmoothCircle(x + static_cast<int>(std::lround(5.5F * std::sin(ball.rolled))),
-                            y - static_cast<int>(std::lround(5.5F * std::cos(ball.rolled))), 3, 0xFFFFFF);
+    gfx::fillSmoothCircle(canvas, x + static_cast<int>(std::lround(5.5F * std::sin(ball.rolled))),
+                          y - static_cast<int>(std::lround(5.5F * std::cos(ball.rolled))), 3, 0xFFFFFF);
 }
 
 void AppPet::drawStars(int x, std::uint32_t now) const
@@ -423,8 +424,8 @@ void AppPet::drawStars(int x, std::uint32_t now) const
     for (int index = 0; index < 3; ++index) {
         const float angle = static_cast<float>(now % 60000U) * 0.006F + 2.0943951F * static_cast<float>(index);
         const float depth = std::sin(angle);
-        canvas.fillSmoothCircle(x + static_cast<int>(std::lround(40.0F * std::cos(angle))),
-                                76 + static_cast<int>(std::lround(8.0F * depth)), depth > 0.0F ? 5 : 3, StarColor);
+        gfx::fillSmoothCircle(canvas, x + static_cast<int>(std::lround(40.0F * std::cos(angle))),
+                              76 + static_cast<int>(std::lround(8.0F * depth)), depth > 0.0F ? 5 : 3, StarColor);
     }
 }
 
@@ -439,10 +440,10 @@ void AppPet::drawMeters() const
         canvas.setBaseColor(Theme.background);
         canvas.setTextColor(Theme.secondary);
         canvas.drawString(name, x + ButtonWidth / 2, 15);
-        canvas.fillSmoothRoundRect(x, 27, ButtonWidth, 10, 5, Theme.track);
+        gfx::fillSmoothRoundRect(canvas, x, 27, ButtonWidth, 10, 5, Theme.track);
         if (value > 0) {
-            canvas.fillSmoothRoundRect(x, 27, std::max(10, value * ButtonWidth / 100), 10, 5,
-                                       value < 30 ? BerryColor : Theme.accent);
+            gfx::fillSmoothRoundRect(canvas, x, 27, std::max(10, value * ButtonWidth / 100), 10, 5,
+                                     value < 30 ? BerryColor : Theme.accent);
         }
         x += ButtonStep;
     }
@@ -455,12 +456,12 @@ void AppPet::drawButtons()
     canvas.setFont(&TextFont);
     canvas.setTextDatum(lgfx::textdatum_t::middle_center);
     const int selector = static_cast<int>(std::lround(_selector_x.directValue()));
-    canvas.fillSmoothRoundRect(selector - 5, ButtonY - 5, ButtonWidth + 10, ButtonHeight + 10, 19, Theme.accent);
+    gfx::fillSmoothRoundRect(canvas, selector - 5, ButtonY - 5, ButtonWidth + 10, ButtonHeight + 10, 19, Theme.accent);
     canvas.setBaseColor(Theme.surface);
     canvas.setTextColor(Theme.text);
     for (int index = 0; index < ButtonCount; ++index) {
         const int x = ButtonX + index * ButtonStep;
-        canvas.fillSmoothRoundRect(x, ButtonY, ButtonWidth, ButtonHeight, 14, Theme.surface);
+        gfx::fillSmoothRoundRect(canvas, x, ButtonY, ButtonWidth, ButtonHeight, 14, Theme.surface);
         canvas.drawString(names[index], x + ButtonWidth / 2, ButtonY + ButtonHeight / 2);
     }
 }

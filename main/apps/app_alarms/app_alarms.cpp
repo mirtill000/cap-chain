@@ -7,6 +7,7 @@
 
 #include "alarm_service.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/app_pet/pet_clock.h>
@@ -69,7 +70,7 @@ void drawCard(const char* title, const char* value, int y, bool selected)
 {
     const auto color = selected ? Theme.accent : Theme.surface;
     drawText(SmallFont, title, y - 13, Theme.secondary, Theme.background);
-    GetHAL().gfxCanvas().fillSmoothRoundRect(16, y, 208, 40, 18, color);
+    gfx::fillSmoothRoundRect(GetHAL().gfxCanvas(), 16, y, 208, 40, 18, color);
     drawText(TitleFont, value, y + 20, selected ? 0xFFFFFFU : Theme.text, color);
 }
 
@@ -520,16 +521,16 @@ void AppAlarms::drawTimer(std::uint32_t now, const Countdown& timer) const
     canvas.drawString((paused ? name + ", paused" : name).c_str(), 120, 30);
 
     const std::uint32_t left = timer.remaining(now);
-    canvas.fillSmoothRoundRect(16, 54, 208, 92, 24, Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, 16, 54, 208, 92, 24, Theme.surface);
     canvas.setBaseColor(Theme.surface);
     canvas.setFont(&ClockFont);
     canvas.setTextColor(paused ? Theme.secondary : Theme.text);
     canvas.drawString(countdownText(left).c_str(), 120, 98);
 
-    canvas.fillSmoothRoundRect(BarX, 160, BarWidth, BarHeight, BarHeight / 2, Theme.track);
+    gfx::fillSmoothRoundRect(canvas, BarX, 160, BarWidth, BarHeight, BarHeight / 2, Theme.track);
     const float part = timer.total() == 0 ? 1.0F : static_cast<float>(left) / static_cast<float>(timer.total());
-    canvas.fillSmoothRoundRect(BarX, 160, std::max(BarHeight, static_cast<int>(std::lround(part * BarWidth))),
-                               BarHeight, BarHeight / 2, Theme.accent);
+    gfx::fillSmoothRoundRect(canvas, BarX, 160, std::max(BarHeight, static_cast<int>(std::lround(part * BarWidth))),
+                             BarHeight, BarHeight / 2, Theme.accent);
 
     canvas.setBaseColor(Theme.background);
     canvas.setFont(&SmallFont);

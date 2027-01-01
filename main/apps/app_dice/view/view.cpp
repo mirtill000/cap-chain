@@ -5,6 +5,7 @@
  */
 #include "view.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
@@ -135,14 +136,14 @@ private:
         _canvas.fillTriangle(x[0], y[0], x[2], y[2], x[3], y[3], color);
         for (int corner = 0; corner < 4; ++corner) {
             const int next = (corner + 1) % 4;
-            _canvas.drawWideLine(x[corner], y[corner], x[next], y[next], radius, color);
+            gfx::drawWideLine(_canvas, x[corner], y[corner], x[next], y[next], radius, color);
         }
     }
 
     void pip(float x, float y)
     {
         const int radius = std::max(1, static_cast<int>(std::lround(_size * 0.085F)));
-        _canvas.fillSmoothCircle(screenX(x, y), screenY(x, y), radius, PipColor);
+        gfx::fillSmoothCircle(_canvas, screenX(x, y), screenY(x, y), radius, PipColor);
     }
 };
 

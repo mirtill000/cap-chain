@@ -5,6 +5,7 @@
  */
 #include "app_ble_finder.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
@@ -19,6 +20,7 @@ using ble_finder::Theme;
 
 namespace {
 
+constexpr std::uint32_t FrameMs        = 33;
 constexpr std::uint32_t ListRefreshMs  = 500;
 constexpr std::uint32_t FindRefreshMs  = 100;
 constexpr std::uint32_t NothingAfterMs = 6000;
@@ -191,8 +193,11 @@ void AppBleFinder::updateFinder(std::uint32_t now, input::KeyEvent event)
         }
     }
     _closeness.update(static_cast<float>(now) / 1000.0F);
-    drawFinder(now);
-    GetHAL().presentGfx();
+    if (now - _drawn_at >= FrameMs) {
+        _drawn_at = now;
+        drawFinder(now);
+        GetHAL().presentGfx();
+    }
 }
 
 void AppBleFinder::drawFinder(std::uint32_t now)
@@ -210,11 +215,11 @@ void AppBleFinder::drawFinder(std::uint32_t now)
     // A short pulse with each beep.
     const float pulse = std::max(0.0F, 1.0F - static_cast<float>(now - _beeped_at) / 200.0F);
     const int radius  = SmallestRadius + static_cast<int>(std::lround(level * (LargestRadius - SmallestRadius)));
-    canvas.fillSmoothCircle(CenterX, CenterY, LargestRadius + 6, Theme.track);
-    canvas.fillSmoothCircle(CenterX, CenterY, LargestRadius, Theme.surface);
+    gfx::fillSmoothCircle(canvas, CenterX, CenterY, LargestRadius + 6, Theme.track);
+    gfx::fillSmoothCircle(canvas, CenterX, CenterY, LargestRadius, Theme.surface);
     if (found()) {
-        canvas.fillSmoothCircle(CenterX, CenterY, std::min(LargestRadius, radius + static_cast<int>(pulse * 5.0F)),
-                                Theme.accent);
+        gfx::fillSmoothCircle(canvas, CenterX, CenterY,
+                              std::min(LargestRadius, radius + static_cast<int>(pulse * 5.0F)), Theme.accent);
     }
 
     canvas.setFont(&TextFont);

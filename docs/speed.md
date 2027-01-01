@@ -97,3 +97,26 @@ than one level of color apart. The rules and the messages are the same.
 
 Status: compiled and seen in the simulator, not tried on the device. To try: a whole bout, growing as much as possible, then Check-up. The speed
 should no longer fall with the size.
+
+## The whole firmware, version 0.43.0
+
+Requested by the user: what was done for some apps, in all of them where possible. Each app was opened in the simulator, and its pictures counted.
+
+| Item | Before | Now |
+|---|---|---|
+| Edges of circles, round rectangles and lines | the fast functions only in the games | everywhere: menu, dashboard, settings, aquarium, lists, and the apps of the original firmware. About 280 calls |
+| Parts of rings (Gyro Pong, Ring Pong, Lighthouse, Safe Cracker, protractor...) | the library tries each pixel | `gfx::fillArc()`, about a third of the time |
+| Transparency (toasts, page changes, turned text and masks) | the library | `gfx::fillRectAlpha()`, about half of the time |
+| Red button, read every 10 ms in every app and game | a lost message stopped everything for 50 ms | one short message; the last state stays until the next one |
+| Battery and charge, every second in the apps with the bar at the top | the same 50 ms | the same as above |
+| Lists with a search going on (Wi-Fi Scan, Wi-Fi Guard, BLE Scan, BLE Finder, BLE Trackers, Beacon Reader, BLE Remote), their details, Assistant, Remotes while it listens | the same picture drawn again without a pause | 30 times a second. The processor has time for the radio, and the battery lasts longer |
+
+The pictures are the same: 40000 random arcs compared with the library (one pixel in 86 million), 30000 other shapes in two formats (transparency
+identical). One correction: the leaf of the berry in Pet had a wrong color, it is green.
+
+Left as they are: ellipses and `gfx::Sector` (already fast), text, the pages of Bubble Level and Motion Test (a picture at each turn of the loop is
+what they are for), and the slow functions of the libraries where nobody waits: startup, standby, turning the power of a part on or off.
+
+Status: compiled, seen in the simulator with AddressSanitizer, **not tried on the device**. To try: the red button in the apps, in a game, with the
+display off (one press and two, Pocket Lock too), and after five minutes in the dark; the battery and the charge in the bar, with the cable in and out;
+BLE Finder, that should follow as before; Check-up after Ring Pong and Gyro Pong.

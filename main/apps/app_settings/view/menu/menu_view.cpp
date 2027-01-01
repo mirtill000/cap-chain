@@ -5,6 +5,7 @@
  */
 #include "menu_view.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
@@ -95,7 +96,7 @@ void drawRectangle(lgfx::LGFX_Sprite& canvas, int x, int y, int width, int heigh
         canvas.fillRect(x, y, width, height, color);
         return;
     }
-    canvas.fillSmoothRoundRect(x, y, width, height, clamped_radius, color);
+    gfx::fillSmoothRoundRect(canvas, x, y, width, height, clamped_radius, color);
 }
 
 void configureSpring(AnimateValue& animation, float visualDuration, float bounce)
@@ -751,7 +752,7 @@ void MenuView::draw(lgfx::LGFX_Sprite& canvas) const
     if (entry_mask_opacity == 255U) {
         canvas.fillScreen(_theme.background);
     } else if (entry_mask_opacity != 0U) {
-        canvas.fillRectAlpha(0, 0, ScreenWidth, ScreenHeight, entry_mask_opacity, _theme.background);
+        gfx::fillRectAlpha(canvas, 0, 0, ScreenWidth, ScreenHeight, entry_mask_opacity, _theme.background);
     }
 
     if (_overlay_draw_callback) {

@@ -248,10 +248,11 @@ void LighthouseGame::drawBoat(lgfx::LGFX_Sprite& canvas, const Boat& boat) const
     }
     const float ring = boat.steamer ? 20.0F : 18.0F;
     if (boat.light > 0.0F) {
-        canvas.fillArc(place.x, place.y, static_cast<int>(ring), static_cast<int>(ring) - 3, -90.0F,
-                       -90.0F + 359.0F * boat.light, Gold);
+        gfx::fillArc(canvas, place.x, place.y, static_cast<int>(ring), static_cast<int>(ring) - 3, -90.0F,
+                     -90.0F + 359.0F * boat.light, Gold);
     } else if (boat.distance < DangerFrom && std::fmod(_time, 0.4F) < 0.2F) {
-        canvas.fillArc(place.x, place.y, static_cast<int>(ring), static_cast<int>(ring) - 2, 0.0F, 360.0F, Danger);
+        gfx::fillArc(canvas, place.x, place.y, static_cast<int>(ring), static_cast<int>(ring) - 2, 0.0F, 360.0F,
+                     Danger);
     }
     drawHull(canvas, place, direction + 180.0F, boat.steamer, boat.lit);
 }

@@ -5,6 +5,7 @@
  */
 #include "app_beacons.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
@@ -110,6 +111,7 @@ void AppBeacons::onRunning()
             event == input::KeyEvent::OkPressed || event == input::KeyEvent::Previous || event == input::KeyEvent::Next;
         if (turn || (_explaining && event == input::KeyEvent::Home)) {
             _explaining = !_explaining;
+            _explained  = false;
             audio::play_ui_sfx(event == input::KeyEvent::Home ? audio::UiSfx::Back : audio::UiSfx::Navigate);
         } else if (event == input::KeyEvent::Home) {
             audio::play_ui_sfx(audio::UiSfx::Back);
@@ -119,8 +121,10 @@ void AppBeacons::onRunning()
             return;
         }
         if (_explaining) {
-            drawExplanation();
-            GetHAL().presentGfx();
+            if (!std::exchange(_explained, true)) {
+                drawExplanation();
+                GetHAL().presentGfx();
+            }
         } else {
             _detail->update(now);
         }
@@ -212,7 +216,7 @@ void AppBeacons::drawExplanation() const
     canvas.setFont(&TitleFont);
     canvas.setTextColor(theme.text);
     canvas.drawString(beaconName(_shown).c_str(), 120, 24);
-    canvas.fillSmoothRoundRect(10, 44, 220, 186, 18, theme.surface);
+    gfx::fillSmoothRoundRect(canvas, 10, 44, 220, 186, 18, theme.surface);
     canvas.setBaseColor(theme.surface);
     const auto& beacon = _shown.beacon;
     canvas.setFont(&SmallFont);

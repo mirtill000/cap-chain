@@ -45,6 +45,7 @@ private:
     ListTheme _theme;
     DetailContent _content;
     uitk::AnimateValue _level;
+    std::uint32_t _drawn_at = 0;
 };
 
 }  // namespace view

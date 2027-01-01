@@ -5,6 +5,7 @@
  */
 #include "pet_draw.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <cmath>
@@ -30,19 +31,20 @@ public:
     // Places are parts of the size, from the middle of the ground and upwards.
     void circle(float x, float y, float radius, std::uint32_t color, float outline = 0.0F)
     {
-        _canvas.fillSmoothCircle(across(x), up(y), length(radius) + thickness(outline), color);
+        gfx::fillSmoothCircle(_canvas, across(x), up(y), length(radius) + thickness(outline), color);
     }
 
     void line(float x1, float y1, float x2, float y2, float half, std::uint32_t color, float outline = 0.0F)
     {
-        _canvas.drawWideLine(across(x1), up(y1), across(x2), up(y2),
-                             std::max(1.0F, half * _size) + static_cast<float>(thickness(outline)), color);
+        gfx::drawWideLine(_canvas, across(x1), up(y1), across(x2), up(y2),
+                          std::max(1.0F, half * _size) + static_cast<float>(thickness(outline)), color);
     }
 
     void wedge(float x1, float y1, float x2, float y2, float r1, float r2, std::uint32_t color, float outline = 0.0F)
     {
         const auto extra = static_cast<float>(thickness(outline));
-        _canvas.drawWedgeLine(across(x1), up(y1), across(x2), up(y2), r1 * _size + extra, r2 * _size + extra, color);
+        gfx::drawWedgeLine(_canvas, across(x1), up(y1), across(x2), up(y2), r1 * _size + extra, r2 * _size + extra,
+                           color);
     }
 
     // The middle of the bottom, then width and height.
@@ -52,7 +54,7 @@ public:
         const int w     = length(width) + extra * 2;
         const int h     = length(height) + extra * 2;
         const int r     = std::min({length(radius) + extra, w / 2 - 1, h / 2 - 1});
-        _canvas.fillSmoothRoundRect(across(x) - w / 2, up(y) - h + extra, w, h, std::max(1, r), color);
+        gfx::fillSmoothRoundRect(_canvas, across(x) - w / 2, up(y) - h + extra, w, h, std::max(1, r), color);
     }
 
 private:

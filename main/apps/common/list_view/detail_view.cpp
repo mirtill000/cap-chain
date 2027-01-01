@@ -5,6 +5,7 @@
  */
 #include "detail_view.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/toast/toast.h>
@@ -26,11 +27,12 @@ constexpr int CardWidth  = 218;
 constexpr int RowPitch   = 25;
 constexpr int CardHeight = 110;
 // The action takes the place of some of the space above.
-constexpr int ActionShift  = 38;
-constexpr int ActionY      = 198;
-constexpr int ActionHeight = 34;
-constexpr int WeakRssi     = -95;
-constexpr int StrongRssi   = -35;
+constexpr std::uint32_t FrameMs = 33;
+constexpr int ActionShift       = 38;
+constexpr int ActionY           = 198;
+constexpr int ActionHeight      = 34;
+constexpr int WeakRssi          = -95;
+constexpr int StrongRssi        = -35;
 
 const lgfx::LVGLFont NameFont{&font_noto_sans_semibold_20};
 const lgfx::LVGLFont ValueFont{&font_noto_sans_semibold_24};
@@ -60,6 +62,10 @@ void DetailView::setContent(DetailContent content)
 void DetailView::update(std::uint32_t now)
 {
     _level.update(static_cast<float>(now) / 1000.0F);
+    if (now - _drawn_at < FrameMs) {
+        return;
+    }
+    _drawn_at = now;
     draw(now);
     getToastManager().draw(GetHAL().gfxCanvas(), _theme.background);
     GetHAL().presentGfx();
@@ -88,11 +94,11 @@ void DetailView::draw(std::uint32_t now)
     canvas.drawString(_content.received ? (std::to_string(_content.rssi) + " dBm").c_str() : "No signal", CenterX,
                       60 - shift * 2 / 5);
 
-    canvas.fillSmoothRoundRect(BarX, bar_y, BarWidth, BarHeight, BarHeight / 2, _theme.track);
+    gfx::fillSmoothRoundRect(canvas, BarX, bar_y, BarWidth, BarHeight, BarHeight / 2, _theme.track);
     const int width = static_cast<int>(std::lround(_level.directValue() * BarWidth));
     if (width > 2) {
-        canvas.fillSmoothRoundRect(BarX, bar_y, std::clamp(width, BarHeight, BarWidth), BarHeight, BarHeight / 2,
-                                   _theme.accent);
+        gfx::fillSmoothRoundRect(canvas, BarX, bar_y, std::clamp(width, BarHeight, BarWidth), BarHeight, BarHeight / 2,
+                                 _theme.accent);
     }
     drawRows();
 }
@@ -103,14 +109,14 @@ void DetailView::drawRows() const
     const int card_y = _content.action.empty() ? CardY : CardY - ActionShift;
     if (!_content.action.empty()) {
         const std::uint32_t fill = _content.actionEnabled ? _theme.accent : _theme.background;
-        canvas.fillSmoothRoundRect(CardX, ActionY, CardWidth, ActionHeight, ActionHeight / 2, fill);
+        gfx::fillSmoothRoundRect(canvas, CardX, ActionY, CardWidth, ActionHeight, ActionHeight / 2, fill);
         canvas.setTextDatum(lgfx::textdatum_t::middle_center);
         canvas.setBaseColor(fill);
         canvas.setFont(&ActionFont);
         canvas.setTextColor(_content.actionEnabled ? _theme.text : _theme.secondary);
         canvas.drawString(_content.action.c_str(), CenterX, ActionY + ActionHeight / 2);
     }
-    canvas.fillSmoothRoundRect(CardX, card_y, CardWidth, CardHeight, 16, _theme.surface);
+    gfx::fillSmoothRoundRect(canvas, CardX, card_y, CardWidth, CardHeight, 16, _theme.surface);
     canvas.setBaseColor(_theme.surface);
     canvas.setFont(&RowFont);
     int y = card_y + 17;

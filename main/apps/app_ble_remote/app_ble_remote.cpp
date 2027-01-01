@@ -5,6 +5,7 @@
  */
 #include "app_ble_remote.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <apps/common/audio/audio.h>
 #include <apps/common/ble/ble_text.h>
@@ -261,7 +262,8 @@ void AppBleRemote::drawKeys() const
         const int x      = PadX + pad * (PadWidth + PadGap);
         const int grow   = pad == _lit ? 4 : 0;
         const auto color = pad == _lit ? Theme.accent : Theme.surface;
-        canvas.fillSmoothRoundRect(x - grow, PadY - grow, PadWidth + grow * 2, PadHeight + grow * 2, 18 + grow, color);
+        gfx::fillSmoothRoundRect(canvas, x - grow, PadY - grow, PadWidth + grow * 2, PadHeight + grow * 2, 18 + grow,
+                                 color);
         canvas.setBaseColor(color);
         canvas.setTextColor(pad == _lit ? 0xFFFFFFU : (_connected ? Theme.text : Theme.track));
         canvas.drawString(key->label, x + PadWidth / 2, PadY + PadHeight / 2);

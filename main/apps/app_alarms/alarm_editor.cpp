@@ -5,6 +5,7 @@
  */
 #include "alarm_editor.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <apps/common/audio/audio.h>
 #include <assets/assets.h>
@@ -135,7 +136,7 @@ void AlarmEditor::draw() const
                           int height) {
         const bool selected = field == _field;
         const auto color    = selected ? _theme.accent : _theme.surface;
-        canvas.fillSmoothRoundRect(x, y, width, height, 18, color);
+        gfx::fillSmoothRoundRect(canvas, x, y, width, height, 18, color);
         text(font, value, x + width / 2, y + height / 2, selected ? 0xFFFFFFU : _theme.text, color);
     };
 
@@ -149,7 +150,7 @@ void AlarmEditor::draw() const
     card(Field::Hour, ClockFont, hour, 16, 34, 96, 78);
     card(Field::Minute, ClockFont, minute, 128, 34, 96, 78);
     for (const int y : {62, 84}) {
-        canvas.fillSmoothCircle(120, y, 4, _theme.text);
+        gfx::fillSmoothCircle(canvas, 120, y, 4, _theme.text);
     }
     if (!all_hours) {
         text(SmallFont, _draft.hour < 12 ? "AM" : "PM", 204, 18, _theme.secondary, _theme.background);

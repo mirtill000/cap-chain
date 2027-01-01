@@ -5,6 +5,7 @@
  */
 #include "turn_view.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/gfx/image.h>
@@ -56,7 +57,7 @@ void drawPlayer(int player, int x, int y, int radius, std::uint32_t background, 
 {
     auto& canvas     = GetHAL().gfxCanvas();
     const auto color = mix(playerColor(player), background, faded);
-    canvas.fillSmoothCircle(x, y, radius, color);
+    gfx::fillSmoothCircle(canvas, x, y, radius, color);
     write(canvas, std::to_string(player + 1).c_str(), x, y, radius < 20 ? TitleFont : NumberFont,
           mix(InkColor, background, faded), color);
 }
@@ -122,7 +123,7 @@ void drawSetup(const char* title, const std::vector<Field>& fields, std::size_t 
         const int y      = 66 + 78 * static_cast<int>(index);
         const auto color = index == selected ? Theme.accent : Theme.surface;
         write(canvas, fields[index].title, Middle, y - 13, SmallFont, Theme.secondary, Theme.background);
-        canvas.fillSmoothRoundRect(16, y, 208, 40, 18, color);
+        gfx::fillSmoothRoundRect(canvas, 16, y, 208, 40, 18, color);
         write(canvas, fields[index].value.c_str(), Middle, y + 20, TitleFont,
               index == selected ? 0xFFFFFFU : Theme.text, color);
     }
@@ -199,7 +200,7 @@ void drawTeams(const std::vector<std::vector<int>>& teams, int shown)
     for (int index = 0; index < count; ++index) {
         const auto& team = teams[static_cast<std::size_t>(index)];
         const int y      = top + row * index + row / 2;
-        canvas.fillSmoothRoundRect(12, y - row / 2 + 4, 216, row - 8, 20, Theme.surface);
+        gfx::fillSmoothRoundRect(canvas, 12, y - row / 2 + 4, 216, row - 8, 20, Theme.surface);
         const char name[2] = {static_cast<char>('A' + index), 0};
         write(canvas, name, 36, y, LargeFont, Theme.secondary, Theme.surface);
         for (std::size_t place = 0; place < team.size(); ++place) {
@@ -224,7 +225,7 @@ void drawClock(const TurnClock& clock)
     canvas.fillScreen(background);
     write(canvas, ("Player " + std::to_string(clock.player() + 1)).c_str(), Middle, 30, NumberFont, InkColor,
           background);
-    canvas.fillSmoothRoundRect(16, 54, 208, 92, 24, Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, 16, 54, 208, 92, 24, Theme.surface);
     const bool limited = clock.limit() > 0;
     if (clock.over()) {
         write(canvas, "Time is up", Middle, 100, LargeFont, InkColor, Theme.surface);
@@ -234,10 +235,10 @@ void drawClock(const TurnClock& clock)
     }
     if (limited) {
         const float part = static_cast<float>(clock.left()) / static_cast<float>(clock.limit() * 1000);
-        canvas.fillSmoothRoundRect(BarX, 160, BarWidth, BarSize, BarSize / 2, mix(background, InkColor, 0.12F));
+        gfx::fillSmoothRoundRect(canvas, BarX, 160, BarWidth, BarSize, BarSize / 2, mix(background, InkColor, 0.12F));
         if (const int width = static_cast<int>(std::lround(part * BarWidth)); width > 0) {
-            canvas.fillSmoothRoundRect(BarX, 160, std::max(BarSize, width), BarSize, BarSize / 2,
-                                       mix(color, InkColor, 0.25F));
+            gfx::fillSmoothRoundRect(canvas, BarX, 160, std::max(BarSize, width), BarSize, BarSize / 2,
+                                     mix(color, InkColor, 0.25F));
         }
     }
     const int next = (clock.player() + 1) % clock.players();
@@ -257,7 +258,7 @@ void drawTotals(const TurnClock& clock)
         // The first ones on the left, from top to bottom.
         const int x = player < rows ? 12 : 124;
         const int y = top + 42 * (player % rows);
-        canvas.fillSmoothRoundRect(x, y, 104, 38, 19, Theme.surface);
+        gfx::fillSmoothRoundRect(canvas, x, y, 104, 38, 19, Theme.surface);
         drawPlayer(player, x + 19, y + 19, 16, Theme.surface, 0.0F);
         write(canvas, timeText(clock.total(player), false).c_str(), x + 68, y + 19, TitleFont,
               player == clock.player() ? Theme.text : Theme.secondary, Theme.surface);

@@ -5,6 +5,7 @@
  */
 #include "app_sound_maker.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
@@ -343,7 +344,7 @@ void AppSoundMaker::drawDigits() const
         const int x         = First + Step * static_cast<int>(index);
         const bool selected = index == _digit;
         const auto color    = selected ? Theme.accent : Theme.surface;
-        canvas.fillSmoothRoundRect(x - 19, 66, 38, 64, 16, color);
+        gfx::fillSmoothRoundRect(canvas, x - 19, 66, 38, 64, 16, color);
         const char text[2] = {static_cast<char>('0' + _digits[index]), 0};
         write(canvas, text, x, 98, ValueFont, selected ? 0xFFFFFFU : Theme.text, color);
     }
@@ -506,7 +507,7 @@ void AppSoundMaker::draw(std::uint32_t now) const
     canvas.fillScreen(Theme.background);
     write(canvas, Sounds[static_cast<std::size_t>(_choices.sound)].name, Middle, 26, TitleFont, Theme.secondary,
           Theme.background);
-    canvas.fillSmoothRoundRect(CardX, CardY, CardWidth, CardHeight, 24, Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, CardX, CardY, CardWidth, CardHeight, 24, Theme.surface);
     if (needsHighRate(sound())) {
         drawTone(now);
     } else {
@@ -587,7 +588,7 @@ void AppSoundMaker::drawLevels() const
         const float level = std::sqrt(_levels[index]);
         const int height  = playing ? std::max(Bar, static_cast<int>(std::lround(level * 78.0F))) : Bar;
         const int x       = CardX + 13 + Bar * static_cast<int>(index);
-        canvas.fillSmoothRoundRect(x, CardY + CardHeight / 2 - height / 2, Bar - 2, height, (Bar - 2) / 2,
-                                   playing ? WaveColor : Theme.track);
+        gfx::fillSmoothRoundRect(canvas, x, CardY + CardHeight / 2 - height / 2, Bar - 2, height, (Bar - 2) / 2,
+                                 playing ? WaveColor : Theme.track);
     }
 }

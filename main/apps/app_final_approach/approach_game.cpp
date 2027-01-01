@@ -238,7 +238,7 @@ void ApproachGame::drawAim(lgfx::LGFX_Sprite& canvas) const
     }
     const int x = std::clamp(rounded(seen.position.x), 16, ScreenSize - 16);
     const int y = std::clamp(rounded(seen.position.y), 46, PanelTop - 14);
-    canvas.fillArc(x, y, 9, 7, 0.0F, 360.0F, Theme.text);
+    gfx::fillArc(canvas, x, y, 9, 7, 0.0F, 360.0F, Theme.text);
     gfx::drawWideLine(canvas, x - 17, y, x - 9, y, 1.2F, Theme.text);
     gfx::drawWideLine(canvas, x + 9, y, x + 17, y, 1.2F, Theme.text);
 }

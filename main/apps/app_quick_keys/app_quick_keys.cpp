@@ -7,6 +7,7 @@
 
 #include "key_store.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
@@ -464,11 +465,11 @@ void AppQuickKeys::drawKeys() const
         const auto card  = lit ? Theme.accent : Theme.surface;
         const auto disc  = lit ? White : (empty ? Theme.track : Theme.accent);
         const auto mark  = lit ? Theme.accent : White;
-        canvas.fillSmoothRoundRect(CardX, y, CardWidth, CardHeight, 20, card);
+        gfx::fillSmoothRoundRect(canvas, CardX, y, CardWidth, CardHeight, 20, card);
         constexpr int DiscX = CardX + 30;
-        canvas.fillSmoothCircle(DiscX, middle, 18, disc);
+        gfx::fillSmoothCircle(canvas, DiscX, middle, 18, disc);
         if (index == 1) {
-            canvas.fillSmoothCircle(DiscX, middle, 7, mark);
+            gfx::fillSmoothCircle(canvas, DiscX, middle, 7, mark);
         } else {
             const int side = index == 0 ? -1 : 1;
             canvas.fillTriangle(DiscX + side * 9, middle, DiscX - side * 5, middle - 8, DiscX - side * 5, middle + 8,

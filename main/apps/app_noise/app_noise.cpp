@@ -5,6 +5,7 @@
  */
 #include "app_noise.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/app_alarms/alarm_service.h>
@@ -200,7 +201,7 @@ void AppNoise::draw(std::uint32_t now) const
     canvas.setTextColor(Theme.secondary);
     canvas.drawString("OK sets 0 dB here", 120, 99);
 
-    canvas.fillSmoothRoundRect(CardX, CardY, CardWidth, CardHeight, 16, Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, CardX, CardY, CardWidth, CardHeight, 16, Theme.surface);
     canvas.fillRect(GraphX, graphY(0.0F), GraphWidth, 2, Theme.track);
     // The newest value is on the right.
     const int count = static_cast<int>(_samples.size());
@@ -210,12 +211,12 @@ void AppNoise::draw(std::uint32_t now) const
         const int x = GraphX + GraphWidth - (count - 1 - index) * GraphWidth / (static_cast<int>(SampleCount) - 1);
         const int y = graphY(_samples[static_cast<std::size_t>(index)]);
         if (index > 0) {
-            canvas.drawWideLine(last_x, last_y, x, y, 2, Theme.accent);
+            gfx::drawWideLine(canvas, last_x, last_y, x, y, 2, Theme.accent);
         }
         last_x = x;
         last_y = y;
     }
-    canvas.fillSmoothCircle(std::min(last_x, GraphX + GraphWidth - 4), last_y, 5, Theme.text);
+    gfx::fillSmoothCircle(canvas, std::min(last_x, GraphX + GraphWidth - 4), last_y, 5, Theme.text);
 
     const float highest = count > 0 ? *std::max_element(_samples.begin(), _samples.end()) : 0.0F;
     canvas.setBaseColor(Theme.surface);

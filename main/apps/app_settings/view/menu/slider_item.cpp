@@ -5,6 +5,7 @@
  */
 #include "slider_item.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <assets/assets.h>
@@ -159,7 +160,7 @@ void SliderItem::draw(lgfx::LGFX_Sprite& canvas, const ItemVisualState& state) c
     const std::uint32_t text_color    = blendColor(state.theme.text, state.theme.textEditing, state.editMix);
     const std::uint32_t track_color   = blendColor(state.theme.track, state.theme.trackEditing, state.editMix);
     const std::uint32_t accent_color  = blendColor(state.theme.accent, state.theme.accentEditing, state.editMix);
-    canvas.fillSmoothRoundRect(frame.x, frame.y, frame.width, frame.height, 16, surface_color);
+    gfx::fillSmoothRoundRect(canvas, frame.x, frame.y, frame.width, frame.height, 16, surface_color);
 
     canvas.setTextSize(1);
     canvas.setTextDatum(lgfx::textdatum_t::top_left);
@@ -188,10 +189,10 @@ void SliderItem::draw(lgfx::LGFX_Sprite& canvas, const ItemVisualState& state) c
     const int knob_y          = track_y + (track_height - knob_size) / 2;
     const int fill_width      = progress <= 0.0F ? 0 : std::max(track_height, knob_center_x - track_x);
 
-    canvas.fillSmoothRoundRect(track_x, track_y, track_width, track_height, track_height / 2, track_color);
-    canvas.fillSmoothRoundRect(track_x, track_y, std::min(fill_width, track_width), track_height, track_height / 2,
-                               accent_color);
-    canvas.fillSmoothRoundRect(knob_x, knob_y, knob_size, knob_size, knob_size / 2, state.theme.controlHighlight);
+    gfx::fillSmoothRoundRect(canvas, track_x, track_y, track_width, track_height, track_height / 2, track_color);
+    gfx::fillSmoothRoundRect(canvas, track_x, track_y, std::min(fill_width, track_width), track_height,
+                             track_height / 2, accent_color);
+    gfx::fillSmoothRoundRect(canvas, knob_x, knob_y, knob_size, knob_size, knob_size / 2, state.theme.controlHighlight);
 }
 
 void SliderItem::setValue(int value, bool animated)

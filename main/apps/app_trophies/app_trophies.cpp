@@ -5,6 +5,7 @@
  */
 #include "app_trophies.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/app_launcher/next_app.h>
@@ -126,10 +127,10 @@ void AppTrophies::draw() const
         const auto place = static_cast<std::size_t>(index);
         const auto medal = scores::medalFor(AllGames[place], _best[place]);
         if (index == _page - 1) {
-            canvas.fillSmoothCircle(left + index * Gap, 226, 6, Theme.text);
+            gfx::fillSmoothCircle(canvas, left + index * Gap, 226, 6, Theme.text);
         }
-        canvas.fillSmoothCircle(left + index * Gap, 226, 4,
-                                medal == Medal::None ? Theme.surface : scores::colorOf(medal));
+        gfx::fillSmoothCircle(canvas, left + index * Gap, 226, 4,
+                              medal == Medal::None ? Theme.surface : scores::colorOf(medal));
     }
 }
 
@@ -141,7 +142,7 @@ void AppTrophies::drawSummary() const
         ++counts[static_cast<std::size_t>(scores::medalFor(AllGames[index], _best[index]))];
     }
     write(canvas, "Trophies", Middle, 26, TitleFont, Theme.text, Theme.background);
-    canvas.fillSmoothRoundRect(14, 50, 212, 122, 24, Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, 14, 50, 212, 122, 24, Theme.surface);
     for (const auto& [medal, x] :
          {std::pair<Medal, int>{Medal::Silver, 52}, {Medal::Gold, Middle}, {Medal::Bronze, 188}}) {
         const bool gold = medal == Medal::Gold;

@@ -7,6 +7,7 @@
 
 #include "../held_key.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/gfx/image.h>
@@ -116,7 +117,7 @@ void drawRectangle(lgfx::LGFX_Sprite& canvas, int x, int y, int width, int heigh
         canvas.fillRect(x, y, width, height, color);
         return;
     }
-    canvas.fillSmoothRoundRect(x, y, width, height, clamped_radius, color);
+    gfx::fillSmoothRoundRect(canvas, x, y, width, height, clamped_radius, color);
 }
 
 void drawImage(lgfx::LGFX_Sprite& canvas, const gfx_image_dsc_t* image, int x, int y)

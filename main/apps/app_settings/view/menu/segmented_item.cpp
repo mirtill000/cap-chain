@@ -5,6 +5,7 @@
  */
 #include "segmented_item.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <assets/assets.h>
@@ -157,7 +158,7 @@ void SegmentedItem::draw(lgfx::LGFX_Sprite& canvas, const ItemVisualState& state
     const std::uint32_t unselected_color = blendColor(state.theme.secondaryText, unselected_edit, edit_mix);
     const std::uint32_t selected_color   = blendColor(state.theme.controlHighlight, state.theme.text, edit_mix);
 
-    canvas.fillSmoothRoundRect(frame.x, frame.y, frame.width, frame.height, 16, surface_color);
+    gfx::fillSmoothRoundRect(canvas, frame.x, frame.y, frame.width, frame.height, 16, surface_color);
     canvas.setTextSize(1);
     canvas.setTextDatum(lgfx::textdatum_t::top_left);
     canvas.setTextColor(label_color);
@@ -173,15 +174,15 @@ void SegmentedItem::draw(lgfx::LGFX_Sprite& canvas, const ItemVisualState& state
     const int track_y         = frame.y + SegmentTop;
     const int track_width     = frame.width - HorizontalInset * 2;
     const float segment_width = static_cast<float>(track_width) / static_cast<float>(_options.size());
-    canvas.fillSmoothRoundRect(track_x, track_y, track_width, SegmentHeight, TrackRadius, track_color);
+    gfx::fillSmoothRoundRect(canvas, track_x, track_y, track_width, SegmentHeight, TrackRadius, track_color);
 
     const float visual_position =
         std::clamp(_last_indicator_position, -0.08F, static_cast<float>(_options.size() - 1) + 0.08F);
     const int indicator_x      = track_x + roundToInt(segment_width * visual_position) + IndicatorInset;
     const int indicator_width  = std::max(1, roundToInt(segment_width) - IndicatorInset * 2);
     const int indicator_height = SegmentHeight - IndicatorInset * 2;
-    canvas.fillSmoothRoundRect(indicator_x, track_y + IndicatorInset, indicator_width, indicator_height,
-                               IndicatorRadius, indicator_color);
+    gfx::fillSmoothRoundRect(canvas, indicator_x, track_y + IndicatorInset, indicator_width, indicator_height,
+                             IndicatorRadius, indicator_color);
 
     canvas.setTextDatum(lgfx::textdatum_t::middle_center);
     canvas.setFont(&SegmentFont);

@@ -5,6 +5,7 @@
  */
 #include "alpha_renderer.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <cmath>
@@ -193,7 +194,7 @@ void drawRotatedA8Mask(lgfx::LGFX_Sprite& canvas, const std::uint8_t* mask, int 
             }
             alpha = static_cast<std::uint8_t>((static_cast<std::uint32_t>(alpha) * opacity + 127U) / 255U);
             if (alpha != 0U) {
-                canvas.fillRectAlpha(x, y, 1, 1, alpha, color);
+                gfx::fillRectAlpha(canvas, x, y, 1, 1, alpha, color);
             }
             source_x += source_step_x;
             source_y += source_step_y;
@@ -249,7 +250,7 @@ void drawCenteredLvglText(lgfx::LGFX_Sprite& canvas, const char* text, const lv_
                         const int destination_y = static_cast<int>(std::lround(baselineCenterY)) + rotated_y;
                         if (destination_x >= 0 && destination_x < canvas.width() && destination_y >= 0 &&
                             destination_y < canvas.height()) {
-                            canvas.fillRectAlpha(destination_x, destination_y, 1, 1, alpha, color);
+                            gfx::fillRectAlpha(canvas, destination_x, destination_y, 1, 1, alpha, color);
                         }
                     }
                 }

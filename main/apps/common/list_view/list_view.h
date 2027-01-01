@@ -85,9 +85,10 @@ private:
     std::string _header;
     std::string _message;
     std::vector<ListRow> _rows;
-    std::size_t _selected = 0;
-    bool _busy            = false;
-    bool _dirty           = true;
+    std::size_t _selected   = 0;
+    bool _busy              = false;
+    bool _dirty             = true;
+    std::uint32_t _drawn_at = 0;
     uitk::AnimateValue _selector_y;
     uitk::AnimateValue _camera_y;
 };

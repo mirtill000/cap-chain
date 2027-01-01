@@ -5,6 +5,7 @@
  */
 #include "dashboard.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <array>
@@ -447,8 +448,8 @@ void DashboardView::draw()
     // The lower ones come from farther away.
     drawClock(canvas, roundToInt(hidden * 120.0F));
 
-    canvas.fillSmoothRoundRect(
-        roundToInt(_selector[0].directValue()), roundToInt(_selector[1].directValue()),
+    gfx::fillSmoothRoundRect(
+        canvas, roundToInt(_selector[0].directValue()), roundToInt(_selector[1].directValue()),
         std::max(2, roundToInt(_selector[2].directValue())), std::max(2, roundToInt(_selector[3].directValue())),
         _selected == Menu ? PanelRadius : TileRadius + SelectorPadding,
         _selected == Menu && _selector[1].done() ? night::palette().panel : night::palette().selector);
@@ -461,7 +462,7 @@ void DashboardView::draw()
     }
 
     const int panel = PanelY + roundToInt(std::max(0.0F, hidden) * 40.0F);
-    canvas.fillSmoothRoundRect(PanelX, panel, PanelWidth, PanelHeight, PanelRadius, night::palette().panel);
+    gfx::fillSmoothRoundRect(canvas, PanelX, panel, PanelWidth, PanelHeight, PanelRadius, night::palette().panel);
     canvas.setTextDatum(lgfx::textdatum_t::top_center);
     if (_hold_name.empty()) {
         drawText(canvas, TitleFont, 0xFFFFFF, night::palette().panel, nameOf(_selected), ScreenSize / 2, panel + 11);
@@ -487,8 +488,8 @@ void DashboardView::draw()
         const auto mix        = [grown](float from, float to) { return roundToInt(from + (to - from) * grown); };
         constexpr auto Screen = static_cast<float>(ScreenSize);
         if (grown > 0.01F) {
-            canvas.fillSmoothRoundRect(mix(start.x, 0.0F), mix(start.y, 0.0F), mix(start.width, Screen),
-                                       mix(start.height, Screen), std::max(1, mix(start.radius, 0.0F)), _cover_color);
+            gfx::fillSmoothRoundRect(canvas, mix(start.x, 0.0F), mix(start.y, 0.0F), mix(start.width, Screen),
+                                     mix(start.height, Screen), std::max(1, mix(start.radius, 0.0F)), _cover_color);
         }
     }
 }
@@ -504,7 +505,7 @@ void DashboardView::drawHold(lgfx::LGFX_Sprite& canvas, int y) const
             continue;
         }
         canvas.setClipRect(left, 0, width, ScreenSize);
-        canvas.fillSmoothRoundRect(PanelX, y, PanelWidth, PanelHeight, PanelRadius, color);
+        gfx::fillSmoothRoundRect(canvas, PanelX, y, PanelWidth, PanelHeight, PanelRadius, color);
         drawText(canvas, TitleFont, 0xFFFFFF, color, _hold_name, ScreenSize / 2, y + 11);
     }
     canvas.clearClipRect();
@@ -519,7 +520,7 @@ void DashboardView::drawMissed(lgfx::LGFX_Sprite& canvas) const
     const bool fits         = canvas.textWidth(text.c_str()) <= Longest;
     const std::string shown = fits ? text : "Missed " + _missed;
     const int width         = canvas.textWidth(shown.c_str()) + 18;
-    canvas.fillSmoothRoundRect((ScreenSize - width) / 2, 3, width, Height, Height / 2, alarms::Theme.accent);
+    gfx::fillSmoothRoundRect(canvas, (ScreenSize - width) / 2, 3, width, Height, Height / 2, alarms::Theme.accent);
     canvas.setTextDatum(lgfx::textdatum_t::top_center);
     drawText(canvas, SmallFont, 0xFFFFFFU, alarms::Theme.accent, shown, ScreenSize / 2, 6);
 }
@@ -527,7 +528,8 @@ void DashboardView::drawMissed(lgfx::LGFX_Sprite& canvas) const
 void DashboardView::drawClock(lgfx::LGFX_Sprite& canvas, int shift) const
 {
     const int y = ClockY + shift;
-    canvas.fillSmoothRoundRect(Margin, y, ScreenSize - Margin * 2, ClockHeight, TileRadius, night::palette().tile);
+    gfx::fillSmoothRoundRect(canvas, Margin, y, ScreenSize - Margin * 2, ClockHeight, TileRadius,
+                             night::palette().tile);
     canvas.setTextDatum(lgfx::textdatum_t::middle_center);
     drawText(canvas, ClockFont, night::palette().text, night::palette().tile, _time,
              ScreenSize / 2 - (_half.empty() ? 0 : 20), y + ClockHeight / 2 - 2);
@@ -576,10 +578,10 @@ void DashboardView::drawAlarm(lgfx::LGFX_Sprite& canvas, int x, int y) const
     canvas.setFont(&TitleFont);
     // The bell and the time, together in the middle.
     const int left = center - (canvas.textWidth(time.c_str()) + 26) / 2;
-    canvas.fillSmoothCircle(left + 9, y + 19, 2, bell);
-    canvas.fillSmoothRoundRect(left + 3, y + 20, 13, 16, 6, bell);
-    canvas.fillSmoothRoundRect(left, y + 32, 19, 5, 2, bell);
-    canvas.fillSmoothCircle(left + 9, y + 38, 2, bell);
+    gfx::fillSmoothCircle(canvas, left + 9, y + 19, 2, bell);
+    gfx::fillSmoothRoundRect(canvas, left + 3, y + 20, 13, 16, 6, bell);
+    gfx::fillSmoothRoundRect(canvas, left, y + 32, 19, 5, 2, bell);
+    gfx::fillSmoothCircle(canvas, left + 9, y + 38, 2, bell);
     canvas.setTextDatum(lgfx::textdatum_t::middle_left);
     drawText(canvas, TitleFont, colors.text, colors.tile, time, left + 26, y + 28);
     canvas.setTextDatum(lgfx::textdatum_t::middle_center);
@@ -591,7 +593,7 @@ void DashboardView::drawTile(lgfx::LGFX_Sprite& canvas, Item item, int x, int y)
     using Kind       = launcher::Shortcut::Kind;
     const auto& tile = _tiles[static_cast<std::size_t>(item)];
     const int center = x + TileWidth / 2;
-    canvas.fillSmoothRoundRect(x, y, TileWidth, TileHeight, TileRadius, night::palette().tile);
+    gfx::fillSmoothRoundRect(canvas, x, y, TileWidth, TileHeight, TileRadius, night::palette().tile);
     std::string text;
     switch (tile.shortcut.kind) {
         case Kind::Weather:
@@ -661,17 +663,19 @@ void DashboardView::drawMacro(lgfx::LGFX_Sprite& canvas, Item item, int tile_x, 
     const int top        = y + 10;
     const int middle     = top + Height / 2;
     const bool running   = item == _macro_tile && _macro.running();
-    canvas.fillSmoothRoundRect(x, top, Width, Height, Height / 2, running ? remotes::TrackColor : remotes::AccentColor);
+    gfx::fillSmoothRoundRect(canvas, x, top, Width, Height, Height / 2,
+                             running ? remotes::TrackColor : remotes::AccentColor);
     if (running) {
         const int filled = roundToInt(_macro.progress() * static_cast<float>(Width));
         if (filled > 0) {
-            canvas.fillSmoothRoundRect(x, top, std::max(filled, Height), Height, Height / 2, remotes::AccentColor);
+            gfx::fillSmoothRoundRect(canvas, x, top, std::max(filled, Height), Height, Height / 2,
+                                     remotes::AccentColor);
         }
     }
     const float left = static_cast<float>(x + Width / 2);
     const auto line  = [&canvas, middle](float x0, float y0, float x1, float y1) {
         const auto base = static_cast<float>(middle);
-        canvas.drawWideLine(x0, base + y0, x1, base + y1, 2.5F, 0xFFFFFFU);
+        gfx::drawWideLine(canvas, x0, base + y0, x1, base + y1, 2.5F, 0xFFFFFFU);
     };
     if (item == _macro_tile && _macro.sent()) {
         line(left - 9.0F, 0.0F, left - 2.0F, 7.0F);
@@ -679,10 +683,10 @@ void DashboardView::drawMacro(lgfx::LGFX_Sprite& canvas, Item item, int tile_x, 
         return;
     }
     // Waves leaving a remote.
-    canvas.fillSmoothCircle(x + Width / 2 - 9, middle, 4, 0xFFFFFFU);
+    gfx::fillSmoothCircle(canvas, x + Width / 2 - 9, middle, 4, 0xFFFFFFU);
     for (int wave = 0; wave < 2; ++wave) {
         const int radius = 11 + wave * 8;
-        canvas.fillArc(x + Width / 2 - 9, middle, radius, radius + 3, -40, 40, 0xFFFFFFU);
+        gfx::fillArc(canvas, x + Width / 2 - 9, middle, radius, radius + 3, -40, 40, 0xFFFFFFU);
     }
 }
 

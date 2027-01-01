@@ -5,6 +5,7 @@
  */
 #include "snow_globe_screensaver.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/night/night.h>
@@ -142,20 +143,20 @@ void SnowGlobeScreensaver::drawHouse(lgfx::LGFX_Sprite& canvas, int x) const
 void SnowGlobeScreensaver::drawBase(lgfx::LGFX_Sprite& canvas) const
 {
     const int top = CenterY + 76;
-    canvas.fillSmoothRoundRect(_center_x - 78, top, 156, 24, 11, Ink);
-    canvas.fillSmoothRoundRect(_center_x - 75, top + 3, 150, 18, 8, Wood);
-    canvas.fillSmoothRoundRect(_center_x - 90, top + 19, 180, 27, 12, Ink);
-    canvas.fillSmoothRoundRect(_center_x - 87, top + 22, 174, 21, 9, Wood);
-    canvas.fillSmoothRoundRect(_center_x - 30, top + 27, 60, 11, 5, Lamp);
+    gfx::fillSmoothRoundRect(canvas, _center_x - 78, top, 156, 24, 11, Ink);
+    gfx::fillSmoothRoundRect(canvas, _center_x - 75, top + 3, 150, 18, 8, Wood);
+    gfx::fillSmoothRoundRect(canvas, _center_x - 90, top + 19, 180, 27, 12, Ink);
+    gfx::fillSmoothRoundRect(canvas, _center_x - 87, top + 22, 174, 21, 9, Wood);
+    gfx::fillSmoothRoundRect(canvas, _center_x - 30, top + 27, 60, 11, 5, Lamp);
 }
 
 void SnowGlobeScreensaver::draw(lgfx::LGFX_Sprite& canvas) const
 {
     const auto& colors = _night ? Night : Day;
     canvas.fillScreen(colors.background);
-    canvas.fillSmoothCircle(_center_x, CenterY, Radius + 8, Ink);
-    canvas.fillSmoothCircle(_center_x, CenterY, Radius + 5, colors.ring);
-    canvas.fillSmoothCircle(_center_x, CenterY, Radius, colors.sky);
+    gfx::fillSmoothCircle(canvas, _center_x, CenterY, Radius + 8, Ink);
+    gfx::fillSmoothCircle(canvas, _center_x, CenterY, Radius + 5, colors.ring);
+    gfx::fillSmoothCircle(canvas, _center_x, CenterY, Radius, colors.sky);
     drawHill(canvas, true);
     drawTree(canvas, -52, 50);
     drawTree(canvas, 55, 58);
@@ -170,7 +171,7 @@ void SnowGlobeScreensaver::draw(lgfx::LGFX_Sprite& canvas) const
         }
     }
     // A reflection on the glass.
-    canvas.fillArc(_center_x, CenterY, Radius - 7, Radius - 12, 205.0F, 240.0F, White);
+    gfx::fillArc(canvas, _center_x, CenterY, Radius - 7, Radius - 12, 205.0F, 240.0F, White);
     drawBase(canvas);
 }
 

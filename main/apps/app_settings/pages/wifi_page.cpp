@@ -7,6 +7,7 @@
 
 #include "../view/menu/menu_item.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <cstdio>
 #include <M5GFX.h>
 #include <apps/common/audio/audio.h>
@@ -43,8 +44,8 @@ void prepareText(lgfx::LGFX_Sprite& canvas, std::uint32_t textColor, std::uint32
 
 void drawHighlightedText(lgfx::LGFX_Sprite& canvas, const char* text, int centerY)
 {
-    canvas.fillSmoothRoundRect(HighlightPanelX, centerY - HighlightPanelHeight / 2, HighlightPanelWidth,
-                               HighlightPanelHeight, HighlightPanelRadius, settings::view::currentTheme().surface);
+    gfx::fillSmoothRoundRect(canvas, HighlightPanelX, centerY - HighlightPanelHeight / 2, HighlightPanelWidth,
+                             HighlightPanelHeight, HighlightPanelRadius, settings::view::currentTheme().surface);
     canvas.setBaseColor(settings::view::currentTheme().surface);
     canvas.drawString(text, ScreenWidth / 2, centerY);
     canvas.setBaseColor(settings::view::currentTheme().background);

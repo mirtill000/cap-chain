@@ -5,6 +5,7 @@
  */
 #include "name_view.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <apps/common/audio/audio.h>
 #include <apps/common/toast/toast.h>
@@ -213,7 +214,7 @@ void NameView::draw()
         canvas.drawString(_title.c_str(), 20, 24);
     }
 
-    canvas.fillSmoothRoundRect(11, FieldY, 218, FieldHeight, 16, _theme.surface);
+    gfx::fillSmoothRoundRect(canvas, 11, FieldY, 218, FieldHeight, 16, _theme.surface);
     canvas.setTextDatum(lgfx::textdatum_t::middle_center);
     canvas.setTextColor(_theme.text);
     canvas.setBaseColor(_theme.surface);
@@ -222,11 +223,12 @@ void NameView::draw()
     canvas.setFont(font);
     canvas.drawString(name.c_str(), CenterX, FieldY + FieldHeight / 2 - 1);
     const int cursor_x = CenterX + canvas.textWidth(name.c_str(), font) / 2 + 3;
-    canvas.fillSmoothRoundRect(cursor_x, FieldY + 16, 3, FieldHeight - 32, 1, _theme.accent);
+    gfx::fillSmoothRoundRect(canvas, cursor_x, FieldY + 16, 3, FieldHeight - 32, 1, _theme.accent);
 
-    canvas.fillSmoothRoundRect(CenterX - BoxWidth / 2 - 4, WheelY - BoxHeight / 2 - 4, BoxWidth + 8, BoxHeight + 8, 22,
-                               _theme.accent);
-    canvas.fillSmoothRoundRect(CenterX - BoxWidth / 2, WheelY - BoxHeight / 2, BoxWidth, BoxHeight, 18, _theme.surface);
+    gfx::fillSmoothRoundRect(canvas, CenterX - BoxWidth / 2 - 4, WheelY - BoxHeight / 2 - 4, BoxWidth + 8,
+                             BoxHeight + 8, 22, _theme.accent);
+    gfx::fillSmoothRoundRect(canvas, CenterX - BoxWidth / 2, WheelY - BoxHeight / 2, BoxWidth, BoxHeight, 18,
+                             _theme.surface);
 
     const float wheel = _wheel.directValue();
     const int nearest = static_cast<int>(std::lround(wheel));

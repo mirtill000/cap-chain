@@ -61,7 +61,7 @@ States: `to do`, `in progress`, `compiled`, `seen in the simulator`, `tried on t
 | J | Sand Art and Beat Tap removed (0.40.0) | compiled and seen in the simulator | `docs/system.md`; order of the daily challenges changed, `docs/phase-10.md` |
 | C | Time asked to the network at startup and once a day; second supply of the clock chip (0.40.0) | the first compiled and seen in the simulator, the second only compiled | `docs/reliability.md`: tests to do with the device off, on battery |
 | S4 | Four games of the StopWatch (0.41.0): Deep Dive alone; Blind Pilot, Liar's Dice, Tug of Worlds for two | compiled and seen in the simulator, between two Captains and between a Captain and a StopWatch in both roles; fps of the three for two reported from the device (35-41, slowest 104-169 ms), no opinion on the play yet; Deep Dive not reported | `docs/motion-games.md` 13, `docs/two-player-games.md`, `docs/ui/two-players/` |
-| F2 | Speed (0.42.0): pictures sent by the other core, light and power chip without pauses, faster shapes, program in PSRAM, cause of the slowest picture in Check-up; Tug of Worlds no longer slower when the planet grows (0.42.1) | compiled and seen in the simulator; to be measured on the device | `docs/speed.md` |
+| F2 | Speed (0.42.0): pictures sent by the other core, light and power chip without pauses, faster shapes, program in PSRAM, cause of the slowest picture in Check-up; Tug of Worlds no longer slower when the planet grows (0.42.1); the same for every app, red button and battery without pauses, searches at 30 pictures a second (0.43.0) | compiled and seen in the simulator; to be measured on the device | `docs/speed.md` |
 
 ### Resuming
 
@@ -74,7 +74,7 @@ Update this section before every interruption: what is halfway, what blocks, nex
 - `README.md` is the home of the project on GitHub, for who does not know it: a new app goes in its table too. Its strips of pictures come from
   `docs/ui/` with `tools/readme_images.py`.
 - **Towards 1.0:** the user has to choose among the proposals of `docs/version-1.0.md`.
-- **Next step:** the user was installing 0.24.0, outcome not reported; 0.35.0 being installed on 2026-12-28, outcome to ask; 0.38.0 is on the device; 0.41.0 (it contains 0.40.0) is on the device, the user notices slow pictures: 0.42.2 (`docs/speed.md`; Quick Notes moved to Daily) answers, ok to its flash to ask; 0.41.0 on
+- **Next step:** the user was installing 0.24.0, outcome not reported; 0.35.0 being installed on 2026-12-28, outcome to ask; 0.38.0 is on the device; 0.41.0 (it contains 0.40.0) is on the device, the user notices slow pictures: 0.43.0 (`docs/speed.md`; Quick Notes moved to Daily) answers, ok to its flash to ask; 0.41.0 on
   `capitano` since 2027-01-01 with the ok of the user (0.26.0 to
   0.29.0 not reported). Tests of 0.30.0 in `docs/system.md`, Menu. Tests of 0.29.0 in `docs/shortcuts.md`. Tests of 0.28.0 in `docs/review-0.28.0.md`. Tests of Water and Pet
   in row Q. Tests of `docs/lan-ports.md` and `docs/phase-11.md`, first of all Power Save (the sleep of the processor cannot be
@@ -111,9 +111,11 @@ Update this section before every interruption: what is halfway, what blocks, nex
   battery, the log tells when it rests), `_SCREEN_OFF` and `_SPLASH` (seconds), `_SPEED` (how much faster time goes with the display off), `_CLOCK` (startup time, seconds since 1970); the
   step `wifi:high` of `tools/simu_shot.py`, after the app opens, simulates the connection. `SIMU_SHOT_STORAGE` gives a starting
   memory. It starts on the dashboard: `ok` opens the menu, where `prev` goes to Settings, Games, Tools, Lab, Control, Daily, Favorites.
-- Games draw with `gfx::fillSmoothCircle(canvas, ...)` and the others of `common/gfx/smooth_shapes.h`, not with the functions of the library. The display
+- Every app draws with `gfx::fillSmoothCircle(canvas, ...)` and the others of `common/gfx/smooth_shapes.h` (`fillArc()`, `fillRectAlpha()` too), not with
+  the functions of the library. What moves without an end, as the dot of a search, is drawn at most 30 times a second. The display
   is used by the task of `PictureSender`: call `picture_sender.wait()` before talking to the panel. In a game no call of `ioe()` or `pmic()`: a lost message
-  stops it for 50 ms. `ioeSend()` and `pmicRead()` do not wait.
+  stops it for 50 ms. `ioeSend()`, `ioeRead()` and `pmicRead()` do not wait; the red button
+  only with `readPowerButton()`: each reading makes the chip forget the press.
 - The main loop is `common/main_loop`: alarms (`alarms::service()`), then app, then display. An app that must not be interrupted
   calls at each cycle `screen_off::stayOn()` (display on) and `alarms::service().hold()` (microphone or installation).
 - The loop slows down to 8 ms when nothing changes: whoever must be read more often without pictures, buttons, movement, sound or

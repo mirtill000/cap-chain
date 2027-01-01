@@ -5,6 +5,7 @@
  */
 #include "about_page.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
@@ -98,7 +99,7 @@ void drawWave(lgfx::LGFX_Sprite& canvas, float waterLevel, float phase, float am
         if (edge_y >= 0 && edge_y < ScreenHeight && edge_coverage > 0.0F) {
             const auto edge_alpha =
                 static_cast<std::uint8_t>(std::lround(std::clamp(edge_coverage, 0.0F, 1.0F) * 255.0F));
-            canvas.fillRectAlpha(x, edge_y, 1, 1, edge_alpha, color);
+            gfx::fillRectAlpha(canvas, x, edge_y, 1, 1, edge_alpha, color);
         }
 
         const int clipped_solid_top = std::clamp(solid_top, 0, ScreenHeight);
@@ -562,9 +563,9 @@ void AboutPage::draw(float waterLevel, float waveEnergy, float surfaceTilt)
         for (std::size_t i = 0; i < burst.particles.size(); ++i) {
             const auto& particle = burst.particles[i];
             const int size       = (i % 3 == 0) ? 6 : 4;
-            canvas.fillRectAlpha(static_cast<int>(std::lround(particle.x)) - size / 2,
-                                 static_cast<int>(std::lround(particle.y)) - size / 2, size, size,
-                                 static_cast<std::uint8_t>(alpha), PixelHullColor);
+            gfx::fillRectAlpha(canvas, static_cast<int>(std::lround(particle.x)) - size / 2,
+                               static_cast<int>(std::lround(particle.y)) - size / 2, size, size,
+                               static_cast<std::uint8_t>(alpha), PixelHullColor);
         }
     }
 

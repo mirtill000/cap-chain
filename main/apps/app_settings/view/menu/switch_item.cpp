@@ -7,6 +7,7 @@
 
 #include "label_resolver.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <assets/assets.h>
@@ -101,7 +102,7 @@ void SwitchItem::draw(lgfx::LGFX_Sprite& canvas, const ItemVisualState& state) c
     const int track_y     = frame.y + (frame.height - TrackHeight) / 2;
     const int label_x     = frame.x + HorizontalInset;
     const int label_width = std::max(0, track_x - LabelTrackGap - label_x);
-    canvas.fillSmoothRoundRect(frame.x, frame.y, frame.width, frame.height, 16, state.theme.surface);
+    gfx::fillSmoothRoundRect(canvas, frame.x, frame.y, frame.width, frame.height, 16, state.theme.surface);
 
     if (label_width > 0) {
         if (_resolved_label_width != label_width) {
@@ -144,8 +145,9 @@ void SwitchItem::draw(lgfx::LGFX_Sprite& canvas, const ItemVisualState& state) c
     const int knob_y          = track_y + (TrackHeight - knob_height) / 2;
     const std::uint32_t color = blendColor(state.theme.track, state.theme.accent, state_mix);
 
-    canvas.fillSmoothRoundRect(track_x, track_y, TrackWidth, TrackHeight, TrackHeight / 2, color);
-    canvas.fillSmoothRoundRect(knob_x, knob_y, knob_width, knob_height, knob_height / 2, state.theme.controlHighlight);
+    gfx::fillSmoothRoundRect(canvas, track_x, track_y, TrackWidth, TrackHeight, TrackHeight / 2, color);
+    gfx::fillSmoothRoundRect(canvas, knob_x, knob_y, knob_width, knob_height, knob_height / 2,
+                             state.theme.controlHighlight);
 }
 
 void SwitchItem::setValue(bool value, bool animated)

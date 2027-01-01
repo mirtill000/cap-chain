@@ -7,6 +7,7 @@
 
 #include "port_names.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
@@ -391,7 +392,7 @@ void AppLanPorts::drawMessage() const
     canvas.setTextColor(Theme.text);
     if (_page == Page::Consent) {
         canvas.drawString("Check services on", 120, 62);
-        canvas.fillSmoothRoundRect(20, 84, 200, 46, 16, Theme.surface);
+        gfx::fillSmoothRoundRect(canvas, 20, 84, 200, 46, 16, Theme.surface);
         canvas.setBaseColor(Theme.surface);
         const std::string name = GetHAL().getWifiStatus().ssid;
         canvas.drawString(::view::fitText(canvas, &TitleFont, name.empty() ? "this network" : name, 176).c_str(), 120,

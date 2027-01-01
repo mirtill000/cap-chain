@@ -5,6 +5,7 @@
  */
 #include "roller_item.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <assets/assets.h>
@@ -147,7 +148,7 @@ void RollerItem::draw(lgfx::LGFX_Sprite& canvas, const ItemVisualState& state) c
     const std::uint32_t adjacent_edit  = blendColor(state.theme.surfaceEditing, state.theme.textEditing, 0.48F);
     const std::uint32_t adjacent_color = blendColor(state.theme.surface, adjacent_edit, edit_mix);
 
-    canvas.fillSmoothRoundRect(frame.x, frame.y, frame.width, frame.height, 16, surface_color);
+    gfx::fillSmoothRoundRect(canvas, frame.x, frame.y, frame.width, frame.height, 16, surface_color);
     canvas.setTextSize(1);
     canvas.setTextDatum(lgfx::textdatum_t::top_left);
     canvas.setTextColor(text_color);
@@ -158,7 +159,8 @@ void RollerItem::draw(lgfx::LGFX_Sprite& canvas, const ItemVisualState& state) c
     const int selection_x     = frame.x + HorizontalInset;
     const int selection_y     = frame.y + WheelCenterOffset - SelectionHeight / 2;
     const int selection_width = frame.width - HorizontalInset * 2;
-    canvas.fillSmoothRoundRect(selection_x, selection_y, selection_width, SelectionHeight, SelectionRadius, band_color);
+    gfx::fillSmoothRoundRect(canvas, selection_x, selection_y, selection_width, SelectionHeight, SelectionRadius,
+                             band_color);
 
     if (_options.empty()) {
         canvas.setTextDatum(lgfx::textdatum_t::middle_center);
@@ -207,8 +209,8 @@ void RollerItem::draw(lgfx::LGFX_Sprite& canvas, const ItemVisualState& state) c
         if (alpha == 0U) {
             continue;
         }
-        canvas.fillRectAlpha(fade_x, wheel_top + offset, fade_width, 1, alpha, surface_color);
-        canvas.fillRectAlpha(fade_x, wheel_bottom - 1 - offset, fade_width, 1, alpha, surface_color);
+        gfx::fillRectAlpha(canvas, fade_x, wheel_top + offset, fade_width, 1, alpha, surface_color);
+        gfx::fillRectAlpha(canvas, fade_x, wheel_bottom - 1 - offset, fade_width, 1, alpha, surface_color);
     }
 }
 

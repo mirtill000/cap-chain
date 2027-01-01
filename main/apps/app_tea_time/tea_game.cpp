@@ -253,7 +253,7 @@ void TeaGame::drawGuest(lgfx::LGFX_Sprite& canvas) const
         gfx::fillSmoothCircle(canvas, x + side * 15, face + 7, 4, GuestBlush);
     }
     if (happy && _rules.lastPoints() >= 50) {
-        canvas.fillArc(x, face + 6, 8, 5, 20.0F, 160.0F, Theme.text);
+        gfx::fillArc(canvas, x, face + 6, 8, 5, 20.0F, 160.0F, Theme.text);
     } else {
         gfx::fillSmoothCircle(canvas, x, face + 9, 2, Theme.text);
     }

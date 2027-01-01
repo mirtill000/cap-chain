@@ -7,6 +7,7 @@
 
 #include "spoken_request.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/app_alarms/alarm_service.h>
@@ -33,6 +34,7 @@ constexpr char AgreedKey[]  = "ai_agreed";
 constexpr char AgreedText[] = "1";
 
 constexpr std::uint32_t LongestMs = 30 * 1000;
+constexpr std::uint32_t FrameMs   = 33;
 // The last word is not cut by a finger that is too quick.
 constexpr std::uint32_t TailMs = 250;
 // Shorter than a word.
@@ -75,12 +77,12 @@ void prepareCanvas()
 void drawMicrophone(int x, int y)
 {
     auto& canvas = GetHAL().gfxCanvas();
-    canvas.fillSmoothRoundRect(x - 11, y - 34, 22, 42, 11, 0xFFFFFF);
-    canvas.fillArc(x, y - 4, 24, 19, 0, 180, 0xFFFFFF);
-    canvas.fillSmoothCircle(x - 21, y - 4, 2, 0xFFFFFF);
-    canvas.fillSmoothCircle(x + 21, y - 4, 2, 0xFFFFFF);
-    canvas.fillSmoothRoundRect(x - 2, y + 18, 5, 14, 2, 0xFFFFFF);
-    canvas.fillSmoothRoundRect(x - 13, y + 29, 26, 5, 2, 0xFFFFFF);
+    gfx::fillSmoothRoundRect(canvas, x - 11, y - 34, 22, 42, 11, 0xFFFFFF);
+    gfx::fillArc(canvas, x, y - 4, 24, 19, 0, 180, 0xFFFFFF);
+    gfx::fillSmoothCircle(canvas, x - 21, y - 4, 2, 0xFFFFFF);
+    gfx::fillSmoothCircle(canvas, x + 21, y - 4, 2, 0xFFFFFF);
+    gfx::fillSmoothRoundRect(canvas, x - 2, y + 18, 5, 14, 2, 0xFFFFFF);
+    gfx::fillSmoothRoundRect(canvas, x - 13, y + 29, 26, 5, 2, 0xFFFFFF);
 }
 
 }  // namespace
@@ -287,8 +289,8 @@ void AppAssistant::drawTalk(std::uint32_t) const
 {
     prepareCanvas();
     auto& canvas = GetHAL().gfxCanvas();
-    canvas.fillSmoothCircle(CenterX, 88, 62, Theme.track);
-    canvas.fillSmoothCircle(CenterX, 88, 52, Theme.accent);
+    gfx::fillSmoothCircle(canvas, CenterX, 88, 62, Theme.track);
+    gfx::fillSmoothCircle(canvas, CenterX, 88, 52, Theme.accent);
     drawMicrophone(CenterX, 90);
     const bool ready = !_account.key.empty();
     write(TitleFont, ready ? "Hold OK and speak" : "OK to add your key", 176, Theme.text);
@@ -341,7 +343,10 @@ void AppAssistant::updateListening(std::uint32_t now, input::KeyEvent event)
         finishListening();
         return;
     }
-    drawListening();
+    if (now - _drawn_at >= FrameMs) {
+        _drawn_at = now;
+        drawListening();
+    }
 }
 
 void AppAssistant::drawListening() const
@@ -349,13 +354,13 @@ void AppAssistant::drawListening() const
     const MemoCapture capture = GetHAL().memoCapture();
     prepareCanvas();
     auto& canvas = GetHAL().gfxCanvas();
-    canvas.fillSmoothRoundRect(20, 40, 200, 96, 24, Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, 20, 40, 200, 96, 24, Theme.surface);
     constexpr int Pitch = 20;
     const int points    = static_cast<int>(capture.waveform.size());
     for (int point = 0; point < points; ++point) {
         const int height = 12 + capture.waveform[static_cast<std::size_t>(point)] * 60 / 255;
         const int x      = CenterX + (point * 2 - points + 1) * Pitch / 2;
-        canvas.fillSmoothRoundRect(x - 5, 88 - height / 2, 10, height, 5, Theme.accent);
+        gfx::fillSmoothRoundRect(canvas, x - 5, 88 - height / 2, 10, height, 5, Theme.accent);
     }
     write(TitleFont, "Listening...", 168, Theme.text);
     const std::uint32_t left = LongestMs - std::min(GetHAL().millis() - _started_at, LongestMs);
@@ -410,19 +415,22 @@ void AppAssistant::updateWaiting(std::uint32_t now, input::KeyEvent event)
             return;
         }
     }
-    drawWaiting(now);
+    if (now - _drawn_at >= FrameMs) {
+        _drawn_at = now;
+        drawWaiting(now);
+    }
 }
 
 void AppAssistant::drawWaiting(std::uint32_t now) const
 {
     prepareCanvas();
     auto& canvas = GetHAL().gfxCanvas();
-    canvas.fillSmoothCircle(CenterX, 98, 52, Theme.surface);
+    gfx::fillSmoothCircle(canvas, CenterX, 98, 52, Theme.surface);
     const float seconds = static_cast<float>(now - _started_at) / 1000.0F;
     for (int dot = 0; dot < 3; ++dot) {
         const float wave = std::max(0.0F, std::sin(seconds * 5.0F - static_cast<float>(dot) * 0.8F));
-        canvas.fillSmoothCircle(CenterX + (dot - 1) * 26, 98 - static_cast<int>(std::lround(wave * 10.0F)), 8,
-                                Theme.accent);
+        gfx::fillSmoothCircle(canvas, CenterX + (dot - 1) * 26, 98 - static_cast<int>(std::lround(wave * 10.0F)), 8,
+                              Theme.accent);
     }
     write(TitleFont, _cancelled == nullptr ? "Connecting..." : "Thinking...", 182, Theme.text);
     GetHAL().presentGfx();

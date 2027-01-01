@@ -82,9 +82,9 @@ void drawFace(lgfx::LGFX_Sprite& canvas, int x, int y, float radius, bool happy,
         return;
     }
     if (happy) {
-        canvas.fillArc(x, mouth, outer, inner, 25.0F, 155.0F, Dark);
+        gfx::fillArc(canvas, x, mouth, outer, inner, 25.0F, 155.0F, Dark);
     } else {
-        canvas.fillArc(x, mouth, outer, inner, 205.0F, 335.0F, Dark);
+        gfx::fillArc(canvas, x, mouth, outer, inner, 205.0F, 335.0F, Dark);
     }
 }
 
@@ -313,7 +313,7 @@ void PlanetGame::draw(lgfx::LGFX_Sprite& canvas)
         for (int ring = 0; ring < 3; ++ring) {
             const float part = std::fmod(_time * 1.6F + static_cast<float>(ring) / 3.0F, 1.0F);
             const int radius = rounded(_rules.radius() * _scale * (PullReach - (PullReach - 1.0F) * part));
-            canvas.fillArc(Middle, PlanetY, radius, radius - 3, 0.0F, 360.0F, Ring);
+            gfx::fillArc(canvas, Middle, PlanetY, radius, radius - 3, 0.0F, 360.0F, Ring);
         }
     }
     drawBodies(canvas, true);

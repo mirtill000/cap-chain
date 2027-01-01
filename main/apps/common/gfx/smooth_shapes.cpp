@@ -50,6 +50,26 @@ public:
                   static_cast<std::uint8_t>((_green * over + pixel.G8() * under) >> 8U),
                   static_cast<std::uint8_t>((_blue * over + pixel.B8() * under) >> 8U));
     }
+    // The same for a whole rectangle, cut to the clip one.
+    void mixArea(int x, int y, int width, int height, std::uint8_t opacity) const
+    {
+        const std::uint32_t over  = 1U + opacity;
+        const std::uint32_t under = 256U - opacity;
+        const std::uint32_t red   = _red * over;
+        const std::uint32_t green = _green * over;
+        const std::uint32_t blue  = _blue * over;
+        const int from            = std::max(x, left);
+        const int to              = std::min(x + width - 1, right);
+        for (int line = std::max(y, top); line <= std::min(y + height - 1, bottom); ++line) {
+            auto* const pixels = row(line);
+            for (int column = from; column <= to; ++column) {
+                auto& pixel = pixels[column];
+                pixel.set(static_cast<std::uint8_t>((red + pixel.R8() * under) >> 8U),
+                          static_cast<std::uint8_t>((green + pixel.G8() * under) >> 8U),
+                          static_cast<std::uint8_t>((blue + pixel.B8() * under) >> 8U));
+            }
+        }
+    }
     void mixAt(int x, int y, float cover) const
     {
         if (x >= left && x <= right && y >= top && y <= bottom) {
@@ -233,6 +253,98 @@ void drawWedgeWith(const Brush<Pixel>& brush, float ax, float ay, float bx, floa
     }
 }
 
+float turned(float degrees)
+{
+    const float rest = std::fmod(degrees, 360.0F);
+    return rest < 0.0F ? std::fmod(rest + 360.0F, 360.0F) : rest;
+}
+
+// Each limit of a slice cuts a row in two: what is up to some pixel, and what is after it.
+struct Cut {
+    float slope = 0.0F;
+    float shift = 0.0F;
+    // Which half is kept.
+    bool after = false;
+
+    int last(int row, int reach) const
+    {
+        const float place = (static_cast<float>(row) + shift) * slope;
+        if (!(place >= static_cast<float>(-reach))) {
+            return -reach - 1;
+        }
+        return place >= static_cast<float>(reach) ? reach : static_cast<int>(std::floor(place));
+    }
+};
+
+// The same pixels of the library, that tries them one at a time.
+template <typename Pixel>
+void fillArcWith(const Brush<Pixel>& brush, int x, int y, int outer, int inner, float start, float end)
+{
+    constexpr float Radians = 3.14159265358979F / 180.0F;
+    const bool whole        = std::abs(start - end) >= 360.0F;
+    start                   = turned(start);
+    end                     = turned(end);
+    if (whole && std::abs(start - end) <= 0.0001F) {
+        start = 0.0F;
+        end   = 360.0F;
+    }
+    const float start_cos = std::cos(start * Radians);
+    const float end_cos   = std::cos(end * Radians);
+    const Cut first       = {start_cos / std::sin(start * Radians), 0.5F / start_cos, start >= 180.0F};
+    const Cut second = {end == 360.0F ? -1000000.0F : end_cos / std::sin(end * Radians), -0.5F / end_cos, end < 180.0F};
+    // More than half a turn: one of the two limits is enough.
+    const bool large = start + 180.0F < end || (end < start && start < end + 180.0F);
+    int left         = -outer;
+    int right        = outer + 1;
+    int top          = -outer;
+    int bottom       = outer;
+    if (!large) {
+        const auto on_right = [](float angle) { return angle >= 270.0F || angle < 90.0F; };
+        if (on_right(end) && on_right(start)) {
+            left = 0;
+        } else if (!on_right(end) && !on_right(start)) {
+            right = 1;
+        }
+        if (end >= 180.0F && start >= 180.0F) {
+            bottom = 0;
+        } else if (end < 180.0F && start < 180.0F) {
+            top = 0;
+        }
+    }
+    const int reach = outer + 2;
+    for (int row = std::max(top, brush.top - y); row <= std::min(bottom, brush.bottom - y); ++row) {
+        const int outside = outer * (outer + 1) - row * row;
+        const int inside  = inner * (inner - 1) - row * row;
+        const int edge    = static_cast<int>(std::ceil(std::sqrt(static_cast<float>(outside)))) - 1;
+        const int from    = std::max(-edge, left);
+        const int to      = std::min(edge, right - 1);
+        // The first column out of the hole.
+        const int hole   = inside > 0 ? static_cast<int>(std::ceil(std::sqrt(static_cast<float>(inside)))) : 0;
+        const auto paint = [&](int begin, int finish) {
+            begin  = std::max(begin, from);
+            finish = std::min(finish, to);
+            if (hole == 0) {
+                brush.line(x + begin, x + finish, y + row);
+                return;
+            }
+            brush.line(x + begin, x + std::min(finish, -hole), y + row);
+            brush.line(x + std::max(begin, hole), x + finish, y + row);
+        };
+        const int one       = first.last(row, reach);
+        const int two       = second.last(row, reach);
+        const int one_begin = first.after ? one + 1 : -reach;
+        const int one_end   = first.after ? reach : one;
+        const int two_begin = second.after ? two + 1 : -reach;
+        const int two_end   = second.after ? reach : two;
+        if (large) {
+            paint(one_begin, one_end);
+            paint(two_begin, two_end);
+        } else {
+            paint(std::max(one_begin, two_begin), std::min(one_end, two_end));
+        }
+    }
+}
+
 template <typename Draw>
 void with(lgfx::LGFX_Sprite& canvas, std::uint32_t color, const Draw& draw)
 {
@@ -260,6 +372,30 @@ void fillSmoothRoundRect(lgfx::LGFX_Sprite& canvas, std::int32_t x, std::int32_t
     with(canvas, color, [&](const auto& brush) {
         fillRoundRectWith(brush, static_cast<int>(x), static_cast<int>(y), static_cast<int>(width),
                           static_cast<int>(height), std::max(0, static_cast<int>(radius)));
+    });
+}
+
+void fillArc(lgfx::LGFX_Sprite& canvas, std::int32_t x, std::int32_t y, std::int32_t outer, std::int32_t inner,
+             float start, float end, std::uint32_t color)
+{
+    if (outer < 0 || inner < 0) {
+        return;
+    }
+    with(canvas, color, [&](const auto& brush) {
+        fillArcWith(brush, static_cast<int>(x), static_cast<int>(y), static_cast<int>(std::max(outer, inner)),
+                    static_cast<int>(std::min(outer, inner)), start, end);
+    });
+}
+
+void fillRectAlpha(lgfx::LGFX_Sprite& canvas, std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height,
+                   std::uint8_t opacity, std::uint32_t color)
+{
+    if (width <= 0 || height <= 0) {
+        return;
+    }
+    with(canvas, color, [&](const auto& brush) {
+        brush.mixArea(static_cast<int>(x), static_cast<int>(y), static_cast<int>(width), static_cast<int>(height),
+                      opacity);
     });
 }
 

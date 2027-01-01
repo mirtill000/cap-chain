@@ -5,6 +5,7 @@
  */
 #include "app_night_clock.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/app_alarms/alarm_service.h>
@@ -186,8 +187,8 @@ void AppNightClock::draw(const DateTime& time, bool valid, std::uint32_t now) co
 
     if (now - _touched_at < LabelMs) {
         for (std::size_t index = 0; index < Levels.size(); ++index) {
-            canvas.fillSmoothCircle(Middle - 32 + static_cast<int>(index) * 16, 206, 5,
-                                    index <= _level ? digits : 0x3A2018U);
+            gfx::fillSmoothCircle(canvas, Middle - 32 + static_cast<int>(index) * 16, 206, 5,
+                                  index <= _level ? digits : 0x3A2018U);
         }
     } else if (GetHAL().getPowerSource() == PowerSource::Battery && GetHAL().getBatteryLevel() <= 20) {
         write(canvas, "Battery low", Middle, 206, SmallFont, soft, background);

@@ -53,6 +53,7 @@ private:
     std::string _message;
     // The page after the details.
     bool _explaining            = false;
+    bool _explained             = false;
     bool _scanning              = false;
     std::uint32_t _opened_at    = 0;
     std::uint32_t _refreshed_at = 0;

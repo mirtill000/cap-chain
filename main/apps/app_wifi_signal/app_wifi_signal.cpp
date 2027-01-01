@@ -5,6 +5,7 @@
  */
 #include "app_wifi_signal.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
@@ -163,7 +164,7 @@ void AppWifiSignal::draw(std::uint32_t now)
     canvas.setFont(&TitleFont);
     canvas.drawString(quality(rssi), 120, 97);
 
-    canvas.fillSmoothRoundRect(CardX, CardY, CardWidth, CardHeight, 16, Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, CardX, CardY, CardWidth, CardHeight, 16, Theme.surface);
     // The newest value is on the right.
     const int pitch_count = static_cast<int>(SampleCount) - 1;
     const int count       = static_cast<int>(_samples.size());
@@ -173,12 +174,12 @@ void AppWifiSignal::draw(std::uint32_t now)
         const int x = GraphX + GraphWidth - (count - 1 - index) * GraphWidth / pitch_count;
         const int y = graphY(_samples[static_cast<std::size_t>(index)]);
         if (index > 0) {
-            canvas.drawWideLine(last_x, last_y, x, y, 2, Theme.accent);
+            gfx::drawWideLine(canvas, last_x, last_y, x, y, 2, Theme.accent);
         }
         last_x = x;
         last_y = y;
     }
-    canvas.fillSmoothCircle(std::min(last_x, GraphX + GraphWidth - 4), last_y, 5, Theme.text);
+    gfx::fillSmoothCircle(canvas, std::min(last_x, GraphX + GraphWidth - 4), last_y, 5, Theme.text);
 
     const auto [low, high] = std::minmax_element(_samples.begin(), _samples.end());
     canvas.setBaseColor(Theme.surface);

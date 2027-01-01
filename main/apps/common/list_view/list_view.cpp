@@ -5,6 +5,7 @@
  */
 #include "list_view.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
@@ -17,18 +18,19 @@
 
 namespace {
 
-constexpr int ScreenSize    = 240;
-constexpr int HeaderHeight  = 42;
-constexpr int RowX          = 11;
-constexpr int RowWidth      = 218;
-constexpr int RowHeight     = 56;
-constexpr int RowPitch      = 68;
-constexpr int RowRadius     = 16;
-constexpr int SelectorInset = 4;
-constexpr int TextInset     = 14;
-constexpr int BarsWidth     = 27;
-constexpr int BottomMargin  = 16;
-constexpr int MarkRadius    = 11;
+constexpr int ScreenSize            = 240;
+constexpr std::uint32_t BusyFrameMs = 33;
+constexpr int HeaderHeight          = 42;
+constexpr int RowX                  = 11;
+constexpr int RowWidth              = 218;
+constexpr int RowHeight             = 56;
+constexpr int RowPitch              = 68;
+constexpr int RowRadius             = 16;
+constexpr int SelectorInset         = 4;
+constexpr int TextInset             = 14;
+constexpr int BarsWidth             = 27;
+constexpr int BottomMargin          = 16;
+constexpr int MarkRadius            = 11;
 
 const lgfx::LVGLFont HeaderFont{&font_noto_sans_semibold_16};
 const lgfx::LVGLFont TitleFont{&font_noto_sans_semibold_20};
@@ -49,12 +51,12 @@ void configureSpring(uitk::AnimateValue& animation, float visualDuration, float 
 
 void drawMark(lgfx::LGFX_Sprite& canvas, int x, int y, bool done, const view::ListTheme& theme)
 {
-    canvas.fillSmoothCircle(x, y, MarkRadius, done ? theme.accent : theme.track);
+    gfx::fillSmoothCircle(canvas, x, y, MarkRadius, done ? theme.accent : theme.track);
     if (done) {
-        canvas.drawWideLine(x - 5, y, x - 1, y + 4, 1.5F, theme.surface);
-        canvas.drawWideLine(x - 1, y + 4, x + 5, y - 4, 1.5F, theme.surface);
+        gfx::drawWideLine(canvas, x - 5, y, x - 1, y + 4, 1.5F, theme.surface);
+        gfx::drawWideLine(canvas, x - 1, y + 4, x + 5, y - 4, 1.5F, theme.surface);
     } else {
-        canvas.fillSmoothCircle(x, y, MarkRadius - 3, theme.surface);
+        gfx::fillSmoothCircle(canvas, x, y, MarkRadius - 3, theme.surface);
     }
 }
 
@@ -152,9 +154,11 @@ void ListView::update(std::uint32_t now)
 {
     _selector_y.update(static_cast<float>(now) / 1000.0F);
     _camera_y.update(static_cast<float>(now) / 1000.0F);
-    const bool animating = _busy || !_selector_y.done() || !_camera_y.done();
-    if (animating || _dirty) {
-        _dirty = animating;
+    const bool moving = !_selector_y.done() || !_camera_y.done();
+    // The dot of a search alone does not need more pictures than this.
+    if (moving || _dirty || (_busy && now - _drawn_at >= BusyFrameMs)) {
+        _dirty    = moving;
+        _drawn_at = now;
         draw(now);
         getToastManager().draw(GetHAL().gfxCanvas(), _theme.background);
         GetHAL().presentGfx();
@@ -176,8 +180,8 @@ void ListView::draw(std::uint32_t now)
         canvas.drawString(_message.c_str(), ScreenSize / 2, ScreenSize / 2);
     } else {
         const int selector_y = static_cast<int>(std::lround(_selector_y.directValue())) - camera;
-        canvas.fillSmoothRoundRect(RowX - SelectorInset, selector_y - SelectorInset, RowWidth + SelectorInset * 2,
-                                   RowHeight + SelectorInset * 2, RowRadius + SelectorInset, _theme.accent);
+        gfx::fillSmoothRoundRect(canvas, RowX - SelectorInset, selector_y - SelectorInset, RowWidth + SelectorInset * 2,
+                                 RowHeight + SelectorInset * 2, RowRadius + SelectorInset, _theme.accent);
         for (std::size_t index = 0; index < _rows.size(); ++index) {
             const int y = rowY(index) - camera;
             if (y < ScreenSize && y + RowHeight > 0) {
@@ -201,7 +205,7 @@ void ListView::draw(std::uint32_t now)
 
 void ListView::drawRow(lgfx::LGFX_Sprite& canvas, const ListRow& row, int y) const
 {
-    canvas.fillSmoothRoundRect(RowX, y, RowWidth, RowHeight, RowRadius, _theme.surface);
+    gfx::fillSmoothRoundRect(canvas, RowX, y, RowWidth, RowHeight, RowRadius, _theme.surface);
     if (row.mark != ListMark::None) {
         const bool done      = row.mark == ListMark::Done;
         constexpr int Middle = RowHeight / 2;
@@ -268,7 +272,7 @@ void drawSignalBars(lgfx::LGFX_Sprite& canvas, int x, int bottom, int bars, std:
 {
     for (int bar = 0; bar < 4; ++bar) {
         const int height = 7 + bar * 5;
-        canvas.fillSmoothRoundRect(x + bar * 7, bottom - height, 5, height, 2, bar < bars ? on : off);
+        gfx::fillSmoothRoundRect(canvas, x + bar * 7, bottom - height, 5, height, 2, bar < bars ? on : off);
     }
 }
 
@@ -278,8 +282,8 @@ void drawBusyDot(lgfx::LGFX_Sprite& canvas, int x, int y, std::uint32_t now, std
     const float wave = 0.5F + 0.5F * std::sin(static_cast<float>(now % 1200U) / 1200.0F * 6.2831853F);
     const auto halo =
         uitk::color::blend_in_opacity(uitk::color::Rgb_t(color), uitk::color::Rgb_t(background), 0.35F).toHex();
-    canvas.fillSmoothCircle(x, y, 5 + static_cast<int>(std::lround(wave * 4.0F)), halo);
-    canvas.fillSmoothCircle(x, y, 5, color);
+    gfx::fillSmoothCircle(canvas, x, y, 5 + static_cast<int>(std::lround(wave * 4.0F)), halo);
+    gfx::fillSmoothCircle(canvas, x, y, 5, color);
 }
 
 int signalBars(int rssi)

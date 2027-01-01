@@ -5,6 +5,7 @@
  */
 #include "app_motion_test.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
@@ -364,8 +365,8 @@ void AppMotionTest::drawFrame(const char* title, const char* hint)
     write(canvas, hint, Center, 209, SmallFont, SecondaryColor, BackgroundColor);
     constexpr int Count = static_cast<int>(Page::Count);
     for (int page = 0; page < Count; ++page) {
-        canvas.fillSmoothCircle(Center + (page * 2 - Count + 1) * 6, 229, 3,
-                                page == static_cast<int>(_page) ? TextColor : TrackColor);
+        gfx::fillSmoothCircle(canvas, Center + (page * 2 - Count + 1) * 6, 229, 3,
+                              page == static_cast<int>(_page) ? TextColor : TrackColor);
     }
 }
 
@@ -373,9 +374,9 @@ void AppMotionTest::drawTilt(int x, int y, int radius)
 {
     auto& canvas      = GetHAL().gfxCanvas();
     const auto& input = _sensor.input();
-    canvas.fillSmoothCircle(x, y, radius, SurfaceColor);
-    canvas.fillSmoothCircle(x, y, 22, TrackColor);
-    canvas.fillSmoothCircle(x, y, 18, SurfaceColor);
+    gfx::fillSmoothCircle(canvas, x, y, radius, SurfaceColor);
+    gfx::fillSmoothCircle(canvas, x, y, 22, TrackColor);
+    gfx::fillSmoothCircle(canvas, x, y, 18, SurfaceColor);
     // The ball rolls to the lower side.
     float ball_x      = input.tiltX();
     float ball_y      = input.tiltY();
@@ -383,7 +384,7 @@ void AppMotionTest::drawTilt(int x, int y, int radius)
     const float room  = static_cast<float>(radius - 16);
     ball_x *= room / reach;
     ball_y *= room / reach;
-    canvas.fillSmoothCircle(x + rounded(ball_x), y + rounded(ball_y), 13, AccentColor);
+    gfx::fillSmoothCircle(canvas, x + rounded(ball_x), y + rounded(ball_y), 13, AccentColor);
 }
 
 void AppMotionTest::drawTurn()
@@ -391,13 +392,14 @@ void AppMotionTest::drawTurn()
     auto& canvas      = GetHAL().gfxCanvas();
     const auto& input = _sensor.input();
     constexpr int Y   = 116;
-    canvas.fillSmoothCircle(Center, Y, 74, SurfaceColor);
+    gfx::fillSmoothCircle(canvas, Center, Y, 74, SurfaceColor);
     // Turned back by the same angle, the dial stays still in the room.
     for (int mark = 0; mark < 360 / MarkDegrees; ++mark) {
         const float angle = (static_cast<float>(mark * MarkDegrees) - input.angle()) * Radians;
         const int x       = Center + rounded(std::sin(angle) * 60.0F);
         const int y       = Y - rounded(std::cos(angle) * 60.0F);
-        canvas.fillSmoothCircle(x, y, mark == 0 ? 10 : (mark % 3 == 0 ? 5 : 3), mark == 0 ? AccentColor : TrackColor);
+        gfx::fillSmoothCircle(canvas, x, y, mark == 0 ? 10 : (mark % 3 == 0 ? 5 : 3),
+                              mark == 0 ? AccentColor : TrackColor);
     }
     char text[24];
     std::snprintf(text, sizeof(text), "%d\u00B0", rounded(input.angle()));
@@ -412,21 +414,21 @@ void AppMotionTest::drawFlick()
     auto& canvas = GetHAL().gfxCanvas();
     for (const auto& dot : _dots.items()) {
         if (dot.alive()) {
-            canvas.fillSmoothCircle(rounded(dot.x), rounded(dot.y), rounded(dot.currentRadius()), dot.color);
+            gfx::fillSmoothCircle(canvas, rounded(dot.x), rounded(dot.y), rounded(dot.currentRadius()), dot.color);
         }
     }
     constexpr int Y = 104;
-    canvas.fillSmoothCircle(Center, Y, 46, SurfaceColor);
+    gfx::fillSmoothCircle(canvas, Center, Y, 46, SurfaceColor);
     if (_flick == Flick::None) {
-        canvas.fillSmoothCircle(Center, Y, 12, TrackColor);
+        gfx::fillSmoothCircle(canvas, Center, Y, 12, TrackColor);
     } else {
         const int across = _flick == Flick::Left ? -1 : (_flick == Flick::Right ? 1 : 0);
         const int down   = _flick == Flick::Forward ? -1 : (_flick == Flick::Back ? 1 : 0);
-        canvas.drawWideLine(Center - across * 20, Y - down * 20, Center + across * 20, Y + down * 20, 4.0F,
-                            AccentColor);
+        gfx::drawWideLine(canvas, Center - across * 20, Y - down * 20, Center + across * 20, Y + down * 20, 4.0F,
+                          AccentColor);
         for (const int side : {-1, 1}) {
-            canvas.drawWideLine(Center + across * 20, Y + down * 20, Center + across * 6 + down * side * 14,
-                                Y + down * 6 + across * side * 14, 4.0F, AccentColor);
+            gfx::drawWideLine(canvas, Center + across * 20, Y + down * 20, Center + across * 6 + down * side * 14,
+                              Y + down * 6 + across * side * 14, 4.0F, AccentColor);
         }
     }
     drawFrame("Flick", "OK to clear");
@@ -447,16 +449,16 @@ void AppMotionTest::drawFlight()
 
     flight::drawCountry(canvas, _camera, state.x, state.y);
 
-    canvas.drawWideLine(96, 120, 111, 120, 2.0F, TextColor);
-    canvas.drawWideLine(129, 120, 144, 120, 2.0F, TextColor);
-    canvas.fillSmoothCircle(120, 120, 3, TextColor);
+    gfx::drawWideLine(canvas, 96, 120, 111, 120, 2.0F, TextColor);
+    gfx::drawWideLine(canvas, 129, 120, 144, 120, 2.0F, TextColor);
+    gfx::fillSmoothCircle(canvas, 120, 120, 3, TextColor);
 
-    canvas.fillSmoothRoundRect(12, 10, 216, 26, 13, SurfaceColor);
+    gfx::fillSmoothRoundRect(canvas, 12, 10, 216, 26, 13, SurfaceColor);
     write(canvas, "Flight", 26, 23, SmallFont, TextColor, SurfaceColor, lgfx::textdatum_t::middle_left);
     char text[40];
     std::snprintf(text, sizeof(text), "%d fps", _fps);
     write(canvas, text, 214, 23, TinyFont, SecondaryColor, SurfaceColor, lgfx::textdatum_t::middle_right);
-    canvas.fillSmoothRoundRect(12, 188, 216, 44, 18, SurfaceColor);
+    gfx::fillSmoothRoundRect(canvas, 12, 188, 216, 44, 18, SurfaceColor);
     std::snprintf(text, sizeof(text), "%d m/s, %d m%s", rounded(state.speed), rounded(state.height),
                   state.stalled ? ", stall" : "");
     write(canvas, text, Center, 201, SmallFont, TextColor, SurfaceColor);
@@ -481,7 +483,7 @@ void AppMotionTest::drawCheck()
     } else {
         title = "Turn right a quarter";
     }
-    canvas.fillSmoothRoundRect(14, 40, 212, 40, 18, SurfaceColor);
+    gfx::fillSmoothRoundRect(canvas, 14, 40, 212, 40, 18, SurfaceColor);
     write(canvas, title, Center, 60, SmallFont, TextColor, SurfaceColor);
 
     constexpr std::array<const char*, 4> Names = {"Flat", "Right up", "Near up", "Turn"};
@@ -489,7 +491,7 @@ void AppMotionTest::drawCheck()
         const auto& result        = _check.results()[index];
         const int y               = 99 + static_cast<int>(index) * 25;
         const std::uint32_t color = !result.done ? TrackColor : (result.good ? GoodColor : BadColor);
-        canvas.fillSmoothCircle(26, y, 7, color);
+        gfx::fillSmoothCircle(canvas, 26, y, 7, color);
         write(canvas, Names[index], 42, y, SmallFont, result.done ? TextColor : SecondaryColor, BackgroundColor,
               lgfx::textdatum_t::middle_left);
         if (!result.done) {
@@ -515,7 +517,7 @@ void AppMotionTest::drawValues()
     const std::array<const char*, 3> names   = {"X", "Y", "Z"};
     const std::array<float, 3> accelerations = {sample.acceleration.x, sample.acceleration.y, sample.acceleration.z};
     const std::array<float, 3> rotations     = {sample.rotation.x, sample.rotation.y, sample.rotation.z};
-    canvas.fillSmoothRoundRect(14, 64, 212, 124, 18, SurfaceColor);
+    gfx::fillSmoothRoundRect(canvas, 14, 64, 212, 124, 18, SurfaceColor);
     write(canvas, "g", 128, 50, SmallFont, SecondaryColor, BackgroundColor, lgfx::textdatum_t::middle_right);
     write(canvas, "\u00B0/s", 212, 50, SmallFont, SecondaryColor, BackgroundColor, lgfx::textdatum_t::middle_right);
     for (std::size_t index = 0; index < names.size(); ++index) {
@@ -536,8 +538,8 @@ void AppMotionTest::drawSensitivity()
     drawTilt(Center, 96, 54);
     constexpr int Width = 68;
     const int selected  = static_cast<int>(_sensitivity);
-    canvas.fillSmoothRoundRect(Center - Width * 3 / 2 - 4, 159, Width * 3 + 8, 34, 17, TrackColor);
-    canvas.fillSmoothRoundRect(Center - Width * 3 / 2 + selected * Width, 163, Width, 26, 13, SurfaceColor);
+    gfx::fillSmoothRoundRect(canvas, Center - Width * 3 / 2 - 4, 159, Width * 3 + 8, 34, 17, TrackColor);
+    gfx::fillSmoothRoundRect(canvas, Center - Width * 3 / 2 + selected * Width, 163, Width, 26, 13, SurfaceColor);
     for (int index = 0; index < 3; ++index) {
         write(canvas, nameOf(static_cast<Sensitivity>(index)), Center + (index - 1) * Width, 176, SmallFont,
               index == selected ? TextColor : SecondaryColor, index == selected ? SurfaceColor : TrackColor);

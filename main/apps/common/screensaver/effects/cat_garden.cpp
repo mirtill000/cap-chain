@@ -1,5 +1,6 @@
 #include "cat_garden.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <cmath>
 #include <tools/random/random.hpp>
@@ -363,7 +364,7 @@ void CatGarden::drawDust(lgfx::LGFX_Sprite& canvas, bool foreground) const
         const int size   = near ? 6 : 4;
         const int alpha  = near ? dust.alpha : dust.alpha * 3 / 4;
         if (alpha > 0) {
-            canvas.fillRectAlpha(dust.draw_x, dust.draw_y, size, size, alpha, color(0xFFF0C2U));
+            gfx::fillRectAlpha(canvas, dust.draw_x, dust.draw_y, size, size, alpha, color(0xFFF0C2U));
         }
     }
 }

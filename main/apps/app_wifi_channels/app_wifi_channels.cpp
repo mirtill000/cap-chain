@@ -5,6 +5,7 @@
  */
 #include "app_wifi_channels.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
@@ -176,19 +177,19 @@ void AppWifiChannels::draw(std::uint32_t now)
     }
     ::view::drawBusyDot(canvas, 214, 24, now, Theme.accent, Theme.background);
 
-    canvas.fillSmoothRoundRect(CardX, ChartY, CardWidth, ChartHeight, 16, Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, CardX, ChartY, CardWidth, ChartHeight, 16, Theme.surface);
     canvas.setTextDatum(lgfx::textdatum_t::middle_center);
     canvas.setFont(&SmallFont);
     canvas.setBaseColor(Theme.surface);
     for (int channel = 1; channel <= ChannelCount; ++channel) {
         const int x = FirstBarX + (channel - 1) * BarPitch;
         if (channel == _selected) {
-            canvas.fillSmoothRoundRect(x - BarPitch / 2, ChartY + 6, BarPitch, ChartHeight - 12, 7, Theme.track);
+            gfx::fillSmoothRoundRect(canvas, x - BarPitch / 2, ChartY + 6, BarPitch, ChartHeight - 12, 7, Theme.track);
         }
         const float level = std::clamp(_bars[static_cast<std::size_t>(channel - 1)].directValue(), 0.0F, 1.0F);
         const int height  = std::max(BarWidth / 2, static_cast<int>(std::lround(level * BarMaximum)));
-        canvas.fillSmoothRoundRect(x - BarWidth / 2, BarBottom - height, BarWidth, height, std::min(5, height / 2),
-                                   channel == best && _swept ? Theme.text : Theme.accent);
+        gfx::fillSmoothRoundRect(canvas, x - BarWidth / 2, BarBottom - height, BarWidth, height,
+                                 std::min(5, height / 2), channel == best && _swept ? Theme.text : Theme.accent);
         if (channel % 5 == 1 || channel == ChannelCount) {
             canvas.setBaseColor(channel == _selected ? Theme.track : Theme.surface);
             canvas.setTextColor(Theme.secondary);
@@ -197,7 +198,7 @@ void AppWifiChannels::draw(std::uint32_t now)
     }
 
     const auto& shown = _channels[static_cast<std::size_t>(_selected - 1)];
-    canvas.fillSmoothRoundRect(CardX, InfoY, CardWidth, InfoHeight, 16, Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, CardX, InfoY, CardWidth, InfoHeight, 16, Theme.surface);
     canvas.setBaseColor(Theme.surface);
     canvas.setTextDatum(lgfx::textdatum_t::middle_left);
     canvas.setFont(&TitleFont);

@@ -5,6 +5,7 @@
  */
 #include "weather_view.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <assets/assets.h>
 #include <cmath>
@@ -99,12 +100,12 @@ private:
 
     void circle(float x, float y, float radius, std::uint32_t color)
     {
-        _canvas.fillSmoothCircle(across(x), down(y), length(radius), color);
+        gfx::fillSmoothCircle(_canvas, across(x), down(y), length(radius), color);
     }
 
     void line(float x1, float y1, float x2, float y2, float half, std::uint32_t color)
     {
-        _canvas.drawWideLine(across(x1), down(y1), across(x2), down(y2), std::max(1.0F, half * _size), color);
+        gfx::drawWideLine(_canvas, across(x1), down(y1), across(x2), down(y2), std::max(1.0F, half * _size), color);
     }
 
     void sun(float x, float y, float radius)
@@ -195,7 +196,7 @@ void draw(const Content& content)
         const auto& day  = forecast.days[index];
         const int x      = 11 + static_cast<int>(index) * (CardWidth + 7);
         const int center = x + CardWidth / 2;
-        canvas.fillSmoothRoundRect(x, 160, CardWidth, 72, 14, Theme.surface);
+        gfx::fillSmoothRoundRect(canvas, x, 160, CardWidth, 72, 14, Theme.surface);
         canvas.setBaseColor(Theme.surface);
         text(SmallFont, Theme.secondary, index == 0 ? "Today" : Weekdays[day.weekday], center, 171, CardWidth);
         SkyPainter(canvas, center, 194, 30, Theme.surface).draw(day.sky, false);

@@ -7,6 +7,7 @@
 
 #include "theme.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <apps/common/audio/audio.h>
 #include <apps/common/toast/toast.h>
@@ -102,9 +103,9 @@ void ButtonGrid::draw()
     canvas.drawString((std::to_string(codes) + (codes == 1 ? " code" : " codes")).c_str(), 220, 22);
 
     const int height = tileHeight();
-    canvas.fillSmoothRoundRect(static_cast<int>(std::lround(_x.directValue())) - Border,
-                               static_cast<int>(std::lround(_y.directValue())) - Border, TileWidth + Border * 2,
-                               height + Border * 2, 18, Theme.accent);
+    gfx::fillSmoothRoundRect(canvas, static_cast<int>(std::lround(_x.directValue())) - Border,
+                             static_cast<int>(std::lround(_y.directValue())) - Border, TileWidth + Border * 2,
+                             height + Border * 2, 18, Theme.accent);
     canvas.setTextDatum(lgfx::textdatum_t::middle_center);
     canvas.setFont(&LabelFont);
     canvas.setBaseColor(Theme.surface);
@@ -113,11 +114,11 @@ void ButtonGrid::draw()
         const Place place  = placeOf(index);
         const int y        = place.y + height / 2;
         int x              = place.x + TileWidth / 2;
-        canvas.fillSmoothRoundRect(place.x, place.y, TileWidth, height, 14, Theme.surface);
+        gfx::fillSmoothRoundRect(canvas, place.x, place.y, TileWidth, height, 14, Theme.surface);
         if (button.color != 0) {
             const int width = canvas.textWidth(button.label.c_str());
             x += DotDistance;
-            canvas.fillSmoothCircle(x - width / 2 - DotRadius - 6, y - 1, DotRadius, button.color);
+            gfx::fillSmoothCircle(canvas, x - width / 2 - DotRadius - 6, y - 1, DotRadius, button.color);
         }
         canvas.setTextColor(button.codes > 0 ? Theme.text : Theme.track);
         canvas.drawString(button.label.c_str(), x, y - 1);

@@ -5,6 +5,7 @@
  */
 #include "app_ir_analyzer.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
@@ -223,7 +224,7 @@ void AppIrAnalyzer::drawEntry(const Entry& entry) const
         {"Spaces", lengths(analysis.spaces) + " us"},
         {"Length", length + (analysis.frames > 1 ? ", " + std::to_string(analysis.frames) + " parts" : "")},
     };
-    canvas.fillSmoothRoundRect(CardX, RowsY, CardWidth, 82, 16, Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, CardX, RowsY, CardWidth, 82, 16, Theme.surface);
     canvas.setBaseColor(Theme.surface);
     canvas.setFont(&SmallFont);
     int y = RowsY + 13;
@@ -243,7 +244,7 @@ void AppIrAnalyzer::drawWave(const IrRawSignal& signal) const
     constexpr int Left  = CardX + 12;
     constexpr int Width = CardWidth - 24;
     auto& canvas        = GetHAL().gfxCanvas();
-    canvas.fillSmoothRoundRect(CardX, WaveY, CardWidth, WaveHeight, 14, Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, CardX, WaveY, CardWidth, WaveHeight, 14, Theme.surface);
     std::uint64_t total = 0;
     for (const auto& pulse : signal.pulses) {
         total += pulse.durationUs;

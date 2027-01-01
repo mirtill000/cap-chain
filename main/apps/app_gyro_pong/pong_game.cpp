@@ -61,8 +61,8 @@ void drawBand(lgfx::LGFX_Sprite& canvas, int x, int y, float outer, float inner,
               std::uint32_t color)
 {
     // Angles of fillArc start from the right side.
-    canvas.fillArc(x, y, static_cast<int>(outer), static_cast<int>(inner), center - half - 90.0F, center + half - 90.0F,
-                   color);
+    gfx::fillArc(canvas, x, y, static_cast<int>(outer), static_cast<int>(inner), center - half - 90.0F,
+                 center + half - 90.0F, color);
     for (const float end : {center - half, center + half}) {
         const Point place = around(end, (outer + inner) / 2.0F, x, y);
         gfx::fillSmoothCircle(canvas, place.x, place.y, static_cast<int>((outer - inner) / 2.0F), color);

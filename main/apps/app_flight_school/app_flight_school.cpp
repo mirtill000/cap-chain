@@ -5,6 +5,7 @@
  */
 #include "app_flight_school.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/app_launcher/next_app.h>
@@ -120,8 +121,9 @@ void AppFlightSchool::draw() const
         const int x = index < 6 ? 28 : 212;
         const int y = 148 - static_cast<int>(index % 6) * 20;
         if (index == _shown) {
-            canvas.fillSmoothCircle(x, y, 8, Theme.text);
+            gfx::fillSmoothCircle(canvas, x, y, 8, Theme.text);
         }
-        canvas.fillSmoothCircle(x, y, 5, index < _passed ? Wings : (index == _passed ? Theme.accent : Theme.surface));
+        gfx::fillSmoothCircle(canvas, x, y, 5,
+                              index < _passed ? Wings : (index == _passed ? Theme.accent : Theme.surface));
     }
 }

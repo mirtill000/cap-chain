@@ -48,7 +48,8 @@ private:
     StatusContent _content;
     uitk::AnimateValue _pop;
     uitk::AnimateValue _progress;
-    bool _dirty = true;
+    bool _dirty             = true;
+    std::uint32_t _drawn_at = 0;
 };
 
 }  // namespace remotes

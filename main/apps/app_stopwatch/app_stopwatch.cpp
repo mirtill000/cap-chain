@@ -5,6 +5,7 @@
  */
 #include "app_stopwatch.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
@@ -120,7 +121,7 @@ void AppStopwatch::draw(std::uint32_t now) const
     write(canvas, time, 14, 56, TimeFont, TextColor, BackgroundColor, lgfx::textdatum_t::middle_left);
     write(canvas, part, 226, 66, PartFont, SecondaryColor, BackgroundColor, lgfx::textdatum_t::middle_right);
 
-    canvas.fillSmoothRoundRect(16, 100, 208, 100, 22, SurfaceColor);
+    gfx::fillSmoothRoundRect(canvas, 16, 100, 208, 100, 22, SurfaceColor);
     const std::size_t laps = _stopwatch.laps();
     const auto row         = [&](int line, std::size_t number, std::uint32_t lap, std::uint32_t color) {
         const int y = 117 + 22 * line;

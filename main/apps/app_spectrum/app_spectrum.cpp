@@ -5,6 +5,7 @@
  */
 #include "app_spectrum.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/app_alarms/alarm_service.h>
@@ -163,7 +164,7 @@ void AppSpectrum::drawWave(lgfx::LGFX_Sprite& canvas) const
         const int sample = _samples[start + static_cast<std::size_t>(column) * 2];
         const int y      = Y - sample * Half / loudest;
         if (column > 0) {
-            canvas.drawWideLine(PanelX + 6 + column, last, PanelX + 8 + column, y, 1.6F, PeakColor);
+            gfx::drawWideLine(canvas, PanelX + 6 + column, last, PanelX + 8 + column, y, 1.6F, PeakColor);
         }
         last = y;
     }
@@ -183,7 +184,7 @@ void AppSpectrum::draw(std::uint32_t)
         std::snprintf(text, sizeof(text), "%.0f Hz", static_cast<double>(_strongest));
     }
     write(canvas, text, Middle, 26, TitleFont, TextColor, BackgroundColor);
-    canvas.fillSmoothRoundRect(PanelX, PanelY, PanelWidth, PanelHeight, 20, SurfaceColor);
+    gfx::fillSmoothRoundRect(canvas, PanelX, PanelY, PanelWidth, PanelHeight, 20, SurfaceColor);
     if (_wave) {
         drawWave(canvas);
         write(canvas, "Wave", Middle, 200, SmallFont, SecondaryColor, BackgroundColor);

@@ -5,6 +5,7 @@
  */
 #include "status_bar.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <assets/assets.h>
@@ -82,7 +83,7 @@ void drawA8Mask(lgfx::LGFX_Sprite& canvas, int x, int y, const lv_image_dsc_t* i
             if (run_alpha == 255U) {
                 canvas.fillRect(x + run_start, y + row, run_width, 1, color);
             } else {
-                canvas.fillRectAlpha(x + run_start, y + row, run_width, 1, run_alpha, color);
+                gfx::fillRectAlpha(canvas, x + run_start, y + row, run_width, 1, run_alpha, color);
             }
         };
 

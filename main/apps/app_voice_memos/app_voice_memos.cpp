@@ -5,6 +5,7 @@
  */
 #include "app_voice_memos.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/app_alarms/alarm_service.h>
@@ -283,13 +284,13 @@ void AppVoiceMemos::drawRecording() const
     const MemoCapture capture = GetHAL().memoCapture();
     auto& canvas              = GetHAL().gfxCanvas();
     canvas.fillScreen(Theme.background);
-    canvas.fillSmoothRoundRect(20, 34, 200, 96, 24, Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, 20, 34, 200, 96, 24, Theme.surface);
     constexpr int Pitch = 20;
     const int points    = static_cast<int>(capture.waveform.size());
     for (int point = 0; point < points; ++point) {
         const int height = 12 + capture.waveform[static_cast<std::size_t>(point)] * 60 / 255;
         const int x      = 120 + (point * 2 - points + 1) * Pitch / 2;
-        canvas.fillSmoothRoundRect(x - 5, 82 - height / 2, 10, height, 5, Theme.accent);
+        gfx::fillSmoothRoundRect(canvas, x - 5, 82 - height / 2, 10, height, 5, Theme.accent);
     }
     canvas.setTextSize(1);
     canvas.setTextDatum(lgfx::textdatum_t::middle_center);
@@ -313,10 +314,10 @@ void AppVoiceMemos::drawProgress(const char* title) const
     canvas.setFont(&TitleFont);
     canvas.setTextColor(Theme.text);
     canvas.drawString(title, 120, 92);
-    canvas.fillSmoothRoundRect(28, 120, 184, 20, 10, Theme.track);
+    gfx::fillSmoothRoundRect(canvas, 28, 120, 184, 20, 10, Theme.track);
     const int width = std::clamp(_transfer->progress.load(), 0, 100) * 184 / 100;
     if (width > 2) {
-        canvas.fillSmoothRoundRect(28, 120, std::max(width, 20), 20, 10, Theme.accent);
+        gfx::fillSmoothRoundRect(canvas, 28, 120, std::max(width, 20), 20, 10, Theme.accent);
     }
     GetHAL().presentGfx();
 }

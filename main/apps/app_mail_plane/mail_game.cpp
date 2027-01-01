@@ -221,7 +221,7 @@ void MailGame::drawOrders(lgfx::LGFX_Sprite& canvas) const
         const auto color = late ? Danger : White;
         constexpr int R  = static_cast<int>(GardenRadius);
         // The ring closes while the time goes.
-        canvas.fillArc(x, y, R, R - 4, -90.0F, -90.0F + 360.0F * std::max(0.02F, part), color);
+        gfx::fillArc(canvas, x, y, R, R - 4, -90.0F, -90.0F + 360.0F * std::max(0.02F, part), color);
         // A letter above the roof.
         const int up = y - 21 - rounded(std::abs(std::sin(_time * (late ? 9.0F : 4.0F))) * 4.0F);
         gfx::fillSmoothRoundRect(canvas, x - 12, up - 9, 24, 18, 5, Dark);
@@ -295,7 +295,7 @@ void MailGame::draw(lgfx::LGFX_Sprite& canvas)
         const int y      = rounded(place.y);
         // M5GFX cannot draw an arc that is wholly above or below the screen.
         if (y > -8 && y < ScreenSize + 8) {
-            canvas.fillArc(x, y, 8, 6, 0.0F, 360.0F, Danger);
+            gfx::fillArc(canvas, x, y, 8, 6, 0.0F, 360.0F, Danger);
         }
         gfx::fillSmoothCircle(canvas, x, y, 2, Danger);
     }

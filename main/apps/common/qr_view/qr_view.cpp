@@ -5,6 +5,7 @@
  */
 #include "qr_view.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <array>
 #include <assets/assets.h>
@@ -55,7 +56,7 @@ void drawQrPage(const ListTheme& theme, const std::string& text, const std::stri
         canvas.setTextColor(theme.secondary);
         canvas.drawString(hint.c_str(), CenterX, 138);
     } else {
-        canvas.fillSmoothRoundRect(CenterX - CardSize / 2, CardY, CardSize, CardSize, 14, 0xFFFFFF);
+        gfx::fillSmoothRoundRect(canvas, CenterX - CardSize / 2, CardY, CardSize, CardSize, 14, 0xFFFFFF);
         // Whole pixels for each module, with four free modules on each side.
         const int modules = version * 4 + 17;
         const int scale   = CardSize / (modules + 8);

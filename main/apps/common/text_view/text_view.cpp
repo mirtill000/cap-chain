@@ -7,6 +7,7 @@
 
 #include "plain_text.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
@@ -177,7 +178,7 @@ void TextView::draw()
     canvas.setFont(&TextFont);
     canvas.drawString(fitPlainText(canvas, &TextFont, _header, CardWidth - 8).c_str(), ScreenSize / 2, 22);
 
-    canvas.fillSmoothRoundRect(CardX, CardY, CardWidth, CardHeight, CardRadius, _theme.surface);
+    gfx::fillSmoothRoundRect(canvas, CardX, CardY, CardWidth, CardHeight, CardRadius, _theme.surface);
     canvas.setTextDatum(lgfx::textdatum_t::middle_left);
     canvas.setFont(&TextFont);
     canvas.setTextColor(_theme.text);
@@ -197,9 +198,10 @@ void TextView::draw()
         const int length     = std::max(16, Height * ShownLines / static_cast<int>(_lines.size()));
         const float position =
             std::clamp(static_cast<float>(scroll) / static_cast<float>(last * LinePitch), 0.0F, 1.0F);
-        canvas.fillSmoothRoundRect(BarX, CardY + 14, 4, Height, 2, _theme.track);
-        canvas.fillSmoothRoundRect(BarX, CardY + 14 + static_cast<int>(position * static_cast<float>(Height - length)),
-                                   4, length, 2, _theme.accent);
+        gfx::fillSmoothRoundRect(canvas, BarX, CardY + 14, 4, Height, 2, _theme.track);
+        gfx::fillSmoothRoundRect(canvas, BarX,
+                                 CardY + 14 + static_cast<int>(position * static_cast<float>(Height - length)), 4,
+                                 length, 2, _theme.accent);
     }
 }
 

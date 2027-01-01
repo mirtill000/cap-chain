@@ -5,6 +5,7 @@
  */
 #include "app_tuner.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <M5GFX.h>
 #include <algorithm>
 #include <apps/app_alarms/alarm_service.h>
@@ -158,12 +159,12 @@ void AppTuner::drawGauge(lgfx::LGFX_Sprite& canvas, std::uint32_t background, bo
         const float angle = static_cast<float>(mark) / 5.0F * Degrees;
         const auto from   = motion_game::around(angle, mark == 0 ? 90.0F : 98.0F, Middle, CenterY);
         const auto to     = motion_game::around(angle, 106.0F, Middle, CenterY);
-        canvas.drawWideLine(from.x, from.y, to.x, to.y, mark == 0 ? 3.0F : 1.8F, text);
+        gfx::drawWideLine(canvas, from.x, from.y, to.x, to.y, mark == 0 ? 3.0F : 1.8F, text);
     }
     if (_note) {
         const auto place = motion_game::around(_needle / GaugeCents * Degrees, 98.0F, Middle, CenterY);
-        canvas.fillSmoothCircle(place.x, place.y, 13, background);
-        canvas.fillSmoothCircle(place.x, place.y, 10, tuned ? TunedNeedle : NeedleColor);
+        gfx::fillSmoothCircle(canvas, place.x, place.y, 13, background);
+        gfx::fillSmoothCircle(canvas, place.x, place.y, 10, tuned ? TunedNeedle : NeedleColor);
     }
 }
 
@@ -176,7 +177,7 @@ void AppTuner::drawStrings(lgfx::LGFX_Sprite& canvas, std::uint32_t background) 
         const int x       = Middle + (2 * index - count + 1) * 17;
         const bool active = _note && static_cast<std::size_t>(index) == _string;
         const auto color  = active ? (tuned ? TunedNeedle : NeedleColor) : SurfaceColor;
-        canvas.fillSmoothCircle(x, 189, 15, color);
+        gfx::fillSmoothCircle(canvas, x, 189, 15, color);
         write(canvas, tuner::nameOf(instrument.notes[static_cast<std::size_t>(index)]), x, 189, SmallFont,
               active ? SurfaceColor : TextColor, color);
     }
