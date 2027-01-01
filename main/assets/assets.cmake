@@ -19,6 +19,7 @@ set(CHAIN_CAPTAIN_ASSET_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_ble_trackers.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_bricks.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_daily_challenge.c"
+    "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_deep_dive.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_defuse.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_dice.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_duel.c"

@@ -13,6 +13,7 @@
 #include "app_ble_trackers/app_ble_trackers.h"
 #include "app_bricks/app_bricks.h"
 #include "app_daily_challenge/app_daily_challenge.h"
+#include "app_deep_dive/app_deep_dive.h"
 #include "app_defuse/app_defuse.h"
 #include "app_dice/app_dice.h"
 #include "app_duel/app_duel.h"

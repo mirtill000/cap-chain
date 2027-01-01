@@ -67,6 +67,7 @@ extern "C" void app_main(void)
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppDailyChallenge>());
     launcher::installInFolder(launcher::Folder::Games, std::make_unique<AppTrophies>());
     launcher::installInFolder(launcher::Folder::Motion, std::make_unique<AppTinyPlanet>());
+    launcher::installInFolder(launcher::Folder::Motion, std::make_unique<AppDeepDive>());
     launcher::installInFolder(launcher::Folder::Motion, std::make_unique<AppGoneFishing>());
     launcher::installInFolder(launcher::Folder::Motion, std::make_unique<AppMoonLander>());
     launcher::installInFolder(launcher::Folder::Motion, std::make_unique<AppSkiSlalom>());

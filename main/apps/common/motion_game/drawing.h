@@ -23,6 +23,10 @@ Point around(float degrees, float radius, int x, int y);
 
 // Like the canvas. Empty without memory.
 std::unique_ptr<lgfx::LGFX_Sprite> createSprite(int width, int height);
+// Whether something with this radius around a point can be seen.
+bool shows(float x, float y, float radius);
+// A circle with soft edges around a point between the pixels. Nothing is done when it is out of the screen.
+void drawDot(lgfx::LGFX_Sprite& canvas, float x, float y, float radius, std::uint32_t color);
 rotated_picture::Picture pictureOf(lgfx::LGFX_Sprite& sprite);
 
 void write(lgfx::LGFX_Sprite& canvas, const char* text, int x, int y, const lgfx::IFont& font, std::uint32_t color,

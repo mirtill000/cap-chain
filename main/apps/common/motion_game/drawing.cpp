@@ -36,6 +36,20 @@ rotated_picture::Picture pictureOf(lgfx::LGFX_Sprite& sprite)
             (sprite.getColorDepth() & lgfx::color_depth_t::nonswapped) == 0};
 }
 
+bool shows(float x, float y, float radius)
+{
+    constexpr float Size = 240.0F;
+    return x + radius >= 0.0F && y + radius >= 0.0F && x - radius < Size && y - radius < Size;
+}
+
+void drawDot(lgfx::LGFX_Sprite& canvas, float x, float y, float radius, std::uint32_t color)
+{
+    if (shows(x, y, radius)) {
+        canvas.fillSmoothCircle(static_cast<int>(std::lround(x)), static_cast<int>(std::lround(y)),
+                                static_cast<int>(std::lround(radius)), color);
+    }
+}
+
 void write(lgfx::LGFX_Sprite& canvas, const char* text, int x, int y, const lgfx::IFont& font, std::uint32_t color,
            std::uint32_t background, lgfx::textdatum_t datum)
 {
