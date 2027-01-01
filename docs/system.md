@@ -71,9 +71,9 @@ Likely cause, to be confirmed on the device. Compiled and seen in the simulator;
 Versions 0.21.0 and 0.30.0, requested by the user. Compiled and seen in the simulator, to be tried on the device. Screenshots in
 `docs/ui/menu/`.
 
-| Folder | Apps, in order (0.30.0) |
+| Folder | Apps, in order |
 |---|---|
-| Daily | Weather, Alarm & Timer, Assistant, Lists, Pomodoro, Night Clock, Voice Memos, QR Codes |
+| Daily | Weather, Alarm & Timer, Assistant, Lists, Pomodoro, Night Clock, Quick Notes, Voice Memos, QR Codes |
 | Control | Remotes, Quick Keys, Universal Remote, BLE Remote, IR Copy, IR Analyzer |
 | Lab | Wi-Fi Scan, Wi-Fi Signal, Wi-Fi Channels, Wi-Fi Guard, LAN Devices, LAN Ports, BLE Scan, BLE Finder, BLE Trackers, Beacon Reader |
 | Tools | Light, Stopwatch, Bubble Level, Motion Guard, Tuner, Sound Maker, Spectrum, Noise |
@@ -84,6 +84,8 @@ Versions 0.21.0 and 0.30.0, requested by the user. Compiled and seen in the simu
 | Games, Two Players | Duel, Sea Battle, Liar's Dice, Ring Pong, Sumo, Tug of Worlds, Safe Heist, Defuse, Blind Pilot, Pet Visit: with another device (`docs/two-player-games.md`) |
 | Settings | Update, Motion Test and I2C Scan are opened from here and come back here |
 
+- 0.42.2: Quick Notes is in Daily, no longer alone in front of the menu, at the request of the user. The menu begins with Favorites. Notes, reminders,
+  favorites, tiles and held buttons stay as they were: apps are found by name.
 - 0.41.0: Deep Dive in Motion, now with 11 items; Blind Pilot, Liar's Dice and Tug of Worlds in Two Players, in the same order as on the StopWatch.
 - 0.40.0: Sand Art and Beat Tap removed at the request of the user. A favorite, a tile or a held button that names a removed app is
   skipped, without errors; the saved choice is not changed.

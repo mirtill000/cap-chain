@@ -26,7 +26,6 @@ void setup()
     uitk::ui_hal::on_get_tick([]() { return GetHAL().millis(); });
 
     GetMooncake().installApp(std::make_unique<AppLauncher>());
-    GetMooncake().installApp(std::make_unique<AppRecorder>());
     GetMooncake().installApp(std::make_unique<AppSettings>());
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppWeather>());
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppAlarms>());
@@ -34,6 +33,7 @@ void setup()
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppLists>());
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppPomodoroTimer>());
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppNightClock>());
+    launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppRecorder>());
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppVoiceMemos>());
     launcher::installInFolder(launcher::Folder::Daily, std::make_unique<AppQr>());
     // Everything that commands other devices.

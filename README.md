@@ -32,7 +32,7 @@ touch, no account.
 | Assistant | hold OK and speak: answers, lists, notes, alarms and reminders, with Gemini and your own API key |
 | Lists | shopping, things to do and notes, also written from the phone |
 | Pomodoro, Night Clock | focus by flipping the device, and a dim clock for the night |
-| Voice Memos, Quick Notes | recordings of up to five minutes, and three quick ones |
+| Quick Notes, Voice Memos | three quick recordings with reminders, and longer ones of up to five minutes |
 | QR Codes | guest Wi-Fi, contacts and links to scan with a phone |
 
 ### Control

@@ -53,6 +53,7 @@ Minimum heap measured on the device; the simulator does not test it.
 | 0.41.0, Deep Dive, Blind Pilot, Liar's Dice, Tug of Worlds | 2961232 | 5242880 (ota_0 / ota_1) | 56.5% | with the radio on, in the log: to report | to report |
 | 0.42.0, speed (`docs/speed.md`) | 2971104 | 5242880 (ota_0 / ota_1) | 56.7% | with the radio on, in the log: to report | to report |
 | 0.42.1, background of Tug of Worlds | 2971792 | 5242880 (ota_0 / ota_1) | 56.7% | with the radio on, in the log: to report | to report |
+| 0.42.2, Quick Notes in Daily | 2971776 | 5242880 (ota_0 / ota_1) | 56.7% | with the radio on, in the log: to report | to report |
 
 Since Phase 2 the firmware writes the minimum heap in the serial log 15 s after startup (`HAL-OTA: running ...`).
 When Wi-Fi Scan closes it writes the free internal heap, the largest block and the minimum (`HAL-WIFI-SCAN: stopped ...`): these

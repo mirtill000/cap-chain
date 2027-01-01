@@ -17,7 +17,7 @@ RADIUS = 28
 
 # A picture, or the place of one in a row of four: "two-players/sumo.png:0".
 STRIPS = {
-    "home": ["dashboard/weather", "menu/r4", "aquarium/rays", "phase11/snow_globe", "phase11/night_menu"],
+    "home": ["dashboard/weather", "menu/r3", "aquarium/rays", "phase11/snow_globe", "phase11/night_menu"],
     "daily": ["phase6/weather", "phase9/alarms_list", "phase12/assistant_answer", "phase12/lists_items",
               "phase10/night_clock"],
     "control": ["universal/tv", "quick-keys/keys", "phase3/remote", "phase7/ble_remote", "phase8/ir_analyzer_nec"],

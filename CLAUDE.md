@@ -74,7 +74,7 @@ Update this section before every interruption: what is halfway, what blocks, nex
 - `README.md` is the home of the project on GitHub, for who does not know it: a new app goes in its table too. Its strips of pictures come from
   `docs/ui/` with `tools/readme_images.py`.
 - **Towards 1.0:** the user has to choose among the proposals of `docs/version-1.0.md`.
-- **Next step:** the user was installing 0.24.0, outcome not reported; 0.35.0 being installed on 2026-12-28, outcome to ask; 0.38.0 is on the device; 0.41.0 (it contains 0.40.0) is on the device, the user notices slow pictures: 0.42.1 (`docs/speed.md`) answers, ok to its flash to ask; 0.41.0 on
+- **Next step:** the user was installing 0.24.0, outcome not reported; 0.35.0 being installed on 2026-12-28, outcome to ask; 0.38.0 is on the device; 0.41.0 (it contains 0.40.0) is on the device, the user notices slow pictures: 0.42.2 (`docs/speed.md`; Quick Notes moved to Daily) answers, ok to its flash to ask; 0.41.0 on
   `capitano` since 2027-01-01 with the ok of the user (0.26.0 to
   0.29.0 not reported). Tests of 0.30.0 in `docs/system.md`, Menu. Tests of 0.29.0 in `docs/shortcuts.md`. Tests of 0.28.0 in `docs/review-0.28.0.md`. Tests of Water and Pet
   in row Q. Tests of `docs/lan-ports.md` and `docs/phase-11.md`, first of all Power Save (the sleep of the processor cannot be
@@ -189,7 +189,7 @@ Update this section before every interruption: what is halfway, what blocks, nex
   `main/apps/app_settings/view/menu/`).
 - PREV/NEXT scroll, OK confirms, a short press of the red button = Home. Nothing else on the red button.
 - First screen: the dashboard (`main/apps/app_launcher/view/dashboard.cpp`). The red button in the menu returns there.
-- Menu, in the order asked by the user: Quick Notes (the original Recorder), Favorites, the folders Daily, Control (since 0.30.0),
+- Menu, in the order asked by the user: Favorites, the folders Daily (since 0.42.2 with Quick Notes, the original Recorder), Control (since 0.30.0),
   Lab, Tools and Games, which open the same carousel with their own apps, and Settings last. The content of each one is in
   `docs/system.md`; no more than about 10 items in a list. Whoever renames an app should update `RenamedApps` in `shortcut.cpp`. Chain IoT
   was removed (last commit: `e322145`).
