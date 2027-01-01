@@ -156,6 +156,13 @@
             "height": 100
         },
         {
+            "source": "images/apps/liars_dice.svg",
+            "symbol": "image_app_liars_dice",
+            "format": "GFX_INDEXED_RUNS",
+            "width": 100,
+            "height": 100
+        },
+        {
             "source": "images/apps/safe_heist.svg",
             "symbol": "image_app_safe_heist",
             "format": "GFX_INDEXED_RUNS",

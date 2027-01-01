@@ -195,5 +195,6 @@ capitano_test(duo_games_test
     "${ROOT}/main/apps/app_pet_visit/visit_rules.cpp"
     "${ROOT}/main/apps/app_sumo/sumo_rules.cpp"
     "${ROOT}/main/apps/app_defuse/defuse_rules.cpp"
+    "${ROOT}/main/apps/app_liars_dice/liars_rules.cpp"
     "${ROOT}/main/apps/app_pet/pet.cpp"
 )

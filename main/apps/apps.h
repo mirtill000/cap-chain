@@ -29,6 +29,7 @@
 #include "app_lan_devices/app_lan_devices.h"
 #include "app_lan_ports/app_lan_ports.h"
 #include "app_launcher/app_launcher.h"
+#include "app_liars_dice/app_liars_dice.h"
 #include "app_light/app_light.h"
 #include "app_lighthouse/app_lighthouse.h"
 #include "app_lists/app_lists.h"

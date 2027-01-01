@@ -92,6 +92,7 @@ void setup()
     // With another Capitano nearby.
     launcher::installInFolder(launcher::Folder::Duo, std::make_unique<AppDuel>());
     launcher::installInFolder(launcher::Folder::Duo, std::make_unique<AppSeaBattle>());
+    launcher::installInFolder(launcher::Folder::Duo, std::make_unique<AppLiarsDice>());
     launcher::installInFolder(launcher::Folder::Duo, std::make_unique<AppRingPong>());
     launcher::installInFolder(launcher::Folder::Duo, std::make_unique<AppSumo>());
     launcher::installInFolder(launcher::Folder::Duo, std::make_unique<AppSafeHeist>());

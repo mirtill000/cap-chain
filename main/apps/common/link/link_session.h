@@ -42,6 +42,7 @@ enum class GameId : std::uint8_t {
     Sumo,
     Defuse,
     BlindPilot,
+    LiarsDice,
 };
 
 struct Packet {

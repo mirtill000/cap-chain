@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <apps/app_defuse/defuse_rules.h>
 #include <apps/app_duel/duel_rules.h>
+#include <apps/app_liars_dice/liars_rules.h>
 #include <apps/app_pet_visit/visit_rules.h>
 #include <apps/app_ring_pong/ring_rules.h>
 #include <apps/app_sea_battle/sea_rules.h>
@@ -508,11 +509,132 @@ void testDefuse()
     }
 }
 
+// What one thinks: how many dice of a face there are, with its own and a third of the others. Sometimes it lies.
+void liarsTurn(liars_dice::Rules& rules, int brave, int& lies)
+{
+    using namespace liars_dice;
+    const auto guess = [&rules](int face) {
+        int mine = 0;
+        for (int index = 0; index < rules.myDice(); ++index) {
+            const int die = rules.mine()[static_cast<std::size_t>(index)];
+            mine += die == face || die == 1 ? 1 : 0;
+        }
+        return static_cast<double>(mine) + rules.theirDice() / 3.0;
+    };
+    if (rules.canCall() && (!rules.least() || rules.last().count > guess(rules.last().face) + 1.0 + brave * 0.1)) {
+        CHECK(rules.call() == ICall);
+        return;
+    }
+    Bid best     = *rules.least();
+    double value = -99.0;
+    for (int face = FirstFace; face <= LastFace; ++face) {
+        if (const auto bid = rules.leastOf(face)) {
+            const double good = guess(face) - bid->count + static_cast<double>(generator() % 100U) / 60.0;
+            if (good > value) {
+                value = good;
+                best  = *bid;
+            }
+        }
+    }
+    lies += rules.countOf(best.face) < best.count ? 1 : 0;
+    CHECK(rules.bid(best) == IBid);
+}
+
+void testLiars()
+{
+    using namespace liars_dice;
+    int won[2] = {}, hands = 0, bids = 0, lies = 0, caught = 0, calls = 0, faces[7] = {};
+    for (std::uint32_t seed = 1; seed <= 3000; ++seed) {
+        Rules rules[2];
+        Mail<Bytes> mail[2];
+        const bool host_first = seed % 2U == 0;
+        rules[0].start(seed * 2654435761U | 1U, true, host_first);
+        rules[1].start(seed * 2654435761U | 1U, false, !host_first);
+        int shown[2] = {};
+        int now      = 0;
+        for (; now < 20000; ++now) {
+            for (int side = 0; side < 2; ++side) {
+                auto& mine = rules[side];
+                Bytes bytes;
+                while (mail[side].take(now, bytes)) {
+                    mine.receive(bytes);
+                }
+                if (mine.myTurn() && generator() % 5U == 0) {
+                    const int before = lies;
+                    liarsTurn(mine, static_cast<int>(generator() % 10U), lies);
+                    bids += mine.phase() == Phase::Bidding ? 1 : 0;
+                    if (mine.phase() == Phase::Shown) {
+                        ++calls;
+                        caught += mine.handWon() ? 1 : 0;
+                        CHECK(before == lies);
+                    }
+                } else if (mine.phase() == Phase::Shown && ++shown[side] > 10 + static_cast<int>(generator() % 20U)) {
+                    shown[side] = 0;
+                    mine.next();
+                    if (side == 0 && mine.phase() == Phase::Bidding) {
+                        ++hands;
+                        for (int index = 0; index < mine.myDice(); ++index) {
+                            ++faces[mine.mine()[static_cast<std::size_t>(index)]];
+                        }
+                    }
+                }
+                if (auto told = mine.takeNews()) {
+                    mail[1 - side].put(now, 1 + static_cast<int>(generator() % 4U), *told);
+                }
+            }
+            if (rules[0].hand() == rules[1].hand()) {
+                CHECK(rules[0].mine() == rules[1].their() && rules[1].mine() == rules[0].their());
+            }
+            if (rules[0].phase() == Phase::Over && rules[1].phase() == Phase::Over) {
+                break;
+            }
+        }
+        CHECK(rules[0].phase() == Phase::Over && rules[1].phase() == Phase::Over);
+        CHECK(rules[0].points() == rules[1].theirPoints() && rules[1].points() == rules[0].theirPoints());
+        CHECK(rules[0].won() != rules[1].won());
+        ++won[rules[0].won() ? 0 : 1];
+    }
+    std::printf("liar's dice: %d and %d wins, %.1f bids for a hand, %d%% false, %d%% of the calls right\n", won[0],
+                won[1], double(bids) / (hands + 3000), lies * 100 / bids, caught * 100 / calls);
+    CHECK(won[0] > 1350 && won[1] > 1350);
+    int all = 0;
+    for (const int face : faces) {
+        all += face;
+    }
+    for (int face = 1; face <= 6; ++face) {
+        CHECK_NEAR(faces[face] / double(all), 1.0 / 6.0, 0.01);
+    }
+
+    Rules rules;
+    rules.start(5, true, true);
+    CHECK(!rules.canCall() && rules.call() == 0);
+    CHECK((*rules.least() == Bid{1, 2}) && !rules.allowed({1, 1}) && !rules.allowed({11, 3}) && !rules.allowed({1, 7}));
+    CHECK(rules.bid({3, 4}) == IBid && rules.bid({4, 4}) == 0);
+    CHECK(rules.receive({1, 1, 3, 4}) == 0 && rules.receive({1, 2, 4, 4}) == 0);
+    CHECK(rules.receive({1, 1, 3, 5}) == TheyBid && rules.canCall());
+    CHECK((*rules.least() == Bid{3, 6}) && (*rules.leastOf(5) == Bid{4, 5}) && (*rules.leastOf(2) == Bid{4, 2}));
+    CHECK(rules.bid({10, 6}) == IBid);
+    CHECK(rules.receive({2, 1}) == TheyCall && rules.phase() == Phase::Shown);
+    // Nonsense from the radio.
+    for (int count = 0; count < 20000; ++count) {
+        Bytes bytes(generator() % 6U);
+        std::generate(bytes.begin(), bytes.end(), []() { return static_cast<std::uint8_t>(generator() % 7U); });
+        rules.receive(bytes);
+        CHECK(rules.dice() >= 5 && rules.dice() <= 10);
+        if (rules.myTurn() && rules.least()) {
+            rules.bid(*rules.least());
+        } else if (rules.phase() == Phase::Over) {
+            rules.start(static_cast<std::uint32_t>(count), false, false);
+        }
+    }
+}
+
 }  // namespace
 
 int main()
 {
     testDuel();
+    testLiars();
     testSea();
     testRing();
     testPet();
