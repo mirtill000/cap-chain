@@ -26,7 +26,7 @@ void imuUpdate(std::uint32_t now);
 esp_err_t rgbInit();
 // In standby both LEDs, the colored one and the green one of the power chip, are off whatever the apps ask.
 void ledsSetDark(bool dark);
-// Looks at them every few seconds of standby.
+// Called by the main loop: tries again what did not arrive, and looks at them every few seconds of standby.
 void ledsCheck();
 esp_err_t irInit();
 esp_err_t displayBlankBacklight();
@@ -82,6 +82,10 @@ void powerButtonWoke();
 void buttonsEnableWake();
 
 i2c_master_bus_handle_t i2cBus();
+// One message to the chip that drives the LED, and one byte from the power chip. What is lost is for the caller: the
+// libraries wait 50 ms before they try again, and a game stops for that time.
+bool ioeSend(std::uint8_t first, const std::uint8_t* data, std::size_t size);
+bool pmicRead(std::uint8_t address, std::uint8_t& value);
 M5PM1* pmic();
 M5IOE1* ioe();
 

@@ -19,14 +19,16 @@
 #include <esp_heap_caps.h>
 #include <esp_log.h>
 #include <freertos/FreeRTOS.h>
+#include <freertos/semphr.h>
 #include <freertos/task.h>
 #include <lgfx/v1/panel/Panel_LCD.hpp>
 #include <lvgl.h>
 #include <sdkconfig.h>
 #include <algorithm>
 #include <cassert>
+#include <cstring>
 
-#if !CONFIG_COMPILER_OPTIMIZATION_SIZE || !CONFIG_PM_ENABLE
+#if !CONFIG_COMPILER_OPTIMIZATION_SIZE || !CONFIG_PM_ENABLE || !CONFIG_SPIRAM_XIP_FROM_PSRAM
 #error \
     "sdkconfig.defaults has changed: delete sdkconfig.capitano (PlatformIO) or sdkconfig (idf.py), then build again. Your data on the device is not involved."
 #endif
@@ -296,39 +298,128 @@ public:
         setPanel(&_panel);
     }
 
-    void startPixelsTransfer(const std::uint8_t* data, std::size_t size)
+    void beginPicture()
     {
-        waitPixelsTransfer();
         startWrite();
         setWindow(0, 0, DisplayWidth - 1, DisplayHeight - 1);
+    }
 
+    // The next part of the picture, in memory that DMA can read. It waits for the part before.
+    void sendPart(const std::uint8_t* data, std::size_t size)
+    {
         // The queue path keeps the S3's mandatory 32 KB SPI segments adjacent,
         // without the task delays used by M5GFX's regular large-DMA path.
         _bus.addDMAQueue(data, static_cast<std::uint32_t>(size));
         _bus.execDMAQueue();
-        _transfer_pending = true;
     }
 
-    void waitPixelsTransfer()
+    void waitPart()
     {
-        if (!_transfer_pending) {
-            return;
-        }
+        _bus.wait();
+    }
+
+    void endPicture()
+    {
         waitDMA();
         endWrite();
-        _transfer_pending = false;
     }
 
 private:
     Jd9853Panel _panel;
     lgfx::Bus_SPI _bus;
-    bool _transfer_pending = false;
 };
 
 ChainCaptainDisplay LcdDisplay;
 lgfx::LGFX_Sprite LcdCanvas{&LcdDisplay};
 void* LcdFrameBuffer = nullptr;
 bool panel_powered   = true;
+
+// Sends the pictures from a task on the other core: 11 ms each, in which the next one is already being made. The copy
+// is in the large memory, that DMA does not read here: it goes through two small parts of the internal one in turn.
+class PictureSender {
+public:
+    // Without memory for it the pictures are sent as before, by who draws them.
+    bool start()
+    {
+        constexpr std::uint32_t StackSize = 3 * 1024;
+        // Under the sound, and away from the main loop and the radio.
+        constexpr UBaseType_t Priority = 4;
+        constexpr BaseType_t Core      = 1;
+        _copy = static_cast<std::uint8_t*>(heap_caps_aligned_alloc(64, FrameBufferBytes, MALLOC_CAP_SPIRAM));
+        for (auto& part : _parts) {
+            part =
+                static_cast<std::uint8_t*>(heap_caps_aligned_alloc(4, PartBytes, MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA));
+        }
+        _idle = xSemaphoreCreateBinary();
+        if (_copy != nullptr && _parts[0] != nullptr && _parts[1] != nullptr && _idle != nullptr) {
+            xSemaphoreGive(_idle);
+            if (xTaskCreatePinnedToCore([](void* self) { static_cast<PictureSender*>(self)->run(); }, "picture",
+                                        StackSize, this, Priority, &_task, Core) == pdPASS) {
+                return true;
+            }
+        }
+        _task = nullptr;
+        heap_caps_free(_copy);
+        heap_caps_free(_parts[0]);
+        heap_caps_free(_parts[1]);
+        if (_idle != nullptr) {
+            vSemaphoreDelete(_idle);
+            _idle = nullptr;
+        }
+        return false;
+    }
+
+    void send(const void* picture)
+    {
+        if (_task == nullptr) {
+            LcdDisplay.beginPicture();
+            LcdDisplay.sendPart(static_cast<const std::uint8_t*>(picture), FrameBufferBytes);
+            LcdDisplay.endPicture();
+            return;
+        }
+        xSemaphoreTake(_idle, portMAX_DELAY);
+        std::memcpy(_copy, picture, FrameBufferBytes);
+        xTaskNotifyGive(_task);
+    }
+
+    // To be called before anything else is said to the panel.
+    void wait()
+    {
+        if (_task != nullptr) {
+            xSemaphoreTake(_idle, portMAX_DELAY);
+            xSemaphoreGive(_idle);
+        }
+    }
+
+private:
+    static constexpr std::size_t PartRows  = 8;
+    static constexpr std::size_t PartBytes = PartRows * DisplayWidth * sizeof(std::uint16_t);
+    static_assert(FrameBufferBytes % PartBytes == 0);
+
+    void run()
+    {
+        while (true) {
+            ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+            LcdDisplay.beginPicture();
+            for (std::size_t at = 0; at < FrameBufferBytes; at += PartBytes) {
+                // One is filled while the other one goes.
+                auto* part = _parts[at / PartBytes % 2];
+                std::memcpy(part, _copy + at, PartBytes);
+                LcdDisplay.waitPart();
+                LcdDisplay.sendPart(part, PartBytes);
+            }
+            LcdDisplay.endPicture();
+            xSemaphoreGive(_idle);
+        }
+    }
+
+    std::uint8_t* _copy     = nullptr;
+    std::uint8_t* _parts[2] = {};
+    SemaphoreHandle_t _idle = nullptr;
+    TaskHandle_t _task      = nullptr;
+};
+
+PictureSender picture_sender;
 
 bool setIoeOutput(M5IOE1* device, std::uint8_t pin, bool enabled)
 {
@@ -453,6 +544,10 @@ esp_err_t displayInit()
         return ESP_FAIL;
     }
 
+    if (!picture_sender.start()) {
+        ESP_LOGW(Tag, "no memory to send the pictures in the background");
+    }
+
     ESP_LOGI(Tag, "display initialized");
     return ESP_OK;
 }
@@ -482,8 +577,7 @@ void Hal::presentGfx()
         return;
     }
     _busy_at = millis();
-    LcdDisplay.startPixelsTransfer(static_cast<const std::uint8_t*>(LcdCanvas.getBuffer()), FrameBufferBytes);
-    LcdDisplay.waitPixelsTransfer();
+    picture_sender.send(LcdCanvas.getBuffer());
 #if CHAIN_CAPTAIN_DISPLAY_FPS_DEBUG
     GetHAL().recordDisplayFrame();
 #endif
@@ -526,7 +620,7 @@ void Hal::setDisplayAsleep(bool asleep)
         // Dark before the panel loses its picture.
         _light_waiting = false;
         hal::internal::displayBlankBacklight();
-        LcdDisplay.waitPixelsTransfer();
+        picture_sender.wait();
         LcdDisplay.setSleep(true);
         _display_slept_at = millis();
         return;
@@ -556,7 +650,7 @@ void Hal::setDisplayAsleep(bool asleep)
 // The buttons are read in the meantime.
 void Hal::updateDisplay(std::uint32_t now)
 {
-    if (_display_asleep && !hal::internal::isDeepResting()) {
+    if (!hal::internal::isDeepResting()) {
         hal::internal::ledsCheck();
     }
     if (!_light_waiting) {
@@ -575,7 +669,7 @@ bool Hal::setDisplayRotation(int rotation)
         return false;
     }
 
-    LcdDisplay.waitPixelsTransfer();
+    picture_sender.wait();
     LcdDisplay.setRotation(rotation);
     _display_rotation = rotation;
     return true;

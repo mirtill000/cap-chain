@@ -9,6 +9,7 @@
 
 #include <M5IOE1.h>
 #include <M5PM1.h>
+#include <array>
 #include <esp_log.h>
 #include <esp_timer.h>
 
@@ -23,6 +24,7 @@ constexpr std::uint8_t GreenChannel = M5IOE1_PWM_CH2;
 constexpr std::uint8_t BlueChannel  = M5IOE1_PWM_CH1;
 constexpr int Tries                 = 3;
 constexpr std::int64_t CheckUs      = 2500 * 1000;
+constexpr std::int64_t AgainUs      = 20 * 1000;
 
 // In standby.
 bool dark               = false;
@@ -56,6 +58,20 @@ bool setDuties(M5IOE1* device, std::uint8_t red, std::uint8_t green, std::uint8_
 {
     return setDuty(device, RedChannel, red) && setDuty(device, GreenChannel, green) &&
            setDuty(device, BlueChannel, blue);
+}
+
+// The same registers that the library writes, without its pauses and without reading them back: a game is waiting.
+bool sendColor(std::uint8_t red, std::uint8_t green, std::uint8_t blue)
+{
+    const auto send = [](std::uint8_t channel, std::uint8_t value) {
+        const auto duty                        = static_cast<std::uint16_t>(toDuty(value) * 0x0FFF / 100);
+        const std::array<std::uint8_t, 2> data = {
+            static_cast<std::uint8_t>(duty & 0xFFU),
+            static_cast<std::uint8_t>(duty >> 8U | (value > 0 ? static_cast<unsigned>(M5IOE1_PWM_ENABLE) : 0U))};
+        return hal::internal::ioeSend(static_cast<std::uint8_t>(M5IOE1_REG_PWM1_DUTY_L + channel * 2), data.data(),
+                                      data.size());
+    };
+    return send(RedChannel, red) && send(GreenChannel, green) && send(BlueChannel, blue);
 }
 
 // The green one near the USB port. The bus can lose a message: what the chip answers is what counts.
@@ -113,10 +129,19 @@ void ledsSetDark(bool is_dark)
 
 void ledsCheck()
 {
-    if (!dark || esp_timer_get_time() - checked_at < CheckUs) {
+    const std::int64_t now = esp_timer_get_time();
+    if (!dark) {
+        if (!color_done && now - checked_at >= AgainUs) {
+            const auto& color = GetHAL().getRgbColor();
+            checked_at        = now;
+            color_done        = sendColor(color.red, color.green, color.blue);
+        }
         return;
     }
-    checked_at          = esp_timer_get_time();
+    if (now - checked_at < CheckUs) {
+        return;
+    }
+    checked_at          = now;
     auto* power         = pmic();
     std::uint8_t config = 0;
     if (power == nullptr || power->getPowerConfig(&config) != M5PM1_OK || (config & M5PM1_PWR_CFG_LED_CTRL) != 0) {
@@ -133,10 +158,14 @@ void ledsCheck()
 bool Hal::setRgbColor(std::uint8_t red, std::uint8_t green, std::uint8_t blue)
 {
     // In standby it is only remembered, and shown with the display.
-    auto* device = dark ? nullptr : hal::internal::ioe();
-    if (!dark && (device == nullptr || !setDuties(device, red, green, blue))) {
+    if (!dark && hal::internal::ioe() == nullptr) {
         return false;
     }
     _rgb_color = {.red = red, .green = green, .blue = blue};
+    if (!dark) {
+        // What is lost is sent again by the main loop.
+        checked_at = esp_timer_get_time();
+        color_done = sendColor(red, green, blue);
+    }
     return true;
 }

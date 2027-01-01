@@ -11,6 +11,7 @@
 #include <M5IOE1.h>
 #include <M5PM1.h>
 #include <algorithm>
+#include <array>
 #include <driver/gpio.h>
 #include <esp_check.h>
 #include <esp_log.h>
@@ -54,6 +55,23 @@ void wakeChip(Chip& chip)
         chip.sendWakeSignal();
         vTaskDelay(pdMS_TO_TICKS(10));
     }
+}
+
+// Beside those of the libraries, for the messages that cannot wait.
+i2c_master_dev_handle_t quick_ioe  = nullptr;
+i2c_master_dev_handle_t quick_pmic = nullptr;
+constexpr int QuickTimeoutMs       = 5;
+// Readings of the power source in a row.
+constexpr int MaximumLost = 3;
+
+i2c_master_dev_handle_t addQuick(std::uint8_t address)
+{
+    i2c_device_config_t config     = {};
+    config.dev_addr_length         = I2C_ADDR_BIT_LEN_7;
+    config.device_address          = address;
+    config.scl_speed_hz            = 100000;
+    i2c_master_dev_handle_t device = nullptr;
+    return i2c_master_bus_add_device(i2c_bus, &config, &device) == ESP_OK ? device : nullptr;
 }
 
 bool setIoeOutput(std::uint8_t pin, bool enabled, bool verify)
@@ -136,6 +154,9 @@ esp_err_t powerInit()
         return ESP_FAIL;
     }
 
+    quick_ioe  = addQuick(IoeAddress);
+    quick_pmic = addQuick(M5PM1_DEFAULT_ADDR);
+
     ESP_LOGI(Tag, "power initialized, external rails and IR are off");
     return ESP_OK;
 }
@@ -143,6 +164,23 @@ esp_err_t powerInit()
 i2c_master_bus_handle_t i2cBus()
 {
     return i2c_bus;
+}
+
+bool ioeSend(std::uint8_t first, const std::uint8_t* data, std::size_t size)
+{
+    std::array<std::uint8_t, 5> message{};
+    if (quick_ioe == nullptr || size >= message.size()) {
+        return false;
+    }
+    message[0] = first;
+    std::copy_n(data, size, message.begin() + 1);
+    return i2c_master_transmit(quick_ioe, message.data(), size + 1, QuickTimeoutMs) == ESP_OK;
+}
+
+bool pmicRead(std::uint8_t address, std::uint8_t& value)
+{
+    return quick_pmic != nullptr &&
+           i2c_master_transmit_receive(quick_pmic, &address, 1, &value, 1, QuickTimeoutMs) == ESP_OK;
 }
 
 M5PM1* pmic()
@@ -179,13 +217,18 @@ bool chipsSetIdle(bool idle)
 
 void refreshPowerSource()
 {
-    auto* device           = pmic();
-    m5pm1_pwr_src_t source = M5PM1_PWR_SRC_UNKNOWN;
-    power_source           = PowerSource::Unknown;
-    if (device == nullptr || device->getPowerSource(&source) != M5PM1_OK) {
+    static int lost    = 0;
+    std::uint8_t value = 0;
+    if (pmic() == nullptr || (!pmicRead(M5PM1_REG_PWR_SRC, value) && !pmicRead(M5PM1_REG_PWR_SRC, value))) {
+        // A moment of silence changes nothing.
+        if (++lost > MaximumLost) {
+            power_source = PowerSource::Unknown;
+        }
         return;
     }
-    switch (source) {
+    lost         = 0;
+    power_source = PowerSource::Unknown;
+    switch (static_cast<m5pm1_pwr_src_t>(value & 0x07U)) {
         case M5PM1_PWR_SRC_BAT:
             power_source = PowerSource::Battery;
             break;
