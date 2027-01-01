@@ -13,6 +13,7 @@
 #include <apps/app_ring_pong/ring_rules.h>
 #include <apps/app_sea_battle/sea_rules.h>
 #include <apps/app_sumo/sumo_rules.h>
+#include <apps/app_tug_of_worlds/tug_rules.h>
 #include <cmath>
 #include <deque>
 #include <random>
@@ -629,12 +630,154 @@ void testLiars()
     }
 }
 
+// Goes for what is small and near, or for the other one, and away from what is large.
+tug_of_worlds::Vector tugHand(const tug_of_worlds::Rules& rules, float wrong, bool& dash)
+{
+    using namespace tug_of_worlds;
+    const Vector at = rules.mine().place;
+    Vector goal     = {0.0F, 0.0F};
+    Vector away;
+    float best = 0.0F;
+    for (const auto& body : rules.bodies()) {
+        if (rules.grown(body) < 1.0F) {
+            continue;
+        }
+        const Vector place = rules.placeOf(body);
+        const float far    = std::max(1.0F, std::hypot(place.x - at.x, place.y - at.y) - rules.mine().radius);
+        if (rules.edible(body)) {
+            const float value = body.radius * body.radius / (far + 20.0F);
+            if (far < 160.0F && value > best) {
+                best = value;
+                goal = place;
+            }
+        } else if (far < body.radius + 22.0F) {
+            away.x += (at.x - place.x) / far;
+            away.y += (at.y - place.y) / far;
+        }
+    }
+    const Vector other = rules.their().place;
+    const float far    = std::max(1.0F, std::hypot(other.x - at.x, other.y - at.y));
+    dash               = false;
+    if (rules.canEatThem() && far < 190.0F) {
+        goal = other;
+        dash = far < rules.mine().radius * 2.2F && generator() % 30U == 0;
+    } else if (rules.theyCanEat() && far < rules.their().radius + 75.0F) {
+        away.x += (at.x - other.x) / far * 1.6F;
+        away.y += (at.y - other.y) / far * 1.6F;
+        dash = far < rules.their().radius + 25.0F && generator() % 30U == 0;
+    }
+    const float size = std::max(1.0F, std::hypot(goal.x - at.x, goal.y - at.y));
+    return {std::clamp((goal.x - at.x) / size + away.x + wrong * 0.4F, -1.0F, 1.0F),
+            std::clamp((goal.y - at.y) / size + away.y - wrong * 0.4F, -1.0F, 1.0F)};
+}
+
+void testTug()
+{
+    using namespace tug_of_worlds;
+    constexpr float Step = 1.0F / 60.0F;
+    for (const int lag : {0, 2, 6}) {
+        int won[2] = {}, bouts = 0, eaten = 0, different = 0;
+        long steps = 0, eats = 0, hits = 0;
+        double radius = 0.0, winner = 0.0;
+        for (std::uint32_t seed = 1; seed <= 100; ++seed) {
+            Rules rules[2];
+            Mail<Bytes> news[2], states[2];
+            rules[0].start(seed * 7919U, true);
+            rules[1].start(seed * 7919U, false);
+            float wrong[2] = {};
+            int step       = 0;
+            for (; step < 60 * 400; ++step) {
+                for (int side = 0; side < 2; ++side) {
+                    auto& mine = rules[side];
+                    Bytes bytes;
+                    std::uint16_t events = 0;
+                    while (news[side].take(step, bytes)) {
+                        events |= mine.receive(bytes);
+                    }
+                    while (states[side].take(step, bytes)) {
+                        if (generator() % 10U != 0) {
+                            mine.receiveState(bytes);
+                        }
+                    }
+                    if (step % 20 == 0) {
+                        wrong[side] = static_cast<float>(generator() % 2001U) / 1000.0F - 1.0F;
+                    }
+                    bool dash       = false;
+                    const auto hand = tugHand(mine, wrong[side], dash);
+                    events |= mine.step(hand, dash, Step);
+                    eats += (events & Ate) != 0 ? 1 : 0;
+                    hits += (events & Hit) != 0 ? 1 : 0;
+                    if (side == 0 && (events & (Won | Lost)) != 0) {
+                        ++bouts;
+                        eaten += mine.eaten() ? 1 : 0;
+                        radius += std::min(mine.mine().radius, mine.their().radius);
+                        winner += std::max(mine.mine().radius, mine.their().radius);
+                    }
+                    CHECK(std::hypot(mine.mine().place.x, mine.mine().place.y) <= SpaceRadius);
+                    while (auto told = mine.takeNews()) {
+                        news[1 - side].put(step, lag, *told);
+                    }
+                    if (auto state = mine.state(); step % 2 == 0 && !state.empty()) {
+                        states[1 - side].put(step, lag, state);
+                    }
+                }
+                if (rules[0].phase() == Phase::Over && rules[1].phase() == Phase::Over) {
+                    break;
+                }
+                if (step % 60 == 0 && news[0].items.empty() && news[1].items.empty() &&
+                    rules[0].phase() == Phase::Playing && rules[1].phase() == Phase::Playing) {
+                    for (std::size_t index = 0; index < Rules::BodyCount; ++index) {
+                        const auto& one   = rules[0].bodies()[index];
+                        const auto& other = rules[1].bodies()[index];
+                        different += one.serial != other.serial || one.radius != other.radius ? 1 : 0;
+                    }
+                }
+            }
+            steps += step;
+            CHECK(rules[0].phase() == Phase::Over && rules[1].phase() == Phase::Over);
+            CHECK(rules[0].points() == rules[1].theirPoints() && rules[1].points() == rules[0].theirPoints());
+            CHECK(rules[0].won() != rules[1].won());
+            ++won[rules[0].won() ? 0 : 1];
+        }
+        CHECK(different == 0);
+        std::printf(
+            "worlds, lag %d: %d and %d wins, %.0f s for a bout, %d%% eaten, radius %.0f and %.0f, %.0f eats and "
+            "%.1f hits for each\n",
+            lag, won[0], won[1], steps / 60.0 / bouts, eaten * 100 / bouts, winner / bouts, radius / bouts,
+            eats / 2.0 / bouts, hits / 2.0 / bouts);
+        CHECK(won[0] > 30 && won[1] > 30);
+    }
+    // Nonsense from the radio.
+    for (const bool host : {true, false}) {
+        Rules rules;
+        rules.start(3, host);
+        for (int count = 0; count < 20000; ++count) {
+            Bytes bytes(generator() % 15U);
+            std::generate(bytes.begin(), bytes.end(), []() { return static_cast<std::uint8_t>(generator() % 256U); });
+            if (bytes.size() > 1 && generator() % 2U == 0) {
+                bytes[0] = static_cast<std::uint8_t>(1U + generator() % 2U);
+                bytes[1] = 1;
+            }
+            rules.receive(bytes);
+            rules.receiveState(bytes);
+            rules.step({0.5F, 0.1F}, count % 50 == 0, Step);
+            while (rules.takeNews()) {
+            }
+            CHECK(std::isfinite(rules.mine().place.x) && std::isfinite(rules.their().place.x));
+            if (rules.phase() == Phase::Over) {
+                rules.start(static_cast<std::uint32_t>(count), host);
+            }
+        }
+    }
+}
+
 }  // namespace
 
 int main()
 {
     testDuel();
     testLiars();
+    testTug();
     testSea();
     testRing();
     testPet();
