@@ -74,3 +74,26 @@ partitions, same data.
 | 4 | LED Test and Light: each color, then off | `sendColor()` in `hal_rgb.cpp` |
 | 5 | USB cable in and out: the battery icon follows | `refreshPowerSource()` |
 | 6 | Wi-Fi Scan, BLE Scan, a Voice Memo of five minutes | memory: Check-up, Memory |
+
+## Tug of Worlds, version 0.42.1
+
+Reported by the user on 2027-01-01, version of the firmware not told: Sea Battle 51 (slowest 102 ms), Liar's Dice 42 (109), Tug of Worlds
+35 (114), Blind Pilot 31 (173). "The more worlds I eat, the more I grow and the slower the game becomes."
+
+Cause, found by counting cycles in QEMU with the real sources: a larger planet is seen from farther away, and the red border of the space
+comes on the screen. Each of its pixels needed a hypotenuse, a mix of two colors and a call of the library. In thousands of cycles of the
+emulator, that are good only to compare:
+
+| Radius of the planet | Background before | Background now | Whole picture before | Whole picture now |
+|---|---|---|---|---|
+| 12, at the start | 52 | 15 | 96 | 59 |
+| 30 | 52 | 16 | 99 | 64 |
+| 45 | 75 | 18 | 129 | 72 |
+| 60 | 197 | 28 | 250 | 81 |
+| 80 | 120 | 20 | 167 | 66 |
+
+`gfx::fillDiscGround()` writes each pixel once, without square roots at the border. Compared with the exact formula on 2400 pictures: never more
+than one level of color apart. The rules and the messages are the same.
+
+Status: compiled and seen in the simulator, not tried on the device. To try: a whole bout, growing as much as possible, then Check-up. The speed
+should no longer fall with the size.

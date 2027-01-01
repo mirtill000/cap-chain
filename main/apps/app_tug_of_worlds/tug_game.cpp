@@ -6,10 +6,11 @@
 #include "tug_game.h"
 
 #include <M5GFX.h>
-#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <apps/common/duo_game/feel.h>
+#include <apps/common/gfx/disc_ground.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <apps/common/motion_game/drawing.h>
 #include <array>
 #include <assets/assets.h>
@@ -58,17 +59,6 @@ std::uint32_t scatter(int column, int row)
     auto value = static_cast<std::uint32_t>(column) * 374761393U + static_cast<std::uint32_t>(row) * 668265263U;
     value      = (value ^ (value >> 13U)) * 1274126177U;
     return value ^ (value >> 16U);
-}
-
-std::uint32_t mixed(std::uint32_t from, std::uint32_t to, float part)
-{
-    std::uint32_t color = 0;
-    for (const unsigned shift : {16U, 8U, 0U}) {
-        const auto one   = static_cast<float>(from >> shift & 0xFFU);
-        const auto other = static_cast<float>(to >> shift & 0xFFU);
-        color |= static_cast<std::uint32_t>(std::lround(one + (other - one) * part)) << shift;
-    }
-    return color;
 }
 
 // A planet with a face that looks where it goes. Angry when it can eat the other one, afraid when it can be eaten.
@@ -240,42 +230,12 @@ Vector TugGame::seen(const Vector& place) const
     return {Middle + (place.x - _camera.x) * _zoom, Middle + (place.y - _camera.y) * _zoom};
 }
 
-// The space is larger than the screen and its center can be far out of it: row by row, only what is seen.
 void TugGame::drawSpace(lgfx::LGFX_Sprite& canvas) const
 {
     constexpr float Edge = 3.0F;
     const Vector center  = seen({0.0F, 0.0F});
     const float space    = _rules.space() * _zoom;
-    const auto half      = [](float radius, float down) {
-        return std::abs(down) < radius ? std::sqrt(radius * radius - down * down) : -1.0F;
-    };
-    const auto column = [](float x) { return static_cast<int>(std::clamp(x, 0.0F, static_cast<float>(Size))); };
-    canvas.fillScreen(Outside);
-    for (int y = 0; y < Size; ++y) {
-        const float down  = static_cast<float>(y) - center.y;
-        const float outer = half(space + Edge + 0.5F, down);
-        if (outer < 0.0F) {
-            continue;
-        }
-        const float inner = half(space - 0.5F, down);
-        const int first   = column(std::ceil(center.x - outer));
-        const int last    = column(std::floor(center.x + outer) + 1.0F);
-        const int from    = inner < 0.0F ? last : column(std::ceil(center.x - inner));
-        const int to      = inner < 0.0F ? last : std::max(from, column(std::floor(center.x + inner) + 1.0F));
-        if (to > from) {
-            canvas.fillRect(from, y, to - from, 1, Space);
-        }
-        const auto border = [&](int begin, int end) {
-            for (int x = begin; x < end; ++x) {
-                const float away = std::hypot(static_cast<float>(x) - center.x, down);
-                const float in   = std::clamp(away - space + 0.5F, 0.0F, 1.0F);
-                const float out  = std::clamp(away - space - Edge + 0.5F, 0.0F, 1.0F);
-                canvas.drawPixel(x, y, out > 0.0F ? mixed(Alert, Outside, out) : mixed(Space, Alert, in));
-            }
-        };
-        border(first, from);
-        border(to, last);
-    }
+    gfx::fillDiscGround(canvas, {center.x, center.y, space, Edge, Space, Alert, Outside});
 
     // Far away: they move less than the worlds.
     const float sky_x = _camera.x * _zoom * 0.4F;
