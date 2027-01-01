@@ -6,6 +6,7 @@
 #include "fishing_game.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <apps/common/gfx/image.h>
@@ -102,22 +103,22 @@ void drawCurve(lgfx::LGFX_Sprite& canvas, Point from, Point bend, Point to, floa
                              part * part * static_cast<float>(end));
         };
         const Point next = {mix(from.x, bend.x, to.x), mix(from.y, bend.y, to.y)};
-        canvas.drawWideLine(old.x, old.y, next.x, next.y, first + (last - first) * part, color);
+        gfx::drawWideLine(canvas, old.x, old.y, next.x, next.y, first + (last - first) * part, color);
         old = next;
     }
 }
 
 void drawFloat(lgfx::LGFX_Sprite& canvas, int x, int y, float size)
 {
-    canvas.fillSmoothCircle(x, y, std::max(2, rounded(7.0F * size)), White);
-    canvas.fillSmoothCircle(x, y - rounded(2.0F * size), std::max(2, rounded(5.0F * size)), Float);
+    gfx::fillSmoothCircle(canvas, x, y, std::max(2, rounded(7.0F * size)), White);
+    gfx::fillSmoothCircle(canvas, x, y - rounded(2.0F * size), std::max(2, rounded(5.0F * size)), Float);
 }
 
 void drawPill(lgfx::LGFX_Sprite& canvas, const char* text, int y, std::uint32_t color, std::uint32_t background)
 {
     canvas.setFont(&SmallFont);
     const int width = canvas.textWidth(text) + 30;
-    canvas.fillSmoothRoundRect(Middle - width / 2, y - 15, width, 30, 15, background);
+    gfx::fillSmoothRoundRect(canvas, Middle - width / 2, y - 15, width, 30, 15, background);
     write(canvas, text, Middle, y, SmallFont, color, background);
 }
 
@@ -247,11 +248,11 @@ std::string FishingGame::summary() const
 void FishingGame::drawLake(lgfx::LGFX_Sprite& canvas) const
 {
     canvas.fillRect(0, 0, ScreenSize, Horizon, Sky);
-    canvas.fillSmoothCircle(190, 58, 18, Sun);
-    canvas.fillSmoothCircle(40, Horizon + 40, 72, FarHill);
-    canvas.fillSmoothCircle(150, Horizon + 78, 104, FarHill);
-    canvas.fillSmoothCircle(226, Horizon + 50, 70, NearHill);
-    canvas.fillSmoothCircle(-4, Horizon + 62, 76, NearHill);
+    gfx::fillSmoothCircle(canvas, 190, 58, 18, Sun);
+    gfx::fillSmoothCircle(canvas, 40, Horizon + 40, 72, FarHill);
+    gfx::fillSmoothCircle(canvas, 150, Horizon + 78, 104, FarHill);
+    gfx::fillSmoothCircle(canvas, 226, Horizon + 50, 70, NearHill);
+    gfx::fillSmoothCircle(canvas, -4, Horizon + 62, 76, NearHill);
     canvas.fillRect(0, Horizon, ScreenSize, 42, DeepLake);
     canvas.fillRect(0, Horizon + 42, ScreenSize, ScreenSize - Horizon - 42, Lake);
     // Longer and faster near the pier.
@@ -261,12 +262,12 @@ void FishingGame::drawLake(lgfx::LGFX_Sprite& canvas) const
         const int width  = 14 + rounded(near * 26.0F);
         const float way  = _time * (4.0F + 7.0F * near) + static_cast<float>(index * 97);
         const int x      = static_cast<int>(way) % (ScreenSize + 60) - 50;
-        canvas.fillSmoothRoundRect(x, y, width, 3, 1, Wave);
-        canvas.fillSmoothRoundRect((x + 150) % (ScreenSize + 60) - 50, y + 4, width * 2 / 3, 3, 1, Wave);
+        gfx::fillSmoothRoundRect(canvas, x, y, width, 3, 1, Wave);
+        gfx::fillSmoothRoundRect(canvas, (x + 150) % (ScreenSize + 60) - 50, y + 4, width * 2 / 3, 3, 1, Wave);
     }
     canvas.fillRect(56, PierTop, 128, ScreenSize - PierTop, WoodEdge);
     for (int plank = 0; plank < 3; ++plank) {
-        canvas.fillSmoothRoundRect(52, PierTop + 2 + plank * 13, 136, 10, 4, Wood);
+        gfx::fillSmoothRoundRect(canvas, 52, PierTop + 2 + plank * 13, 136, 10, 4, Wood);
     }
 }
 
@@ -315,9 +316,9 @@ void FishingGame::drawLine(lgfx::LGFX_Sprite& canvas) const
         if (phase == Phase::Bite) {
             const int jump = rounded(std::abs(std::sin(_time * 12.0F)) * 6.0F);
             const int up   = std::max(50, y - 40) - jump;
-            canvas.fillSmoothCircle(x, up, 19, White);
-            canvas.fillSmoothRoundRect(x - 3, up - 11, 6, 14, 3, Danger);
-            canvas.fillSmoothCircle(x, up + 9, 3, Danger);
+            gfx::fillSmoothCircle(canvas, x, up, 19, White);
+            gfx::fillSmoothRoundRect(canvas, x - 3, up - 11, 6, 14, 3, Danger);
+            gfx::fillSmoothCircle(canvas, x, up + 9, 3, Danger);
         }
     } else {
         // The float hangs from the rod.
@@ -335,15 +336,15 @@ void FishingGame::drawTension(lgfx::LGFX_Sprite& canvas) const
     constexpr int Height = 140;
     constexpr int Width  = 20;
     const float tension  = _rules.tension();
-    canvas.fillSmoothRoundRect(X - 4, Top - 4, Width + 8, Height + 8, 14, White);
+    gfx::fillSmoothRoundRect(canvas, X - 4, Top - 4, Width + 8, Height + 8, 14, White);
     const auto at = [](float part) { return Top + Height - rounded(part * Height); };
-    canvas.fillSmoothRoundRect(X, Top, Width, Height, 10, Good);
-    canvas.fillSmoothRoundRect(X, Top, Width, 30, 10, Danger);
+    gfx::fillSmoothRoundRect(canvas, X, Top, Width, Height, 10, Good);
+    gfx::fillSmoothRoundRect(canvas, X, Top, Width, 30, 10, Danger);
     canvas.fillRect(X, at(TensionDanger), Width, at(TensionWarn) - at(TensionDanger), Warn);
     canvas.fillRect(X, Top + 12, Width, at(TensionDanger) - Top - 12, Danger);
     // The needle.
     const int y = std::clamp(at(tension), Top + 4, Top + Height - 4);
-    canvas.fillSmoothRoundRect(X - 6, y - 5, Width + 12, 10, 5, Theme.text);
+    gfx::fillSmoothRoundRect(canvas, X - 6, y - 5, Width + 12, 10, 5, Theme.text);
 }
 
 void FishingGame::drawMessage(lgfx::LGFX_Sprite& canvas) const
@@ -381,8 +382,8 @@ void FishingGame::drawCatch(lgfx::LGFX_Sprite& canvas) const
     const auto& image = *Images[_rules.fish()];
     const float grown = std::min(1.0F, _rules.phaseSeconds() * 6.0F);
     const int y       = 50 + rounded((1.0F - grown) * 60.0F);
-    canvas.fillSmoothRoundRect(39, y - 5, 162, 160, 27, Theme.accent);
-    canvas.fillSmoothRoundRect(44, y, 152, 150, 22, Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, 39, y - 5, 162, 160, 27, Theme.accent);
+    gfx::fillSmoothRoundRect(canvas, 44, y, 152, 150, 22, Theme.surface);
     gfx::drawImage(canvas, image, Middle - image.width / 2, y + 14);
     write(canvas, AllFish[_rules.fish()].name, Middle, y + 86, HeaderFont, Theme.text, Theme.surface);
     write(canvas, (std::to_string(_rules.size()) + " cm").c_str(), Middle, y + 108, SmallFont, Theme.secondary,
@@ -392,7 +393,7 @@ void FishingGame::drawCatch(lgfx::LGFX_Sprite& canvas) const
     if (_new_fish || _new_size) {
         const char* text = _new_fish ? "New!" : "Largest!";
         const int width  = _new_fish ? 52 : 78;
-        canvas.fillSmoothRoundRect(208 - width, y - 14, width, 28, 14, Warn);
+        gfx::fillSmoothRoundRect(canvas, 208 - width, y - 14, width, 28, 14, Warn);
         write(canvas, text, 208 - width / 2, y, SmallFont, Theme.text, Warn);
     }
 }
@@ -415,8 +416,8 @@ void FishingGame::draw(lgfx::LGFX_Sprite& canvas)
     drawLine(canvas);
     for (const auto& drop : _drops.items()) {
         if (drop.alive()) {
-            canvas.fillSmoothCircle(rounded(drop.x), rounded(drop.y), std::max(1, rounded(drop.currentRadius())),
-                                    drop.color);
+            gfx::fillSmoothCircle(canvas, rounded(drop.x), rounded(drop.y), std::max(1, rounded(drop.currentRadius())),
+                                  drop.color);
         }
     }
     drawTop(canvas);
@@ -441,7 +442,7 @@ void FishingGame::drawTitlePage(lgfx::LGFX_Sprite& canvas, int page)
         const int y       = 38 + index / 2 * 96;
         const auto& image = *Images[fish];
         const int size    = _album.size(fish);
-        canvas.fillSmoothRoundRect(x, y, 108, 92, 16, Theme.surface);
+        gfx::fillSmoothRoundRect(canvas, x, y, 108, 92, 16, Theme.surface);
         const int left = x + 54 - image.width / 2;
         if (size > 0) {
             gfx::drawImage(canvas, image, left, y + 3);
@@ -468,14 +469,14 @@ void FishingGame::drawHint(lgfx::LGFX_Sprite& canvas, float seconds)
         part < 0.6F ? -22.0F * std::sin(part / 0.6F * 1.5708F) : -22.0F + 44.0F * std::min(1.0F, (part - 0.6F) * 9.0F);
     motion_game::drawDevice(canvas, Middle - 24, Y + 6, lean, Theme.text, Theme.surface);
     const auto screen = motion_game::around(lean, 4.0F, Middle - 24, Y + 6);
-    canvas.fillSmoothCircle(screen.x, screen.y, 24, Lake);
+    gfx::fillSmoothCircle(canvas, screen.x, screen.y, 24, Lake);
     drawFloat(canvas, screen.x, screen.y, 1.5F);
     if (part > 0.62F) {
         for (int line = 0; line < 3; ++line) {
             const float angle = 58.0F + 16.0F * static_cast<float>(line);
             const auto from   = motion_game::around(angle, 88.0F, Middle - 24, Y + 6);
             const auto to     = motion_game::around(angle, 106.0F, Middle - 24, Y + 6);
-            canvas.drawWideLine(from.x, from.y, to.x, to.y, 3.0F, Theme.accent);
+            gfx::drawWideLine(canvas, from.x, from.y, to.x, to.y, 3.0F, Theme.accent);
         }
     }
 }

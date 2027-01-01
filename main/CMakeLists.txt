@@ -64,6 +64,7 @@ set_source_files_properties(
     "apps/common/gfx/fill_polygon.cpp"
     "apps/common/gfx/image.cpp"
     "apps/common/gfx/polygon.cpp"
+    "apps/common/gfx/smooth_shapes.cpp"
     "apps/common/rotated_picture/rotated_picture.cpp"
     "apps/common/screensaver/effects/fish_picture.cpp"
     "apps/common/screensaver/effects/water.cpp"

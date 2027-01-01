@@ -6,6 +6,7 @@
 #include "tea_game.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <apps/common/motion_game/drawing.h>
@@ -59,10 +60,10 @@ std::uint32_t scatter(int column, int row)
 void drawCup(lgfx::LGFX_Sprite& canvas, int x, int y, float size, float tea, float leanX, float leanY)
 {
     const auto scaled = [size](float value) { return static_cast<int>(std::lround(value * size)); };
-    canvas.fillSmoothCircle(x, y, scaled(tea_time::CupRadius + 5.0F), Saucer);
-    canvas.drawWideLine(x, y, x + scaled(25.0F), y - scaled(14.0F), 5.0F * size, Handle);
-    canvas.fillSmoothCircle(x, y, scaled(tea_time::CupRadius - 1.0F), White);
-    canvas.fillSmoothCircle(x, y, scaled(TeaRadius + 1.0F), CupShade);
+    gfx::fillSmoothCircle(canvas, x, y, scaled(tea_time::CupRadius + 5.0F), Saucer);
+    gfx::drawWideLine(canvas, x, y, x + scaled(25.0F), y - scaled(14.0F), 5.0F * size, Handle);
+    gfx::fillSmoothCircle(canvas, x, y, scaled(tea_time::CupRadius - 1.0F), White);
+    gfx::fillSmoothCircle(canvas, x, y, scaled(TeaRadius + 1.0F), CupShade);
     if (tea <= 0.0F) {
         return;
     }
@@ -73,9 +74,9 @@ void drawCup(lgfx::LGFX_Sprite& canvas, int x, int y, float size, float tea, flo
     const float scale  = length > 0.01F ? std::min(length * 8.0F, most) / length : 0.0F;
     const int teaX     = x + scaled(leanX * scale);
     const int teaY     = y + scaled(leanY * scale);
-    canvas.fillSmoothCircle(teaX, teaY, scaled(radius), Tea);
-    canvas.fillSmoothCircle(teaX - scaled(radius * 0.3F), teaY - scaled(radius * 0.3F), scaled(radius * 0.22F),
-                            TeaShine);
+    gfx::fillSmoothCircle(canvas, teaX, teaY, scaled(radius), Tea);
+    gfx::fillSmoothCircle(canvas, teaX - scaled(radius * 0.3F), teaY - scaled(radius * 0.3F), scaled(radius * 0.22F),
+                          TeaShine);
 }
 
 }  // namespace
@@ -178,7 +179,7 @@ void TeaGame::drawPath(lgfx::LGFX_Sprite& canvas) const
         for (const std::size_t end : {std::size_t{0}, count - 1}) {
             if (visible(end)) {
                 const Point place = screen(_rules.point(end).x, _rules.point(end).y);
-                canvas.fillSmoothCircle(place.x, place.y, static_cast<int>(half), color);
+                gfx::fillSmoothCircle(canvas, place.x, place.y, static_cast<int>(half), color);
             }
         }
         std::array<Point, 2> old = {};
@@ -216,11 +217,11 @@ void TeaGame::drawGarden(lgfx::LGFX_Sprite& canvas) const
             const int y =
                 ViewMiddle + row * Cell + static_cast<int>((kind >> 8U) % 30U) - static_cast<int>(std::lround(_view.y));
             if ((kind >> 16U) % 3U == 0U) {
-                canvas.fillSmoothCircle(x, y, 11, Bush);
-                canvas.fillSmoothCircle(x + 9, y + 5, 8, Bush);
+                gfx::fillSmoothCircle(canvas, x, y, 11, Bush);
+                gfx::fillSmoothCircle(canvas, x + 9, y + 5, 8, Bush);
             } else {
-                canvas.fillSmoothCircle(x, y, 4, Flowers[(kind >> 20U) % Flowers.size()]);
-                canvas.fillSmoothCircle(x, y, 1, Tea);
+                gfx::fillSmoothCircle(canvas, x, y, 4, Flowers[(kind >> 20U) % Flowers.size()]);
+                gfx::fillSmoothCircle(canvas, x, y, 1, Tea);
             }
         }
     }
@@ -236,25 +237,25 @@ void TeaGame::drawGuest(lgfx::LGFX_Sprite& canvas) const
     }
     const bool happy = _rules.phase() == Phase::Served;
     // The place of the cup, and the guest behind it.
-    canvas.fillSmoothCircle(x, y, 30, Theme.accent);
-    canvas.fillSmoothCircle(x, y, 25, Theme.surface);
+    gfx::fillSmoothCircle(canvas, x, y, 30, Theme.accent);
+    gfx::fillSmoothCircle(canvas, x, y, 25, Theme.surface);
     const int served          = _rules.served() - (happy ? 1 : 0);
     const std::uint32_t color = Guests[static_cast<std::size_t>(served) % Guests.size()];
     const int jump            = happy ? static_cast<int>(8.0F * std::abs(std::sin(_time * 9.0F))) : 0;
     const int face            = y - 56 - jump;
     for (const int side : {-1, 1}) {
-        canvas.fillSmoothCircle(x + side * 15, face - 17, 9, color);
-        canvas.fillSmoothCircle(x + side * 15, face - 17, 4, GuestBlush);
+        gfx::fillSmoothCircle(canvas, x + side * 15, face - 17, 9, color);
+        gfx::fillSmoothCircle(canvas, x + side * 15, face - 17, 4, GuestBlush);
     }
-    canvas.fillSmoothCircle(x, face, 24, color);
+    gfx::fillSmoothCircle(canvas, x, face, 24, color);
     for (const int side : {-1, 1}) {
-        canvas.fillSmoothCircle(x + side * 9, face - 1, happy ? 2 : 3, Theme.text);
-        canvas.fillSmoothCircle(x + side * 15, face + 7, 4, GuestBlush);
+        gfx::fillSmoothCircle(canvas, x + side * 9, face - 1, happy ? 2 : 3, Theme.text);
+        gfx::fillSmoothCircle(canvas, x + side * 15, face + 7, 4, GuestBlush);
     }
     if (happy && _rules.lastPoints() >= 50) {
         canvas.fillArc(x, face + 6, 8, 5, 20.0F, 160.0F, Theme.text);
     } else {
-        canvas.fillSmoothCircle(x, face + 9, 2, Theme.text);
+        gfx::fillSmoothCircle(canvas, x, face + 9, 2, Theme.text);
     }
 }
 
@@ -265,12 +266,12 @@ void TeaGame::drawTop(lgfx::LGFX_Sprite& canvas) const
     constexpr int BarX     = 8;
     constexpr int BarWidth = 74;
     const float tea        = _rules.tea();
-    canvas.fillSmoothRoundRect(BarX, 9, BarWidth, 12, 6, Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, BarX, 9, BarWidth, 12, 6, Theme.surface);
     const int full = static_cast<int>(std::lround(tea * BarWidth));
     if (full >= 12) {
-        canvas.fillSmoothRoundRect(BarX, 9, full, 12, 6, Tea);
+        gfx::fillSmoothRoundRect(canvas, BarX, 9, full, 12, 6, Tea);
     } else if (full > 0) {
-        canvas.fillSmoothCircle(BarX + 6, 15, std::max(1, full / 2), Tea);
+        gfx::fillSmoothCircle(canvas, BarX + 6, 15, std::max(1, full / 2), Tea);
     }
     write(canvas, std::to_string(_rules.score()).c_str(), Middle + 14, 15, SmallFont, Theme.text, Theme.background);
     const float left = _rules.secondsLeft();
@@ -287,8 +288,8 @@ void TeaGame::draw(lgfx::LGFX_Sprite& canvas)
     const auto screenY = [this](float y) { return ViewMiddle + static_cast<int>(std::lround(y - _view.y)); };
     for (const auto& drop : _drops.items()) {
         if (drop.alive()) {
-            canvas.fillSmoothCircle(screenX(drop.x), screenY(drop.y),
-                                    std::max(1, static_cast<int>(drop.currentRadius())), drop.color);
+            gfx::fillSmoothCircle(canvas, screenX(drop.x), screenY(drop.y),
+                                  std::max(1, static_cast<int>(drop.currentRadius())), drop.color);
         }
     }
 
@@ -306,7 +307,8 @@ void TeaGame::draw(lgfx::LGFX_Sprite& canvas)
         const int width   = static_cast<int>(96.0F * grown);
         const int below   = std::min(ScreenSize - 30, y + 54);
         const int center  = std::clamp(x, 56, ScreenSize - 56);
-        canvas.fillSmoothRoundRect(center - width / 2, below - 19, width, 38, std::min(19, width / 2), Theme.surface);
+        gfx::fillSmoothRoundRect(canvas, center - width / 2, below - 19, width, 38, std::min(19, width / 2),
+                                 Theme.surface);
         if (grown >= 1.0F) {
             const std::string text = served ? "+" + std::to_string(_rules.lastPoints()) : "Empty!";
             write(canvas, text.c_str(), center, below, BigFont, served ? Theme.text : Danger, Theme.surface);

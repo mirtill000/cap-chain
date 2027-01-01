@@ -7,6 +7,7 @@
 
 #include "symbols.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <apps/common/duo_game/feel.h>
@@ -242,11 +243,11 @@ void DefuseGame::drawTop(lgfx::LGFX_Sprite& canvas) const
     write(canvas, clock(_bomb.secondsLeft()).c_str(), Middle, 22, TitleFont, last ? Alert : Theme.text,
           Theme.background);
     for (int index = 0; index < Mistakes; ++index) {
-        canvas.fillSmoothCircle(176 + index * 18, 22, 6, index < _bomb.mistakes() ? Alert : Soft);
+        gfx::fillSmoothCircle(canvas, 176 + index * 18, 22, 6, index < _bomb.mistakes() ? Alert : Soft);
     }
     // One for each part of the bomb.
     for (int index = 0; index < _bomb.stages(); ++index) {
-        canvas.fillSmoothRoundRect(18 + index * 10, 15, 7, 14, 3, index < _bomb.stageNumber() ? Good : Soft);
+        gfx::fillSmoothRoundRect(canvas, 18 + index * 10, 15, 7, 14, 3, index < _bomb.stageNumber() ? Good : Soft);
     }
 }
 
@@ -257,11 +258,11 @@ void DefuseGame::drawWires(lgfx::LGFX_Sprite& canvas) const
         const int y       = 68 + index * 27;
         const bool chosen = index == _chosen;
         if (chosen) {
-            canvas.fillSmoothRoundRect(26, y - 12, 188, 24, 12, Unlit);
+            gfx::fillSmoothRoundRect(canvas, 26, y - 12, 188, 24, 12, Unlit);
         }
-        canvas.fillSmoothCircle(42, y, 7, Soft);
-        canvas.fillSmoothCircle(198, y, 7, Soft);
-        canvas.fillSmoothRoundRect(42, y - 4, 156, 8, 4, colorOf(wires[static_cast<std::size_t>(index)]));
+        gfx::fillSmoothCircle(canvas, 42, y, 7, Soft);
+        gfx::fillSmoothCircle(canvas, 198, y, 7, Soft);
+        gfx::fillSmoothRoundRect(canvas, 42, y - 4, 156, 8, 4, colorOf(wires[static_cast<std::size_t>(index)]));
     }
 }
 
@@ -275,9 +276,9 @@ void DefuseGame::drawKeys(lgfx::LGFX_Sprite& canvas) const
         const bool chosen = index == _chosen;
         const auto color  = down ? Good : White;
         if (chosen) {
-            canvas.fillSmoothRoundRect(x - 38, y - 34, 76, 68, 20, Lit);
+            gfx::fillSmoothRoundRect(canvas, x - 38, y - 34, 76, 68, 20, Lit);
         }
-        canvas.fillSmoothRoundRect(x - 34, y - 30, 68, 60, 16, color);
+        gfx::fillSmoothRoundRect(canvas, x - 34, y - 30, 68, 60, 16, color);
         drawSymbol(canvas, keys[static_cast<std::size_t>(index)], x, y, down ? White : Theme.text, color);
     }
 }
@@ -290,17 +291,17 @@ void DefuseGame::drawLights(lgfx::LGFX_Sprite& canvas) const
     const auto index    = static_cast<std::size_t>(time / (FlashSeconds + DarkSeconds));
     const bool lit =
         index < flashes.size() && time - static_cast<float>(index) * (FlashSeconds + DarkSeconds) < FlashSeconds;
-    canvas.fillSmoothCircle(Middle, 112, 48, Unlit);
-    canvas.fillSmoothCircle(Middle, 112, 42, lit ? colorOf(flashes[index]) : Dark);
+    gfx::fillSmoothCircle(canvas, Middle, 112, 48, Unlit);
+    gfx::fillSmoothCircle(canvas, Middle, 112, 42, lit ? colorOf(flashes[index]) : Dark);
     if (lit) {
-        canvas.fillSmoothCircle(Middle - 15, 97, 8, White);
+        gfx::fillSmoothCircle(canvas, Middle - 15, 97, 8, White);
         write(canvas, nameOf(flashes[index]), Middle, 116, SmallFont,
               flashes[index] == Color::Yellow ? Theme.text : White, colorOf(flashes[index]));
     }
     // How many there are, and those already answered.
     const int left = Middle - (static_cast<int>(flashes.size()) - 1) * 10;
     for (int place = 0; place < static_cast<int>(flashes.size()); ++place) {
-        canvas.fillSmoothCircle(left + place * 20, 178, 6, place < _bomb.answered() ? Good : Unlit);
+        gfx::fillSmoothCircle(canvas, left + place * 20, 178, 6, place < _bomb.answered() ? Good : Unlit);
     }
 }
 
@@ -308,13 +309,13 @@ void DefuseGame::drawDial(lgfx::LGFX_Sprite& canvas) const
 {
     const auto& stage   = _bomb.stage();
     const char letter[] = {static_cast<char>('A' + stage.letter), 0};
-    canvas.fillSmoothRoundRect(40, 62, 66, 60, 14, White);
+    gfx::fillSmoothRoundRect(canvas, 40, 62, 66, 60, 14, White);
     write(canvas, letter, 73, 92, LargeFont, Theme.text, White);
     for (int lamp = 0; lamp < LampCount; ++lamp) {
-        canvas.fillSmoothCircle(132 + lamp * 28, 92, 10, lamp < stage.lamps ? Lit : Unlit);
+        gfx::fillSmoothCircle(canvas, 132 + lamp * 28, 92, 10, lamp < stage.lamps ? Lit : Unlit);
     }
-    canvas.fillSmoothRoundRect(40, 134, 160, 54, 16, Unlit);
-    canvas.fillSmoothRoundRect(94, 130, 52, 62, 14, White);
+    gfx::fillSmoothRoundRect(canvas, 40, 134, 160, 54, 16, Unlit);
+    gfx::fillSmoothRoundRect(canvas, 94, 130, 52, 62, 14, White);
     write(canvas, std::to_string(_chosen).c_str(), Middle, 161, LargeFont, Theme.text, White);
     write(canvas, std::to_string((_chosen + 9) % 10).c_str(), 67, 161, HeaderFont, Soft, Unlit);
     write(canvas, std::to_string((_chosen + 1) % 10).c_str(), 173, 161, HeaderFont, Soft, Unlit);
@@ -323,7 +324,7 @@ void DefuseGame::drawDial(lgfx::LGFX_Sprite& canvas) const
 void DefuseGame::drawPage(lgfx::LGFX_Sprite& canvas) const
 {
     const auto& manual = _bomb.manual();
-    canvas.fillSmoothRoundRect(8, 42, 224, 172, 18, Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, 8, 42, 224, 172, 18, Theme.surface);
     const auto title = [&canvas](const char* text) {
         write(canvas, text, Middle, 57, SmallFont, Theme.accent, Theme.surface);
     };
@@ -343,7 +344,7 @@ void DefuseGame::drawPage(lgfx::LGFX_Sprite& canvas) const
             title("Symbols: row with all four");
             for (int row = 0; row < RowCount; ++row) {
                 const int y = 90 + row * 46;
-                canvas.fillSmoothRoundRect(14, y - 20, 212, 40, 12, Theme.background);
+                gfx::fillSmoothRoundRect(canvas, 14, y - 20, 212, 40, 12, Theme.background);
                 for (int place = 0; place < RowLength; ++place) {
                     drawSymbol(canvas, manual.rows[static_cast<std::size_t>(row)][static_cast<std::size_t>(place)],
                                33 + place * 35, y, Theme.text, Theme.background);
@@ -355,10 +356,10 @@ void DefuseGame::drawPage(lgfx::LGFX_Sprite& canvas) const
             for (int index = 0; index < LightColors; ++index) {
                 const int y      = 84 + index * 31;
                 const auto color = static_cast<Color>(index);
-                canvas.fillSmoothCircle(40, y, 11, colorOf(color));
+                gfx::fillSmoothCircle(canvas, 40, y, 11, colorOf(color));
                 write(canvas, nameOf(color), 62, y, SmallFont, Theme.text, Theme.surface,
                       lgfx::textdatum_t::middle_left);
-                canvas.fillSmoothRoundRect(140, y - 13, 74, 26, 13, Theme.background);
+                gfx::fillSmoothRoundRect(canvas, 140, y - 13, 74, 26, 13, Theme.background);
                 write(canvas, ::nameOf(manual.lights[static_cast<std::size_t>(index)]), 177, y, SmallFont, Theme.text,
                       Theme.background);
             }
@@ -368,7 +369,7 @@ void DefuseGame::drawPage(lgfx::LGFX_Sprite& canvas) const
             for (int lamps = 0; lamps < LampCount; ++lamps) {
                 const int x = 92 + lamps * 52;
                 for (int lamp = 0; lamp <= lamps; ++lamp) {
-                    canvas.fillSmoothCircle(x + lamp * 12 - lamps * 6, 82, 5, Lit);
+                    gfx::fillSmoothCircle(canvas, x + lamp * 12 - lamps * 6, 82, 5, Lit);
                 }
             }
             for (int letter = 0; letter < LetterCount; ++letter) {
@@ -376,7 +377,7 @@ void DefuseGame::drawPage(lgfx::LGFX_Sprite& canvas) const
                 const char name[2] = {static_cast<char>('A' + letter), 0};
                 write(canvas, name, 40, y, TitleFont, Theme.accent, Theme.surface);
                 for (int lamps = 0; lamps < LampCount; ++lamps) {
-                    canvas.fillSmoothRoundRect(92 + lamps * 52 - 20, y - 14, 40, 28, 10, Theme.background);
+                    gfx::fillSmoothRoundRect(canvas, 92 + lamps * 52 - 20, y - 14, 40, 28, 10, Theme.background);
                     write(canvas,
                           std::to_string(manual.dial[static_cast<std::size_t>(letter)][static_cast<std::size_t>(lamps)])
                               .c_str(),
@@ -387,8 +388,8 @@ void DefuseGame::drawPage(lgfx::LGFX_Sprite& canvas) const
     }
     for (int page = 0; page < KindCount; ++page) {
         const bool here = page == _page;
-        canvas.fillSmoothRoundRect(Middle - 33 + page * 18 - (here ? 4 : 0), 223, here ? 16 : 8, 8, 4,
-                                   here ? Theme.text : Theme.secondary);
+        gfx::fillSmoothRoundRect(canvas, Middle - 33 + page * 18 - (here ? 4 : 0), 223, here ? 16 : 8, 8, 4,
+                                 here ? Theme.text : Theme.secondary);
     }
 }
 
@@ -401,8 +402,8 @@ void DefuseGame::draw(lgfx::LGFX_Sprite& canvas)
         return;
     }
     const auto edge = _wrong_left > 0.0F ? Alert : (_right_left > 0.0F ? Good : Case);
-    canvas.fillSmoothRoundRect(10, 42, 220, 162, 24, edge);
-    canvas.fillSmoothRoundRect(16, 48, 208, 150, 19, Case);
+    gfx::fillSmoothRoundRect(canvas, 10, 42, 220, 162, 24, edge);
+    gfx::fillSmoothRoundRect(canvas, 16, 48, 208, 150, 19, Case);
     const char* help = "";
     switch (_bomb.stage().kind) {
         case Kind::Wires:
@@ -429,24 +430,24 @@ void DefuseGame::draw(lgfx::LGFX_Sprite& canvas)
 void DefuseGame::drawHint(lgfx::LGFX_Sprite& canvas, float seconds)
 {
     if (_holds) {
-        canvas.fillSmoothCircle(Middle, 100, 46, Theme.text);
-        canvas.fillSmoothCircle(Middle, 100, 40, Case);
-        canvas.fillSmoothRoundRect(Middle - 13, 44, 26, 16, 5, Theme.text);
-        canvas.drawWideLine(Middle, 46, Middle + 20, 30, 2.5F, Theme.text);
-        canvas.fillSmoothCircle(Middle + 22, 28, 4 + static_cast<int>(2.0F * std::sin(seconds * 9.0F)), Lit);
-        canvas.fillSmoothRoundRect(Middle - 30, 84, 60, 30, 8, Dark);
+        gfx::fillSmoothCircle(canvas, Middle, 100, 46, Theme.text);
+        gfx::fillSmoothCircle(canvas, Middle, 100, 40, Case);
+        gfx::fillSmoothRoundRect(canvas, Middle - 13, 44, 26, 16, 5, Theme.text);
+        gfx::drawWideLine(canvas, Middle, 46, Middle + 20, 30, 2.5F, Theme.text);
+        gfx::fillSmoothCircle(canvas, Middle + 22, 28, 4 + static_cast<int>(2.0F * std::sin(seconds * 9.0F)), Lit);
+        gfx::fillSmoothRoundRect(canvas, Middle - 30, 84, 60, 30, 8, Dark);
         write(canvas, static_cast<int>(seconds * 2.0F) % 2 == 0 ? "2:30" : "2 30", Middle, 99, HeaderFont, Lit, Dark);
         return;
     }
-    canvas.fillSmoothRoundRect(Middle - 58, 44, 116, 100, 12, Theme.text);
-    canvas.fillSmoothRoundRect(Middle - 52, 50, 50, 88, 7, Theme.surface);
-    canvas.fillSmoothRoundRect(Middle + 2, 50, 50, 88, 7, Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, Middle - 58, 44, 116, 100, 12, Theme.text);
+    gfx::fillSmoothRoundRect(canvas, Middle - 52, 50, 50, 88, 7, Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, Middle + 2, 50, 50, 88, 7, Theme.surface);
     const auto symbol = static_cast<Symbol>(static_cast<int>(seconds / 1.2F) % SymbolCount);
     drawSymbol(canvas, symbol, Middle - 27, 76, Theme.text, Theme.surface);
     for (int line = 0; line < 5; ++line) {
-        canvas.fillSmoothRoundRect(Middle + 9, 62 + line * 15, line % 2 == 0 ? 36 : 26, 5, 2, Soft);
+        gfx::fillSmoothRoundRect(canvas, Middle + 9, 62 + line * 15, line % 2 == 0 ? 36 : 26, 5, 2, Soft);
         if (line > 2) {
-            canvas.fillSmoothRoundRect(Middle - 45, 62 + line * 15, 36, 5, 2, Soft);
+            gfx::fillSmoothRoundRect(canvas, Middle - 45, 62 + line * 15, 36, 5, 2, Soft);
         }
     }
 }

@@ -6,6 +6,7 @@
 #include "bricks_game.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <cmath>
@@ -205,21 +206,21 @@ void BricksGame::draw(lgfx::LGFX_Sprite& canvas, float progress)
     for (int row = 0; row < Rows; ++row) {
         for (int column = 0; column < Columns; ++column) {
             if (_bricks[row][column]) {
-                canvas.fillSmoothRoundRect(BrickX + column * (BrickWidth + BrickGap),
-                                           BrickY + row * (BrickHeight + BrickGap), BrickWidth, BrickHeight, 5,
-                                           RowColors[row]);
+                gfx::fillSmoothRoundRect(canvas, BrickX + column * (BrickWidth + BrickGap),
+                                         BrickY + row * (BrickHeight + BrickGap), BrickWidth, BrickHeight, 5,
+                                         RowColors[row]);
             }
         }
     }
     // Spare balls below the paddle.
     for (int ball = 0; ball < _balls - 1; ++ball) {
-        canvas.fillSmoothCircle(12 + ball * 12, 234, 3, Theme.accent);
+        gfx::fillSmoothCircle(canvas, 12 + ball * 12, 234, 3, Theme.accent);
     }
-    canvas.fillSmoothRoundRect(rounded(_paddle - PaddleWidth / 2.0F), rounded(PaddleY), rounded(PaddleWidth),
-                               rounded(PaddleHeight), 5, Theme.text);
+    gfx::fillSmoothRoundRect(canvas, rounded(_paddle - PaddleWidth / 2.0F), rounded(PaddleY), rounded(PaddleWidth),
+                             rounded(PaddleHeight), 5, Theme.text);
     const float ahead = _flying ? progress * game::StepSeconds : 0.0F;
-    canvas.fillSmoothCircle(rounded(_ball_x + _speed_x * ahead), rounded(_ball_y + _speed_y * ahead), rounded(Radius),
-                            Theme.text);
+    gfx::fillSmoothCircle(canvas, rounded(_ball_x + _speed_x * ahead), rounded(_ball_y + _speed_y * ahead),
+                          rounded(Radius), Theme.text);
 }
 
 }  // namespace bricks

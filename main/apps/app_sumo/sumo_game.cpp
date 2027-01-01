@@ -6,6 +6,7 @@
 #include "sumo_game.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <apps/common/duo_game/feel.h>
@@ -54,8 +55,8 @@ void drawMarble(lgfx::LGFX_Sprite& canvas, float x, float y, float radius, sumo:
     if (size < 2) {
         return;
     }
-    canvas.fillSmoothCircle(left, top, size, dark);
-    canvas.fillSmoothCircle(left, top, size - 2, color);
+    gfx::fillSmoothCircle(canvas, left, top, size, dark);
+    gfx::fillSmoothCircle(canvas, left, top, size - 2, color);
     if (size < 9) {
         return;
     }
@@ -63,11 +64,11 @@ void drawMarble(lgfx::LGFX_Sprite& canvas, float x, float y, float radius, sumo:
     const int across = static_cast<int>(std::lround(look.x / pace * 4.0F));
     const int down   = static_cast<int>(std::lround(look.y / pace * 4.0F));
     for (const int side : {-1, 1}) {
-        canvas.fillSmoothCircle(left + side * 5 + across, top + down, 4, White);
-        canvas.fillSmoothCircle(left + side * 5 + across + across / 3, top + down + down / 3, 2, dark);
+        gfx::fillSmoothCircle(canvas, left + side * 5 + across, top + down, 4, White);
+        gfx::fillSmoothCircle(canvas, left + side * 5 + across + across / 3, top + down + down / 3, 2, dark);
     }
     // The band of a wrestler.
-    canvas.fillSmoothCircle(left + size / 3 + across / 3, top - size + 2, std::max(2, size / 5), dark);
+    gfx::fillSmoothCircle(canvas, left + size / 3 + across / 3, top - size + 2, std::max(2, size / 5), dark);
 }
 
 }  // namespace
@@ -156,13 +157,13 @@ void SumoGame::draw(lgfx::LGFX_Sprite& canvas)
     const int shake = _shake > 0.0F ? (_steps % 4 < 2 ? 2 : -2) : 0;
     const int x     = Middle + shake;
     // Where the table was, then what is left of it.
-    canvas.fillSmoothCircle(x, Middle, pixels(FirstTable) + 5, Empty);
+    gfx::fillSmoothCircle(canvas, x, Middle, pixels(FirstTable) + 5, Empty);
     const int table = pixels(_rules.table());
-    canvas.fillSmoothCircle(x, Middle, table + 5, Rope);
-    canvas.fillSmoothCircle(x, Middle, table, Theme.surface);
+    gfx::fillSmoothCircle(canvas, x, Middle, table + 5, Rope);
+    gfx::fillSmoothCircle(canvas, x, Middle, table, Theme.surface);
     if (table > 34) {
-        canvas.fillSmoothRoundRect(x - 14, Middle - 14, 28, 5, 2, Mark);
-        canvas.fillSmoothRoundRect(x - 14, Middle + 9, 28, 5, 2, Mark);
+        gfx::fillSmoothRoundRect(canvas, x - 14, Middle - 14, 28, 5, 2, Mark);
+        gfx::fillSmoothRoundRect(canvas, x - 14, Middle + 9, 28, 5, 2, Mark);
     }
 
     const float fallen = _rules.phase() == Phase::Fallen ? std::max(0.0F, 1.0F - _rules.seconds() / 0.7F) : 1.0F;
@@ -186,14 +187,14 @@ void SumoGame::draw(lgfx::LGFX_Sprite& canvas)
     }
     for (const auto& spark : _sparks.items()) {
         if (spark.alive()) {
-            canvas.fillSmoothCircle(x + pixels(spark.x), Middle + pixels(spark.y),
-                                    std::max(1, static_cast<int>(spark.currentRadius())), spark.color);
+            gfx::fillSmoothCircle(canvas, x + pixels(spark.x), Middle + pixels(spark.y),
+                                  std::max(1, static_cast<int>(spark.currentRadius())), spark.color);
         }
     }
     // Points: the own ones below on the left, as the marble at the start.
     for (int index = 0; index < PointsToWin; ++index) {
-        canvas.fillSmoothCircle(14 + index * 16, 226, 6, index < _rules.points() ? Mine : Empty);
-        canvas.fillSmoothCircle(226 - index * 16, 14, 6, index < _rules.theirPoints() ? Their : Empty);
+        gfx::fillSmoothCircle(canvas, 14 + index * 16, 226, 6, index < _rules.points() ? Mine : Empty);
+        gfx::fillSmoothCircle(canvas, 226 - index * 16, 14, 6, index < _rules.theirPoints() ? Their : Empty);
     }
 
     const char* text    = nullptr;
@@ -207,7 +208,7 @@ void SumoGame::draw(lgfx::LGFX_Sprite& canvas)
         color = _rules.iFell() ? TheirDark : MineDark;
     }
     if (text != nullptr) {
-        canvas.fillSmoothRoundRect(Middle - 62, Middle - 24, 124, 48, 24, White);
+        gfx::fillSmoothRoundRect(canvas, Middle - 62, Middle - 24, 124, 48, 24, White);
         write(canvas, text, Middle, Middle, TitleFont, color, White);
     }
 }
@@ -217,8 +218,8 @@ void SumoGame::drawHint(lgfx::LGFX_Sprite& canvas, float seconds)
     constexpr int Y   = 94;
     const float angle = std::sin(seconds * 1.8F) * 14.0F;
     motion_game::drawDevice(canvas, Middle, Y, angle, Theme.text, Theme.accent);
-    canvas.fillSmoothCircle(Middle, Y, 43, Rope);
-    canvas.fillSmoothCircle(Middle, Y, 40, Theme.surface);
+    gfx::fillSmoothCircle(canvas, Middle, Y, 43, Rope);
+    gfx::fillSmoothCircle(canvas, Middle, Y, 40, Theme.surface);
     const float push = std::sin(seconds * 1.8F - 0.5F) * 9.0F;
     drawMarble(canvas, static_cast<float>(Middle) - 13.0F + push, static_cast<float>(Y), 13.0F, {60.0F, 0.0F}, Mine,
                MineDark);

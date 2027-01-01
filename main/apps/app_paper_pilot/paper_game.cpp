@@ -6,6 +6,7 @@
 #include "paper_game.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <apps/common/motion_game/drawing.h>
@@ -63,7 +64,7 @@ void drawPlane(lgfx::LGFX_Sprite& canvas, int x, int y, float pitch, float size)
     canvas.fillTriangle(nose.x, nose.y, fold.x, fold.y, keel.x, keel.y, paper_pilot::Theme.accent);
     canvas.fillTriangle(nose.x, nose.y, wing.x, wing.y, fold.x, fold.y, White);
     const auto line = [&](const motion_game::Point& from, const motion_game::Point& to) {
-        canvas.drawWideLine(from.x, from.y, to.x, to.y, 1.3F * size, paper_pilot::Theme.text);
+        gfx::drawWideLine(canvas, from.x, from.y, to.x, to.y, 1.3F * size, paper_pilot::Theme.text);
     };
     line(nose, wing);
     line(wing, fold);
@@ -157,7 +158,7 @@ std::string PaperGame::summary() const
 void PaperGame::drawHills(lgfx::LGFX_Sprite& canvas) const
 {
     canvas.fillScreen(Sky);
-    canvas.fillSmoothCircle(186, 62, 22, Sun);
+    gfx::fillSmoothCircle(canvas, 186, 62, 22, Sun);
     const int low = rounded(_view_y * 0.8F);
     for (int x = 0; x < ScreenSize; ++x) {
         const float far_x  = static_cast<float>(x) + _view_x * 0.7F;
@@ -185,7 +186,7 @@ void PaperGame::drawCurrents(lgfx::LGFX_Sprite& canvas) const
         const bool up           = current.strength > 0.0F;
         const int top           = up ? std::max(-20, screenY(HighestThermal)) : -20;
         const std::uint32_t air = up ? UpAir : DownAir;
-        canvas.fillSmoothRoundRect(left, top, right - left, ScreenSize - top + 20, 18, air);
+        gfx::fillSmoothRoundRect(canvas, left, top, right - left, ScreenSize - top + 20, 18, air);
         // Arrows that move with the air, more of them where it is stronger.
         const int columns = up ? 3 : 2;
         for (int column = 0; column < columns; ++column) {
@@ -199,8 +200,8 @@ void PaperGame::drawCurrents(lgfx::LGFX_Sprite& canvas) const
                 }
                 const int wing            = up ? 6 : -6;
                 const std::uint32_t color = up ? UpArrow : DownMark;
-                canvas.drawWideLine(x - 6, y + wing, x, y, 1.5F, color);
-                canvas.drawWideLine(x + 6, y + wing, x, y, 1.5F, color);
+                gfx::drawWideLine(canvas, x - 6, y + wing, x, y, 1.5F, color);
+                gfx::drawWideLine(canvas, x + 6, y + wing, x, y, 1.5F, color);
             }
         }
     }
@@ -219,8 +220,8 @@ void PaperGame::drawGround(lgfx::LGFX_Sprite& canvas) const
         const int x       = screenX(place);
         const int y       = screenY(_rules.ground(place));
         const int height  = 14 + static_cast<int>(seed >> 20U & 7U);
-        canvas.drawWideLine(x, y + 2, x, y - height, 2.0F, Trunk);
-        canvas.fillSmoothCircle(x, y - height - 4, 9 + static_cast<int>(seed >> 16U & 3U), Leaves);
+        gfx::drawWideLine(canvas, x, y + 2, x, y - height, 2.0F, Trunk);
+        gfx::fillSmoothCircle(canvas, x, y - height - 4, 9 + static_cast<int>(seed >> 16U & 3U), Leaves);
     }
     for (int x = 0; x < ScreenSize; ++x) {
         const int top = screenY(_rules.ground(_view_x + static_cast<float>(x) / PixelsMetre));
@@ -234,8 +235,8 @@ void PaperGame::drawGround(lgfx::LGFX_Sprite& canvas) const
     const int x    = screenX(static_cast<float>(post));
     if (x < ScreenSize + 30) {
         const int y = screenY(_rules.ground(static_cast<float>(post)));
-        canvas.drawWideLine(x, y + 3, x, y - 20, 1.8F, Theme.text);
-        canvas.fillSmoothRoundRect(x - 21, y - 38, 42, 20, 7, Theme.surface);
+        gfx::drawWideLine(canvas, x, y + 3, x, y - 20, 1.8F, Theme.text);
+        gfx::fillSmoothRoundRect(canvas, x - 21, y - 38, 42, 20, 7, Theme.surface);
         write(canvas, std::to_string(post).c_str(), x, y - 28, TinyFont, Theme.text, Theme.surface);
     }
 }
@@ -247,8 +248,8 @@ void PaperGame::draw(lgfx::LGFX_Sprite& canvas)
     drawGround(canvas);
     for (const auto& item : _trail.items()) {
         if (item.alive()) {
-            canvas.fillSmoothCircle(screenX(item.x), screenY(item.y), std::max(1, rounded(item.currentRadius())),
-                                    item.color);
+            gfx::fillSmoothCircle(canvas, screenX(item.x), screenY(item.y), std::max(1, rounded(item.currentRadius())),
+                                  item.color);
         }
     }
     const auto& plane = _rules.plane();
@@ -256,13 +257,13 @@ void PaperGame::draw(lgfx::LGFX_Sprite& canvas)
     const int bob     = ready ? rounded(std::sin(_time * 3.0F) * 3.0F) : 0;
     drawPlane(canvas, screenX(_rules.x()), screenY(plane.height) - 3 + bob, ready ? 6.0F : plane.pitch, 1.0F);
 
-    canvas.fillSmoothRoundRect(Middle - 46, 6, 92, 28, 14, Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, Middle - 46, 6, 92, 28, 14, Theme.surface);
     write(canvas, scoreText(_rules.score()).c_str(), Middle, 20, HeaderFont, Theme.text, Theme.surface);
     if (ready) {
-        canvas.fillSmoothRoundRect(Middle - 66, 200, 132, 30, 15, Theme.surface);
+        gfx::fillSmoothRoundRect(canvas, Middle - 66, 200, 132, 30, 15, Theme.surface);
         write(canvas, "Flick to throw", Middle, 215, SmallFont, Theme.text, Theme.surface);
     } else if (plane.stalled && _rules.phase() == Phase::Flying) {
-        canvas.fillSmoothRoundRect(Middle - 50, 44, 100, 28, 14, Danger);
+        gfx::fillSmoothRoundRect(canvas, Middle - 50, 44, 100, 28, 14, Danger);
         write(canvas, "Too slow", Middle, 58, SmallFont, White, Danger);
     }
 }
@@ -270,12 +271,12 @@ void PaperGame::draw(lgfx::LGFX_Sprite& canvas)
 void PaperGame::drawHint(lgfx::LGFX_Sprite& canvas, float seconds)
 {
     constexpr int Y = 74;
-    canvas.fillSmoothRoundRect(24, 16, 192, 118, 26, Sky);
-    canvas.fillSmoothRoundRect(128, 16, 54, 118, 14, UpAir);
+    gfx::fillSmoothRoundRect(canvas, 24, 16, 192, 118, 26, Sky);
+    gfx::fillSmoothRoundRect(canvas, 128, 16, 54, 118, 14, UpAir);
     for (int row = 0; row < 3; ++row) {
         const int y = 118 - rounded(std::fmod(seconds * 40.0F + static_cast<float>(row * 32), 96.0F));
-        canvas.drawWideLine(148, y + 7, 155, y, 1.6F, UpArrow);
-        canvas.drawWideLine(162, y + 7, 155, y, 1.6F, UpArrow);
+        gfx::drawWideLine(canvas, 148, y + 7, 155, y, 1.6F, UpArrow);
+        gfx::drawWideLine(canvas, 162, y + 7, 155, y, 1.6F, UpArrow);
     }
     // Down, and up again in the rising air.
     const float part = std::fmod(seconds / 3.2F, 1.0F);

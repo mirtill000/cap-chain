@@ -6,6 +6,7 @@
 #include "flight_view.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -37,19 +38,42 @@ namespace flight {
 
 void drawLandscape(lgfx::LGFX_Sprite& canvas, const Camera& camera, const Colors& colors)
 {
-    canvas.fillScreen(colors.sky);
-    const auto fill = [&canvas, &camera](int offset, std::uint32_t color) {
-        for (int row = 0; row < ScreenSize; ++row) {
-            int first = 0;
-            int last  = 0;
-            camera.groundInRow(row + offset, first, last);
-            if (first <= last) {
-                canvas.drawFastHLine(first, row, last - first + 1, color);
+    canvas.startWrite();
+    for (int row = 0; row < ScreenSize; ++row) {
+        int haze_first   = 0;
+        int haze_last    = 0;
+        int ground_first = 0;
+        int ground_last  = 0;
+        camera.groundInRow(row + HazeRows, haze_first, haze_last);
+        camera.groundInRow(row, ground_first, ground_last);
+        const bool ground = ground_first <= ground_last;
+        // Each pixel once, from left to right.
+        int from         = 0;
+        const auto until = [&](int end, std::uint32_t color) {
+            if (end > from) {
+                canvas.setColor(color);
+                canvas.writeFastHLine(from, row, end - from);
+                from = end;
             }
+        };
+        if (haze_first <= haze_last || ground) {
+            if (haze_first > haze_last) {
+                haze_first = ground_first;
+                haze_last  = ground_last;
+            } else if (ground) {
+                haze_first = std::min(haze_first, ground_first);
+                haze_last  = std::max(haze_last, ground_last);
+            }
+            until(haze_first, colors.sky);
+            if (ground) {
+                until(ground_first, colors.haze);
+                until(ground_last + 1, colors.ground);
+            }
+            until(haze_last + 1, colors.haze);
         }
-    };
-    fill(HazeRows, colors.haze);
-    fill(0, colors.ground);
+        until(ScreenSize, colors.sky);
+    }
+    canvas.endWrite();
 }
 
 void drawShape(lgfx::LGFX_Sprite& canvas, const Camera& camera, const Point* corners, std::size_t count,
@@ -77,9 +101,9 @@ void drawTree(lgfx::LGFX_Sprite& canvas, const Camera& camera, const Point& base
         canvas.fillCircle(rounded(high.position.x), rounded(high.position.y), 1, leaves);
         return;
     }
-    canvas.drawWideLine(rounded(low.position.x), rounded(low.position.y), rounded(high.position.x),
-                        rounded(high.position.y), std::max(1.0F, radius * 0.2F), trunk);
-    canvas.fillSmoothCircle(rounded(high.position.x), rounded(high.position.y), rounded(radius), leaves);
+    gfx::drawWideLine(canvas, rounded(low.position.x), rounded(low.position.y), rounded(high.position.x),
+                      rounded(high.position.y), std::max(1.0F, radius * 0.2F), trunk);
+    gfx::fillSmoothCircle(canvas, rounded(high.position.x), rounded(high.position.y), rounded(radius), leaves);
 }
 
 void drawCountry(lgfx::LGFX_Sprite& canvas, const Camera& camera, float x, float y, bool (*keepClear)(float x, float y))
@@ -125,9 +149,11 @@ void drawCloud(lgfx::LGFX_Sprite& canvas, const Camera& camera, const Point& cen
     }
     const int x = rounded(seen.position.x);
     const int y = rounded(seen.position.y);
-    canvas.fillSmoothCircle(x, y, rounded(radius), color);
-    canvas.fillSmoothCircle(x - rounded(radius * 1.1F), y + rounded(radius * 0.3F), rounded(radius * 0.7F), color);
-    canvas.fillSmoothCircle(x + rounded(radius * 1.1F), y + rounded(radius * 0.25F), rounded(radius * 0.75F), color);
+    gfx::fillSmoothCircle(canvas, x, y, rounded(radius), color);
+    gfx::fillSmoothCircle(canvas, x - rounded(radius * 1.1F), y + rounded(radius * 0.3F), rounded(radius * 0.7F),
+                          color);
+    gfx::fillSmoothCircle(canvas, x + rounded(radius * 1.1F), y + rounded(radius * 0.25F), rounded(radius * 0.75F),
+                          color);
 }
 
 }  // namespace flight

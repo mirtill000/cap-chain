@@ -6,6 +6,7 @@
 #include "planet_game.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <apps/common/motion_game/drawing.h>
@@ -61,15 +62,16 @@ void drawFace(lgfx::LGFX_Sprite& canvas, int x, int y, float radius, bool happy,
     const int eye    = std::max(1, rounded(radius * 0.11F));
     const int across = rounded(radius * 0.34F);
     for (const int side : {-1, 1}) {
-        canvas.fillSmoothCircle(x + side * across, y - rounded(radius * 0.05F), eye, Dark);
+        gfx::fillSmoothCircle(canvas, x + side * across, y - rounded(radius * 0.05F), eye, Dark);
         if (!happy) {
-            canvas.drawWideLine(x + side * rounded(radius * 0.16F), y - rounded(radius * 0.22F),
-                                x + side * rounded(radius * 0.52F), y - rounded(radius * 0.4F),
-                                std::max(1.0F, radius * 0.05F), Dark);
+            gfx::drawWideLine(canvas, x + side * rounded(radius * 0.16F), y - rounded(radius * 0.22F),
+                              x + side * rounded(radius * 0.52F), y - rounded(radius * 0.4F),
+                              std::max(1.0F, radius * 0.05F), Dark);
         }
     }
     if (open > 0.0F) {
-        canvas.fillSmoothCircle(x, y + rounded(radius * 0.32F), std::max(1, rounded(radius * 0.22F * open)), Dark);
+        gfx::fillSmoothCircle(canvas, x, y + rounded(radius * 0.32F), std::max(1, rounded(radius * 0.22F * open)),
+                              Dark);
         return;
     }
     const int outer = std::max(2, rounded(radius * 0.3F));
@@ -91,19 +93,19 @@ void drawBody(lgfx::LGFX_Sprite& canvas, int x, int y, float radius, int look, b
 {
     const auto color = static_cast<std::size_t>(look) % Colors.size();
     if (!edible) {
-        canvas.fillSmoothCircle(x, y, rounded(radius) + 4, Dark);
+        gfx::fillSmoothCircle(canvas, x, y, rounded(radius) + 4, Dark);
     }
     const bool ringed = look >= 6;
     if (ringed && edible) {
-        canvas.drawWideLine(x - rounded(radius * 1.5F), y + rounded(radius * 0.4F), x + rounded(radius * 1.5F),
-                            y - rounded(radius * 0.4F), std::max(1.0F, radius * 0.13F), Marks[color]);
+        gfx::drawWideLine(canvas, x - rounded(radius * 1.5F), y + rounded(radius * 0.4F), x + rounded(radius * 1.5F),
+                          y - rounded(radius * 0.4F), std::max(1.0F, radius * 0.13F), Marks[color]);
     }
-    canvas.fillSmoothCircle(x, y, rounded(radius), Colors[color]);
+    gfx::fillSmoothCircle(canvas, x, y, rounded(radius), Colors[color]);
     for (const auto& [side, height, size] :
          {std::array<float, 3>{-0.5F, -0.5F, 0.17F}, {0.58F, 0.38F, 0.14F}, {0.25F, -0.66F, 0.12F}}) {
         if (radius * size >= 1.0F) {
-            canvas.fillSmoothCircle(x + rounded(radius * side), y + rounded(radius * height), rounded(radius * size),
-                                    Marks[color]);
+            gfx::fillSmoothCircle(canvas, x + rounded(radius * side), y + rounded(radius * height),
+                                  rounded(radius * size), Marks[color]);
         }
     }
     drawFace(canvas, x, y, radius, edible, 0.0F);
@@ -121,9 +123,9 @@ void drawMoons(lgfx::LGFX_Sprite& canvas, int x, int y, float radius, float turn
         const int moon_x = x + rounded(side);
         const int moon_y = y + rounded(std::sin(angle) * radius * 0.3F - side * 0.3F);
         const int size   = std::max(2, rounded(radius * (moon == 0 ? 0.2F : 0.15F)));
-        canvas.fillSmoothCircle(moon_x, moon_y, size + 1, White);
-        canvas.fillSmoothCircle(moon_x, moon_y, size, Moon);
-        canvas.fillSmoothCircle(moon_x + size / 3, moon_y - size / 3, std::max(1, size / 3), Crater);
+        gfx::fillSmoothCircle(canvas, moon_x, moon_y, size + 1, White);
+        gfx::fillSmoothCircle(canvas, moon_x, moon_y, size, Moon);
+        gfx::fillSmoothCircle(canvas, moon_x + size / 3, moon_y - size / 3, std::max(1, size / 3), Crater);
     }
 }
 
@@ -133,13 +135,13 @@ void drawWorld(lgfx::LGFX_Sprite& canvas, int x, int y, float radius, float turn
     drawMoons(canvas, x, y, radius, turn, look.moons, false);
     if (look.ring != 0) {
         // Like the ring of the other worlds.
-        canvas.drawWideLine(x - rounded(radius * 1.55F), y + rounded(radius * 0.42F), x + rounded(radius * 1.55F),
-                            y - rounded(radius * 0.42F), radius * 0.13F + 2.0F, White);
-        canvas.drawWideLine(x - rounded(radius * 1.55F), y + rounded(radius * 0.42F), x + rounded(radius * 1.55F),
-                            y - rounded(radius * 0.42F), radius * 0.13F, look.ring);
+        gfx::drawWideLine(canvas, x - rounded(radius * 1.55F), y + rounded(radius * 0.42F), x + rounded(radius * 1.55F),
+                          y - rounded(radius * 0.42F), radius * 0.13F + 2.0F, White);
+        gfx::drawWideLine(canvas, x - rounded(radius * 1.55F), y + rounded(radius * 0.42F), x + rounded(radius * 1.55F),
+                          y - rounded(radius * 0.42F), radius * 0.13F, look.ring);
     }
-    canvas.fillSmoothCircle(x, y, rounded(radius) + 3, White);
-    canvas.fillSmoothCircle(x, y, rounded(radius), look.sea);
+    gfx::fillSmoothCircle(canvas, x, y, rounded(radius) + 3, White);
+    gfx::fillSmoothCircle(canvas, x, y, rounded(radius), look.sea);
     // They go around with it, always inside.
     for (const auto& [degrees, away, size] : {std::array<float, 3>{0.0F, 0.6F, 0.36F},
                                               {38.0F, 0.68F, 0.26F},
@@ -147,7 +149,7 @@ void drawWorld(lgfx::LGFX_Sprite& canvas, int x, int y, float radius, float turn
                                               {195.0F, 0.72F, 0.2F},
                                               {265.0F, 0.68F, 0.27F}}) {
         const auto place = motion_game::around(degrees + turn, radius * away, x, y);
-        canvas.fillSmoothCircle(place.x, place.y, rounded(radius * size), look.land);
+        gfx::fillSmoothCircle(canvas, place.x, place.y, rounded(radius * size), look.land);
     }
     drawFace(canvas, x, y, radius, !hurt, open);
     drawMoons(canvas, x, y, radius, turn, look.moons, true);
@@ -254,9 +256,9 @@ void PlanetGame::drawStars(lgfx::LGFX_Sprite& canvas) const
             const int x              = column * Cell + static_cast<int>(kind % 40U) - rounded(_sky.x);
             const int y              = row * Cell + static_cast<int>((kind >> 8U) % 40U) - rounded(_sky.y);
             if ((kind >> 16U) % 5U == 0U) {
-                canvas.fillSmoothCircle(x, y, 3, BrightStar);
+                gfx::fillSmoothCircle(canvas, x, y, 3, BrightStar);
             } else {
-                canvas.fillSmoothCircle(x, y, 1 + static_cast<int>((kind >> 20U) % 2U), Star);
+                gfx::fillSmoothCircle(canvas, x, y, 1 + static_cast<int>((kind >> 20U) % 2U), Star);
             }
         }
     }
@@ -290,12 +292,13 @@ void PlanetGame::drawPlanet(lgfx::LGFX_Sprite& canvas) const
 
 void PlanetGame::drawTop(lgfx::LGFX_Sprite& canvas) const
 {
-    canvas.fillSmoothRoundRect(Middle - 48, 5, 96, 24, 12, Theme.background);
+    gfx::fillSmoothRoundRect(canvas, Middle - 48, 5, 96, 24, 12, Theme.background);
     write(canvas, scoreText(_rules.score()).c_str(), Middle, 17, SmallFont, Theme.text, Theme.background);
     // The strong pull: full when it is ready.
     const float ready = _rules.pullLeft() > 0.0F ? _rules.pullLeft() / PullSeconds : _rules.pullReady();
-    canvas.fillSmoothCircle(18, 17, 12, Theme.background);
-    canvas.fillSmoothCircle(18, 17, std::max(1, rounded(9.0F * ready)), ready >= 1.0F ? BrightStar : Theme.accent);
+    gfx::fillSmoothCircle(canvas, 18, 17, 12, Theme.background);
+    gfx::fillSmoothCircle(canvas, 18, 17, std::max(1, rounded(9.0F * ready)),
+                          ready >= 1.0F ? BrightStar : Theme.accent);
     const float left  = _rules.secondsLeft();
     const bool ending = left <= LastSeconds;
     write(canvas, std::to_string(static_cast<int>(std::ceil(left))).c_str(), ScreenSize - 8, 17, SmallFont,
@@ -317,8 +320,8 @@ void PlanetGame::draw(lgfx::LGFX_Sprite& canvas)
     drawBodies(canvas, false);
     for (const auto& item : _dust.items()) {
         if (item.alive()) {
-            canvas.fillSmoothCircle(Middle + rounded(item.x), PlanetY + rounded(item.y),
-                                    std::max(1, rounded(item.currentRadius())), item.color);
+            gfx::fillSmoothCircle(canvas, Middle + rounded(item.x), PlanetY + rounded(item.y),
+                                  std::max(1, rounded(item.currentRadius())), item.color);
         }
     }
     drawPlanet(canvas);
@@ -336,28 +339,28 @@ void PlanetGame::drawTitlePage(lgfx::LGFX_Sprite& canvas, int page)
     canvas.fillScreen(Space);
     for (int star = 0; star < 24; ++star) {
         const std::uint32_t kind = scatter(star, page + 7);
-        canvas.fillSmoothCircle(static_cast<int>(kind % 240U), static_cast<int>((kind >> 8U) % 160U),
-                                1 + static_cast<int>((kind >> 20U) % 2U), Star);
+        gfx::fillSmoothCircle(canvas, static_cast<int>(kind % 240U), static_cast<int>((kind >> 8U) % 160U),
+                              1 + static_cast<int>((kind >> 20U) % 2U), Star);
     }
     if (open) {
         drawWorld(canvas, Middle, 88, 46.0F, 12.0F, false, 0.0F, look);
     } else {
-        canvas.fillSmoothCircle(Middle, 88, 46, Locked);
+        gfx::fillSmoothCircle(canvas, Middle, 88, 46, Locked);
         write(canvas, "?", Middle, 88, TitleFont, Space, Locked);
     }
     write(canvas, open ? look.name : "A new world", Middle, 168, NameFont, White, Space);
     const std::string goal = "Reach " + scoreText(look.record);
     write(canvas, open ? "OK to play with it" : goal.c_str(), Middle, 194, SmallFont, Theme.background, Space);
     for (int dot = 0; dot < titlePages(); ++dot) {
-        canvas.fillSmoothCircle(Middle + (2 * dot - titlePages() + 1) * 8, 222, dot == page ? 5 : 3,
-                                unlocked(static_cast<std::size_t>(dot), _record) ? BrightStar : Locked);
+        gfx::fillSmoothCircle(canvas, Middle + (2 * dot - titlePages() + 1) * 8, 222, dot == page ? 5 : 3,
+                              unlocked(static_cast<std::size_t>(dot), _record) ? BrightStar : Locked);
     }
 }
 
 void PlanetGame::drawHint(lgfx::LGFX_Sprite& canvas, float seconds)
 {
     constexpr int Y = 92;
-    canvas.fillSmoothRoundRect(24, 24, 192, 140, 26, Space);
+    gfx::fillSmoothRoundRect(canvas, 24, 24, 192, 140, 26, Space);
     // It eats the small one and leaves the large one alone.
     const float part = std::fmod(seconds / 2.6F, 1.0F);
     const float gone = std::min(1.0F, part / 0.6F);

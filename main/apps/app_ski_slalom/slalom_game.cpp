@@ -6,6 +6,7 @@
 #include "slalom_game.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <apps/common/motion_game/drawing.h>
@@ -50,7 +51,7 @@ void drawTree(lgfx::LGFX_Sprite& canvas, int x, int y, float size)
 {
     const auto part = [size](float value) { return rounded(value * size); };
     // Its foot is where the skier hits it.
-    canvas.fillSmoothRoundRect(x - part(14), y - 2, part(28), part(9), part(4), TrackLine);
+    gfx::fillSmoothRoundRect(canvas, x - part(14), y - 2, part(28), part(9), part(4), TrackLine);
     canvas.fillRect(x - 2, y - part(6), 5, part(9), Trunk);
     for (int layer = 0; layer < 3; ++layer) {
         const int base = y - part(5.0F + 9.0F * static_cast<float>(layer));
@@ -73,7 +74,7 @@ void drawSkier(lgfx::LGFX_Sprite& canvas, float x, float y, float degrees, bool 
     const auto line = [&](float x1, float y1, float x2, float y2, float radius, std::uint32_t color) {
         const auto from = at(x1, y1);
         const auto to   = at(x2, y2);
-        canvas.drawWideLine(from.x, from.y, to.x, to.y, radius, color);
+        gfx::drawWideLine(canvas, from.x, from.y, to.x, to.y, radius, color);
     };
     if (fallen) {
         line(-14.0F, -8.0F, 10.0F, 10.0F, 1.6F, Ink);
@@ -88,17 +89,17 @@ void drawSkier(lgfx::LGFX_Sprite& canvas, float x, float y, float degrees, bool 
     line(-6.0F, 0.0F, 6.0F, 0.0F, 6.2F, Ink);
     line(-6.0F, 0.0F, 6.0F, 0.0F, 4.2F, Suit);
     const auto head = at(0.0F, 3.0F);
-    canvas.fillSmoothCircle(head.x, head.y, 7, Ink);
-    canvas.fillSmoothCircle(head.x, head.y, 5, Skin);
+    gfx::fillSmoothCircle(canvas, head.x, head.y, 7, Ink);
+    gfx::fillSmoothCircle(canvas, head.x, head.y, 5, Skin);
     // The cap, seen from above.
     const auto cap = at(0.0F, 1.0F);
-    canvas.fillSmoothCircle(cap.x, cap.y, 4, Red);
+    gfx::fillSmoothCircle(canvas, cap.x, cap.y, 4, Red);
 }
 
 void drawPole(lgfx::LGFX_Sprite& canvas, int x, int y, std::uint32_t color)
 {
-    canvas.fillSmoothRoundRect(x - 5, y - 1, 11, 5, 2, TrackLine);
-    canvas.fillSmoothRoundRect(x - 2, y - 26, 5, 28, 2, color);
+    gfx::fillSmoothRoundRect(canvas, x - 5, y - 1, 11, 5, 2, TrackLine);
+    gfx::fillSmoothRoundRect(canvas, x - 2, y - 26, 5, 28, 2, color);
 }
 
 }  // namespace
@@ -232,18 +233,18 @@ void SlalomGame::drawFinish(lgfx::LGFX_Sprite& canvas) const
 
 void SlalomGame::drawTop(lgfx::LGFX_Sprite& canvas) const
 {
-    canvas.fillSmoothRoundRect(6, 6, 58, 28, 14, Theme.accent);
+    gfx::fillSmoothRoundRect(canvas, 6, 6, 58, 28, 14, Theme.accent);
     write(canvas, std::to_string(_rules.score()).c_str(), 35, 20, SmallFont, White, Theme.accent);
     // The way to the finish.
     constexpr int Width = 78;
     const float part    = static_cast<float>(_rules.passed()) / static_cast<float>(CourseGates);
-    canvas.fillSmoothRoundRect(78, 15, Width, 10, 5, TrackLine);
-    canvas.fillSmoothRoundRect(78, 15, std::max(10, rounded(part * Width)), 10, 5, Theme.accent);
+    gfx::fillSmoothRoundRect(canvas, 78, 15, Width, 10, 5, TrackLine);
+    gfx::fillSmoothRoundRect(canvas, 78, 15, std::max(10, rounded(part * Width)), 10, 5, Theme.accent);
     // The skis that are left.
-    canvas.fillSmoothRoundRect(170, 6, 64, 28, 14, _show_error > 0.0F ? Red : Theme.accent);
+    gfx::fillSmoothRoundRect(canvas, 170, 6, 64, 28, 14, _show_error > 0.0F ? Red : Theme.accent);
     for (int error = 0; error < AllowedErrors; ++error) {
         const bool left = error < _rules.errorsLeft();
-        canvas.fillSmoothCircle(186 + error * 16, 20, left ? 6 : 3, left ? White : TrackLine);
+        gfx::fillSmoothCircle(canvas, 186 + error * 16, 20, left ? 6 : 3, left ? White : TrackLine);
     }
 }
 
@@ -257,7 +258,7 @@ void SlalomGame::draw(lgfx::LGFX_Sprite& canvas)
         const float place    = static_cast<float>(wave) * 40.0F - skier.y;
         const int y          = rounded(place - Span * std::floor(place / Span)) - 20;
         const int x          = (wave * 83 + 20) % 200;
-        canvas.fillSmoothRoundRect(x - 10, y, 60 + wave % 3 * 14, 6, 3, Wave);
+        gfx::fillSmoothRoundRect(canvas, x - 10, y, 60 + wave % 3 * 14, 6, 3, Wave);
     }
     drawTracks(canvas);
     drawFinish(canvas);
@@ -283,8 +284,8 @@ void SlalomGame::draw(lgfx::LGFX_Sprite& canvas)
     for (const auto& flake : _snow.items()) {
         if (flake.alive()) {
             const int radius = std::max(1, rounded(flake.currentRadius()));
-            canvas.fillSmoothCircle(Middle + rounded(flake.x), screenY(flake.y), radius + 1, Wave);
-            canvas.fillSmoothCircle(Middle + rounded(flake.x), screenY(flake.y), radius, flake.color);
+            gfx::fillSmoothCircle(canvas, Middle + rounded(flake.x), screenY(flake.y), radius + 1, Wave);
+            gfx::fillSmoothCircle(canvas, Middle + rounded(flake.x), screenY(flake.y), radius, flake.color);
         }
     }
     drawTop(canvas);

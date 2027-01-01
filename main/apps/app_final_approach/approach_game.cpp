@@ -6,6 +6,7 @@
 #include "approach_game.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <apps/common/flight/flight_view.h>
@@ -207,7 +208,8 @@ void ApproachGame::drawAirport(lgfx::LGFX_Sprite& canvas) const
             }
             const bool high  = glide > GlideDegrees + (static_cast<float>(3 - lamp) - 1.5F) * 0.5F;
             const int radius = std::clamp(rounded(seen.scale * 1.6F), 2, 9);
-            canvas.fillSmoothCircle(rounded(seen.position.x), rounded(seen.position.y), radius, high ? White : Danger);
+            gfx::fillSmoothCircle(canvas, rounded(seen.position.x), rounded(seen.position.y), radius,
+                                  high ? White : Danger);
         }
     }
 
@@ -215,10 +217,10 @@ void ApproachGame::drawAirport(lgfx::LGFX_Sprite& canvas) const
     const auto foot = _camera.project({58.0F, 200.0F, 0.0F});
     const auto top  = _camera.project({58.0F, 200.0F, 20.0F});
     if (foot.visible && top.visible && foot.scale < 6.0F && std::abs(top.position.x) < 500.0F) {
-        canvas.drawWideLine(rounded(foot.position.x), rounded(foot.position.y), rounded(top.position.x),
-                            rounded(top.position.y), std::max(1.0F, foot.scale * 2.5F), White);
-        canvas.fillSmoothCircle(rounded(top.position.x), rounded(top.position.y),
-                                std::max(1, rounded(foot.scale * 5.0F)), Building);
+        gfx::drawWideLine(canvas, rounded(foot.position.x), rounded(foot.position.y), rounded(top.position.x),
+                          rounded(top.position.y), std::max(1.0F, foot.scale * 2.5F), White);
+        gfx::fillSmoothCircle(canvas, rounded(top.position.x), rounded(top.position.y),
+                              std::max(1, rounded(foot.scale * 5.0F)), Building);
     }
 }
 
@@ -237,8 +239,8 @@ void ApproachGame::drawAim(lgfx::LGFX_Sprite& canvas) const
     const int x = std::clamp(rounded(seen.position.x), 16, ScreenSize - 16);
     const int y = std::clamp(rounded(seen.position.y), 46, PanelTop - 14);
     canvas.fillArc(x, y, 9, 7, 0.0F, 360.0F, Theme.text);
-    canvas.drawWideLine(x - 17, y, x - 9, y, 1.2F, Theme.text);
-    canvas.drawWideLine(x + 9, y, x + 17, y, 1.2F, Theme.text);
+    gfx::drawWideLine(canvas, x - 17, y, x - 9, y, 1.2F, Theme.text);
+    gfx::drawWideLine(canvas, x + 9, y, x + 17, y, 1.2F, Theme.text);
 }
 
 void ApproachGame::drawBeacon(lgfx::LGFX_Sprite& canvas) const
@@ -263,7 +265,7 @@ void ApproachGame::drawGlide(lgfx::LGFX_Sprite& canvas) const
     const float error = _rules.glide() - GlideDegrees;
     const bool good   = std::abs(error) <= GlideError;
     const auto color  = good ? Good : Danger;
-    canvas.fillSmoothRoundRect(148, 8, 84, 28, 14, color);
+    gfx::fillSmoothRoundRect(canvas, 148, 8, 84, 28, 14, color);
     write(canvas, good ? "On path" : (error > 0.0F ? "High" : "Low"), 190, 22, SmallFont, good ? Theme.text : White,
           color);
 }
@@ -274,21 +276,21 @@ void ApproachGame::drawWind(lgfx::LGFX_Sprite& canvas) const
     const auto& air      = _rules.air();
     const float strength = std::hypot(air.x, air.y);
     const float way      = std::atan2(air.x, air.y) / Radians - _rules.plane().heading;
-    canvas.fillSmoothRoundRect(8, 8, 94, 28, 14, Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, 8, 8, 94, 28, 14, Theme.surface);
     const auto tip   = motion_game::around(way, 9.0F, 25, 22);
     const auto tail  = motion_game::around(way, -9.0F, 25, 22);
     const auto left  = motion_game::around(way - 145.0F, 9.0F, tip.x, tip.y);
     const auto right = motion_game::around(way + 145.0F, 9.0F, tip.x, tip.y);
-    canvas.drawWideLine(tail.x, tail.y, tip.x, tip.y, 1.4F, Theme.accent);
-    canvas.drawWideLine(left.x, left.y, tip.x, tip.y, 1.4F, Theme.accent);
-    canvas.drawWideLine(right.x, right.y, tip.x, tip.y, 1.4F, Theme.accent);
+    gfx::drawWideLine(canvas, tail.x, tail.y, tip.x, tip.y, 1.4F, Theme.accent);
+    gfx::drawWideLine(canvas, left.x, left.y, tip.x, tip.y, 1.4F, Theme.accent);
+    gfx::drawWideLine(canvas, right.x, right.y, tip.x, tip.y, 1.4F, Theme.accent);
     write(canvas, ("Wind " + std::to_string(rounded(strength))).c_str(), 66, 22, SmallFont, Theme.text, Theme.surface);
 }
 
 void ApproachGame::drawInstruments(lgfx::LGFX_Sprite& canvas) const
 {
     const auto& plane = _rules.plane();
-    canvas.fillSmoothRoundRect(-20, PanelTop, ScreenSize + 40, 80, 18, Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, -20, PanelTop, ScreenSize + 40, 80, 18, Theme.surface);
     constexpr int ValueY = PanelTop + 15;
     constexpr int NameY  = PanelTop + 34;
     const bool slow      = plane.speed < _rules.stallSpeed() * 1.15F && _rules.phase() == Phase::Flying;
@@ -300,13 +302,13 @@ void ApproachGame::drawInstruments(lgfx::LGFX_Sprite& canvas) const
     write(canvas, "Height", 91, NameY, TinyFont, Theme.secondary, Theme.surface);
     for (int bar = 0; bar < PowerLevels; ++bar) {
         const int height = 6 + bar * 3;
-        canvas.fillSmoothRoundRect(131 + bar * 8, ValueY + 8 - height, 6, height, 2,
-                                   bar < _rules.power() ? Theme.accent : Off);
+        gfx::fillSmoothRoundRect(canvas, 131 + bar * 8, ValueY + 8 - height, 6, height, 2,
+                                 bar < _rules.power() ? Theme.accent : Off);
     }
     write(canvas, "Power", 150, NameY, TinyFont, Theme.secondary, Theme.surface);
     const bool flaps = _rules.flaps();
-    canvas.fillSmoothRoundRect(188, ValueY - 10, 38, 20, 10, flaps ? Good : Off);
-    canvas.fillSmoothCircle(flaps ? 216 : 198, ValueY, 7, White);
+    gfx::fillSmoothRoundRect(canvas, 188, ValueY - 10, 38, 20, 10, flaps ? Good : Off);
+    gfx::fillSmoothCircle(canvas, flaps ? 216 : 198, ValueY, 7, White);
     write(canvas, "Flaps", 207, NameY, TinyFont, Theme.secondary, Theme.surface);
 }
 
@@ -335,7 +337,7 @@ void ApproachGame::draw(lgfx::LGFX_Sprite& canvas)
     drawWind(canvas);
     drawInstruments(canvas);
     if (_rules.phase() == Phase::Crashed) {
-        canvas.fillSmoothRoundRect(Middle - 84, 92, 168, 40, 20, Danger);
+        gfx::fillSmoothRoundRect(canvas, Middle - 84, 92, 168, 40, 20, Danger);
         write(canvas, summary().c_str(), Middle, 112, HeaderFont, White, Danger);
     }
 }
@@ -352,8 +354,8 @@ void ApproachGame::drawHint(lgfx::LGFX_Sprite& canvas, float seconds)
     const auto high_right = motion_game::around(16.0F, 16.0F, Middle, Y);
     canvas.fillTriangle(low_left.x, low_left.y, low_right.x, low_right.y, high_right.x, high_right.y, Runway);
     canvas.fillTriangle(low_left.x, low_left.y, high_left.x, high_left.y, high_right.x, high_right.y, Runway);
-    canvas.drawWideLine(Middle, Y - 10, Middle, Y - 4, 1.0F, White);
-    canvas.drawWideLine(Middle, Y + 6, Middle, Y + 20, 2.0F, White);
+    gfx::drawWideLine(canvas, Middle, Y - 10, Middle, Y - 4, 1.0F, White);
+    gfx::drawWideLine(canvas, Middle, Y + 6, Middle, Y + 20, 2.0F, White);
 }
 
 }  // namespace final_approach

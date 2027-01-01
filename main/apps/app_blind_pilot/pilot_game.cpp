@@ -6,6 +6,7 @@
 #include "pilot_game.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <apps/common/duo_game/feel.h>
@@ -114,7 +115,7 @@ void drawChest(lgfx::LGFX_Sprite& canvas, float x, float y, float size)
     const int height = rounded(size * 1.5F);
     const int left   = rounded(x - size);
     const int top    = rounded(y - size * 0.75F);
-    canvas.fillSmoothRoundRect(left, top, width, height, std::max(2, rounded(size * 0.35F)), Wood);
+    gfx::fillSmoothRoundRect(canvas, left, top, width, height, std::max(2, rounded(size * 0.35F)), Wood);
     canvas.fillRect(left, top + height / 2 - 1, width, 2, Gold);
     drawDot(canvas, x, y, size * 0.3F, Gold);
 }
@@ -256,7 +257,7 @@ std::string PilotGame::summary() const
 void PilotGame::drawNews(lgfx::LGFX_Sprite& canvas, int y) const
 {
     if (_news_left > 0.0F && _news != nullptr) {
-        canvas.fillSmoothRoundRect(Middle - 92, y - 17, 184, 34, 17, White);
+        gfx::fillSmoothRoundRect(canvas, Middle - 92, y - 17, 184, 34, 17, White);
         write(canvas, _news, Middle, y, HeaderFont, _bad_news ? Alert : Ink, White);
     }
 }
@@ -267,7 +268,7 @@ void PilotGame::drawCabin(lgfx::LGFX_Sprite& canvas) const
     const float danger = _rules.danger();
     const auto water   = mixed(Dark, Lit, flare);
     canvas.fillScreen(mixed(Theme.background, Alert, danger));
-    canvas.fillSmoothRoundRect(CabinEdge, CabinEdge, 240 - 2 * CabinEdge, 240 - 2 * CabinEdge, 28, water);
+    gfx::fillSmoothRoundRect(canvas, CabinEdge, CabinEdge, 240 - 2 * CabinEdge, 240 - 2 * CabinEdge, 28, water);
     const auto& place = _rules.place();
     // What floats in the water tells how it moves, and nothing else.
     const float left = place.x * CabinZoom;
@@ -288,7 +289,7 @@ void PilotGame::drawCabin(lgfx::LGFX_Sprite& canvas) const
     const bool last = _rules.secondsLeft() <= 10.0F;
     write(canvas, clock(_rules.secondsLeft()).c_str(), Middle, 27, TitleFont, last ? 0xFF9A8F : White, water);
     for (int plate = 0; plate < HullPlates; ++plate) {
-        canvas.fillSmoothRoundRect(Middle - 39 + plate * 27, 45, 23, 9, 4, plate < _rules.hull() ? Good : Speck);
+        gfx::fillSmoothRoundRect(canvas, Middle - 39 + plate * 27, 45, 23, 9, 4, plate < _rules.hull() ? Good : Speck);
     }
     for (int chest = 0; chest < Chests; ++chest) {
         const float x = Middle + static_cast<float>(chest - 1) * 30.0F;
@@ -379,10 +380,10 @@ void PilotGame::drawChart(lgfx::LGFX_Sprite& canvas) const
     // In the corners: the hull on the left, the lights still to use on the right.
     constexpr motion_game::Point Corner[HullPlates] = {{10, 26}, {10, 10}, {26, 10}};
     for (int plate = 0; plate < HullPlates; ++plate) {
-        canvas.fillSmoothCircle(Corner[plate].x, Corner[plate].y, 6, plate < _rules.hull() ? Good : Off);
+        gfx::fillSmoothCircle(canvas, Corner[plate].x, Corner[plate].y, 6, plate < _rules.hull() ? Good : Off);
     }
     for (int flare = 0; flare < Flares; ++flare) {
-        canvas.fillSmoothCircle(230 - flare * 16, 10, 6, flare < _rules.flares() ? Body : Off);
+        gfx::fillSmoothCircle(canvas, 230 - flare * 16, 10, 6, flare < _rules.flares() ? Body : Off);
     }
     // Away from the submarine.
     drawNews(canvas, _rules.place().y > 0.0F ? 46 : 194);

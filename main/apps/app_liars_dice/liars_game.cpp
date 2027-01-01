@@ -6,6 +6,7 @@
 #include "liars_game.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <apps/common/duo_game/feel.h>
@@ -57,7 +58,7 @@ const lgfx::LVGLFont LargeFont{&font_noto_sans_semibold_32};
 
 void drawDie(lgfx::LGFX_Sprite& canvas, int x, int y, int size, int face, std::uint32_t body, std::uint32_t pip)
 {
-    canvas.fillSmoothRoundRect(x - size / 2, y - size / 2, size, size, std::max(3, size / 4), body);
+    gfx::fillSmoothRoundRect(canvas, x - size / 2, y - size / 2, size, size, std::max(3, size / 4), body);
     const float aside  = static_cast<float>(size) * 0.26F;
     const float radius = static_cast<float>(size) * 0.095F;
     const auto dot     = [&](float across, float down) {
@@ -256,7 +257,7 @@ void LiarsGame::drawTheir(lgfx::LGFX_Sprite& canvas) const
             drawDie(canvas, placeOf(index, count, MineEvery), 19, MineSize, face,
                     face == 1 || face == _rules.last().face ? Gold : White, Theme.text);
         } else {
-            canvas.fillSmoothRoundRect(placeOf(index, count, 26) - 11, TheirY - 11, 22, 22, 6, Their);
+            gfx::fillSmoothRoundRect(canvas, placeOf(index, count, 26) - 11, TheirY - 11, 22, 22, 6, Their);
             write(canvas, "?", placeOf(index, count, 26), TheirY, SmallFont, White, Their);
         }
     }
@@ -279,7 +280,7 @@ void LiarsGame::drawChoice(lgfx::LGFX_Sprite& canvas) const
         const bool chosen = face == _choice.face && !_liar;
         const bool open   = _rules.leastOf(face).has_value();
         if (chosen) {
-            canvas.fillSmoothRoundRect(x - 20, FaceY - 20, 40, 40, 12, Mine);
+            gfx::fillSmoothRoundRect(canvas, x - 20, FaceY - 20, 40, 40, 12, Mine);
         }
         drawDie(canvas, x, FaceY, FaceSize, face, open ? White : Empty, open ? Theme.text : Faded);
     }
@@ -296,10 +297,11 @@ void LiarsGame::drawChoice(lgfx::LGFX_Sprite& canvas) const
     const auto button = [&canvas](int x, const char* text, std::uint32_t color, bool open, bool chosen) {
         const int left = x - ButtonWide / 2;
         if (chosen) {
-            canvas.fillSmoothRoundRect(left - 4, ButtonY - ButtonHigh / 2 - 4, ButtonWide + 8, ButtonHigh + 8, 21,
-                                       Theme.text);
+            gfx::fillSmoothRoundRect(canvas, left - 4, ButtonY - ButtonHigh / 2 - 4, ButtonWide + 8, ButtonHigh + 8, 21,
+                                     Theme.text);
         }
-        canvas.fillSmoothRoundRect(left, ButtonY - ButtonHigh / 2, ButtonWide, ButtonHigh, 17, open ? color : Empty);
+        gfx::fillSmoothRoundRect(canvas, left, ButtonY - ButtonHigh / 2, ButtonWide, ButtonHigh, 17,
+                                 open ? color : Empty);
         write(canvas, text, x, ButtonY, HeaderFont, open ? White : Faded, open ? color : Empty);
     };
     button(Middle - 54, "Liar!", Their, _rules.canCall(), _liar);
@@ -308,7 +310,7 @@ void LiarsGame::drawChoice(lgfx::LGFX_Sprite& canvas) const
 
 void LiarsGame::drawShown(lgfx::LGFX_Sprite& canvas) const
 {
-    canvas.fillSmoothRoundRect(8, 44, 224, 150, 26, Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, 8, 44, 224, 150, 26, Theme.surface);
     drawBid(canvas, _rules.lastIsMine() ? "You said " : "They said ", _rules.last(), 69, Theme.text, Theme.surface);
     // The sum comes after a moment.
     if (_since < 0.5F) {
@@ -329,8 +331,8 @@ void LiarsGame::draw(lgfx::LGFX_Sprite& canvas)
     canvas.fillScreen(Theme.background);
     // The points, beside the dice: theirs above, the own ones below.
     for (int index = 0; index < PointsToWin; ++index) {
-        canvas.fillSmoothCircle(PointX, 10 + index * PointEvery, 5, index < _rules.theirPoints() ? Their : Empty);
-        canvas.fillSmoothCircle(PointX, 230 - index * PointEvery, 5, index < _rules.points() ? Mine : Empty);
+        gfx::fillSmoothCircle(canvas, PointX, 10 + index * PointEvery, 5, index < _rules.theirPoints() ? Their : Empty);
+        gfx::fillSmoothCircle(canvas, PointX, 230 - index * PointEvery, 5, index < _rules.points() ? Mine : Empty);
     }
     drawTheir(canvas);
     if (_rules.phase() != Phase::Bidding) {
@@ -343,8 +345,8 @@ void LiarsGame::draw(lgfx::LGFX_Sprite& canvas)
         // A cup that wants to be shaken.
         const float shake = std::sin(_time * 22.0F) * (std::fmod(_time, 1.6F) < 0.7F ? 5.0F : 0.0F);
         const int x       = Middle + static_cast<int>(std::lround(shake));
-        canvas.fillSmoothRoundRect(x - 36, 72, 72, 84, 16, Their);
-        canvas.fillSmoothRoundRect(x - 45, 142, 90, 16, 8, CupDark);
+        gfx::fillSmoothRoundRect(canvas, x - 36, 72, 72, 84, 16, Their);
+        gfx::fillSmoothRoundRect(canvas, x - 45, 142, 90, 16, 8, CupDark);
         drawDie(canvas, x, 106, 38, 5, White, Theme.text);
         write(canvas, "Shake, or OK, to roll", Middle, 190, HeaderFont, Theme.text, Theme.background);
         return;
@@ -353,7 +355,7 @@ void LiarsGame::draw(lgfx::LGFX_Sprite& canvas)
         drawLast(canvas, LastY);
         drawChoice(canvas);
     } else {
-        canvas.fillSmoothRoundRect(8, 70, 224, 100, 26, Soft);
+        gfx::fillSmoothRoundRect(canvas, 8, 70, 224, 100, 26, Soft);
         if (_rules.last().count == 0) {
             write(canvas, "They begin", Middle, 102, TitleFont, Theme.text, Soft);
         } else {
@@ -377,7 +379,7 @@ void LiarsGame::drawHint(lgfx::LGFX_Sprite& canvas, float seconds)
             constexpr int Faces[] = {4, 2, 1, 6, 4};
             drawDie(canvas, x, 50, 28, Faces[index], Faces[index] == 1 || Faces[index] == 4 ? Gold : White, Theme.text);
         } else {
-            canvas.fillSmoothRoundRect(x - 14, 36, 28, 28, 7, Their);
+            gfx::fillSmoothRoundRect(canvas, x - 14, 36, 28, 28, 7, Their);
             write(canvas, "?", x, 50, HeaderFont, White, Their);
         }
         constexpr int Own[] = {3, 4, 6, 1, 2};

@@ -6,6 +6,7 @@
 #include "tug_game.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <apps/common/duo_game/feel.h>
@@ -361,7 +362,7 @@ void TugGame::drawArrow(lgfx::LGFX_Sprite& canvas) const
 void TugGame::drawTop(lgfx::LGFX_Sprite& canvas) const
 {
     const int left = static_cast<int>(std::ceil(_rules.secondsLeft()));
-    canvas.fillSmoothRoundRect(Middle - 62, 4, 124, 26, 13, Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, Middle - 62, 4, 124, 26, 13, Theme.surface);
     write(canvas, std::to_string(left).c_str(), Middle, 17, SmallFont, left <= 10 ? Their : Theme.text, Theme.surface);
     for (int index = 0; index < PointsToWin; ++index) {
         const auto aside = 30.0F + static_cast<float>(index) * 16.0F;
@@ -418,11 +419,11 @@ void TugGame::draw(lgfx::LGFX_Sprite& canvas)
         color = _rules.boutWon() ? 0x2F66A8U : 0xB0432FU;
     }
     if (text != nullptr) {
-        canvas.fillSmoothRoundRect(Middle - 74, 158, 148, 46, 23, White);
+        gfx::fillSmoothRoundRect(canvas, Middle - 74, 158, 148, 46, 23, White);
         write(canvas, text, Middle, 181, TitleFont, color, White);
     } else if (_news_left > 0.0F) {
         const bool good = _stronger > 0;
-        canvas.fillSmoothRoundRect(Middle - 102, 202, 204, 32, 16, good ? Gold : Their);
+        gfx::fillSmoothRoundRect(canvas, Middle - 102, 202, 204, 32, 16, good ? Gold : Their);
         write(canvas, good ? "You can eat them!" : "Run away!", Middle, 218, HeaderFont, good ? Theme.text : White,
               good ? Gold : Their);
     }

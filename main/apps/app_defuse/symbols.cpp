@@ -5,6 +5,7 @@
  */
 #include "symbols.h"
 
+#include <apps/common/gfx/smooth_shapes.h>
 #include <cmath>
 
 namespace defuse {
@@ -34,27 +35,27 @@ void drawSymbol(lgfx::LGFX_Sprite& canvas, Symbol symbol, int x, int y, std::uin
             }
             break;
         case Symbol::Moon:
-            canvas.fillSmoothCircle(x, y, 13, color);
-            canvas.fillSmoothCircle(x + 7, y - 4, 11, background);
+            gfx::fillSmoothCircle(canvas, x, y, 13, color);
+            gfx::fillSmoothCircle(canvas, x + 7, y - 4, 11, background);
             break;
         case Symbol::Heart:
-            canvas.fillSmoothCircle(x - 6, y - 4, 7, color);
-            canvas.fillSmoothCircle(x + 6, y - 4, 7, color);
+            gfx::fillSmoothCircle(canvas, x - 6, y - 4, 7, color);
+            gfx::fillSmoothCircle(canvas, x + 6, y - 4, 7, color);
             canvas.fillTriangle(x - 12, y, x + 12, y, x, y + 13, color);
             canvas.fillRect(x - 5, y - 3, 11, 5, color);
             break;
         case Symbol::Sun:
-            canvas.fillSmoothCircle(x, y, 7, color);
+            gfx::fillSmoothCircle(canvas, x, y, 7, color);
             for (int index = 0; index < 8; ++index) {
                 const auto near = ray(static_cast<float>(index) * 45.0F, 10.0F);
                 const auto far  = ray(static_cast<float>(index) * 45.0F, 13.0F);
-                canvas.drawWideLine(near.first, near.second, far.first, far.second, 1.5F, color);
+                gfx::drawWideLine(canvas, near.first, near.second, far.first, far.second, 1.5F, color);
             }
             break;
         case Symbol::Fish:
             canvas.fillEllipse(x - 3, y, 10, 7, color);
             canvas.fillTriangle(x + 4, y, x + 13, y - 8, x + 13, y + 8, color);
-            canvas.fillSmoothCircle(x - 8, y - 1, 2, background);
+            gfx::fillSmoothCircle(canvas, x - 8, y - 1, 2, background);
             break;
         case Symbol::House:
             canvas.fillTriangle(x, y - 13, x - 14, y, x + 14, y, color);
@@ -62,7 +63,7 @@ void drawSymbol(lgfx::LGFX_Sprite& canvas, Symbol symbol, int x, int y, std::uin
             canvas.fillRect(x - 2, y + 4, 5, 8, background);
             break;
         case Symbol::Drop:
-            canvas.fillSmoothCircle(x, y + 4, 9, color);
+            gfx::fillSmoothCircle(canvas, x, y + 4, 9, color);
             canvas.fillTriangle(x, y - 14, x - 8, y + 1, x + 8, y + 1, color);
             break;
         case Symbol::Bolt:
@@ -70,8 +71,8 @@ void drawSymbol(lgfx::LGFX_Sprite& canvas, Symbol symbol, int x, int y, std::uin
             canvas.fillTriangle(x - 5, y + 14, x + 9, y - 3, x - 2, y - 3, color);
             break;
         case Symbol::Key:
-            canvas.fillSmoothCircle(x - 7, y, 7, color);
-            canvas.fillSmoothCircle(x - 7, y, 3, background);
+            gfx::fillSmoothCircle(canvas, x - 7, y, 7, color);
+            gfx::fillSmoothCircle(canvas, x - 7, y, 3, background);
             canvas.fillRect(x, y - 2, 14, 4, color);
             canvas.fillRect(x + 6, y, 3, 7, color);
             canvas.fillRect(x + 11, y, 3, 7, color);
@@ -82,9 +83,9 @@ void drawSymbol(lgfx::LGFX_Sprite& canvas, Symbol symbol, int x, int y, std::uin
             canvas.fillRect(x - 2, y + 8, 5, 6, color);
             break;
         case Symbol::Cup:
-            canvas.fillSmoothCircle(x + 7, y - 2, 6, color);
-            canvas.fillSmoothCircle(x + 7, y - 2, 3, background);
-            canvas.fillSmoothRoundRect(x - 11, y - 9, 18, 17, 5, color);
+            gfx::fillSmoothCircle(canvas, x + 7, y - 2, 6, color);
+            gfx::fillSmoothCircle(canvas, x + 7, y - 2, 3, background);
+            gfx::fillSmoothRoundRect(canvas, x - 11, y - 9, 18, 17, 5, color);
             canvas.fillRect(x - 11, y - 9, 18, 6, color);
             canvas.fillRect(x - 13, y + 10, 22, 3, color);
             break;

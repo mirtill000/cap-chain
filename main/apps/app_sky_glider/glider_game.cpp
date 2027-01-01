@@ -6,6 +6,7 @@
 #include "glider_game.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <apps/common/flight/flight_view.h>
@@ -60,7 +61,7 @@ void drawGlider(lgfx::LGFX_Sprite& canvas, int x, int y, float degrees, float si
     const auto line = [&](float x1, float y1, float x2, float y2, float radius, std::uint32_t color) {
         const auto from = at(x1, y1);
         const auto to   = at(x2, y2);
-        canvas.drawWideLine(from.x, from.y, to.x, to.y, radius * size, color);
+        gfx::drawWideLine(canvas, from.x, from.y, to.x, to.y, radius * size, color);
     };
     const auto wings = [&](float radius, std::uint32_t color) {
         // The tips are a little higher.
@@ -76,8 +77,8 @@ void drawGlider(lgfx::LGFX_Sprite& canvas, int x, int y, float degrees, float si
     wings(2.2F, White);
     tail(1.9F, Tail);
     const auto body = at(0.0F, 0.0F);
-    canvas.fillSmoothCircle(body.x, body.y, rounded(9.0F * size), sky_glider::Theme.text);
-    canvas.fillSmoothCircle(body.x, body.y, rounded(6.5F * size), White);
+    gfx::fillSmoothCircle(canvas, body.x, body.y, rounded(9.0F * size), sky_glider::Theme.text);
+    gfx::fillSmoothCircle(canvas, body.x, body.y, rounded(6.5F * size), White);
 }
 
 }  // namespace
@@ -170,14 +171,14 @@ void GliderGame::drawRing(lgfx::LGFX_Sprite& canvas, const Ring& ring, bool next
             continue;
         }
         if (old.visible) {
-            canvas.drawWideLine(rounded(old.position.x), rounded(old.position.y), rounded(seen.position.x),
-                                rounded(seen.position.y), thickness, color);
+            gfx::drawWideLine(canvas, rounded(old.position.x), rounded(old.position.y), rounded(seen.position.x),
+                              rounded(seen.position.y), thickness, color);
         }
         old = seen;
     }
     if (next && std::abs(middle.position.x) < 400.0F && std::abs(middle.position.y) < 400.0F) {
-        canvas.fillSmoothCircle(rounded(middle.position.x), rounded(middle.position.y),
-                                std::clamp(rounded(middle.scale * 0.7F), 2, 6), Center);
+        gfx::fillSmoothCircle(canvas, rounded(middle.position.x), rounded(middle.position.y),
+                              std::clamp(rounded(middle.scale * 0.7F), 2, 6), Center);
     }
 }
 
@@ -198,7 +199,7 @@ void GliderGame::drawArrow(lgfx::LGFX_Sprite& canvas) const
     const auto tip    = motion_game::around(way, 15.0F, place.x, place.y);
     const auto left   = motion_game::around(way - 130.0F, 13.0F, place.x, place.y);
     const auto right  = motion_game::around(way + 130.0F, 13.0F, place.x, place.y);
-    canvas.fillSmoothCircle(place.x, place.y, 20, Theme.surface);
+    gfx::fillSmoothCircle(canvas, place.x, place.y, 20, Theme.surface);
     canvas.fillTriangle(tip.x, tip.y, left.x, left.y, right.x, right.y, NextRing);
 }
 
@@ -215,40 +216,40 @@ void GliderGame::drawWind(lgfx::LGFX_Sprite& canvas) const
         constexpr float Span = 300.0F;
         const float moved    = _streaks * (0.8F + 0.1F * static_cast<float>(line % 4)) + static_cast<float>(line * 97);
         const int x          = rounded(moved - Span * std::floor(moved / Span)) - 30;
-        canvas.fillSmoothRoundRect(x, 48 + line * 25, length, 3, 1, White);
+        gfx::fillSmoothRoundRect(canvas, x, 48 + line * 25, length, 3, 1, White);
     }
     // The same, where it can be read.
     const int half = std::min(26, 8 + rounded(std::abs(side) * 2.2F));
     const int tip  = side > 0.0F ? half : -half;
     const int back = side > 0.0F ? -8 : 8;
-    canvas.fillSmoothRoundRect(Middle - 34, 212, 68, 22, 11, Theme.surface);
-    canvas.drawWideLine(Middle - tip, 223, Middle + tip, 223, 1.8F, Theme.accent);
-    canvas.drawWideLine(Middle + tip, 223, Middle + tip + back, 217, 1.8F, Theme.accent);
-    canvas.drawWideLine(Middle + tip, 223, Middle + tip + back, 229, 1.8F, Theme.accent);
+    gfx::fillSmoothRoundRect(canvas, Middle - 34, 212, 68, 22, 11, Theme.surface);
+    gfx::drawWideLine(canvas, Middle - tip, 223, Middle + tip, 223, 1.8F, Theme.accent);
+    gfx::drawWideLine(canvas, Middle + tip, 223, Middle + tip + back, 217, 1.8F, Theme.accent);
+    gfx::drawWideLine(canvas, Middle + tip, 223, Middle + tip + back, 229, 1.8F, Theme.accent);
 }
 
 void GliderGame::drawTop(lgfx::LGFX_Sprite& canvas) const
 {
     constexpr int Width = 92;
     const float left    = _rules.secondsLeft();
-    canvas.fillSmoothRoundRect(6, 6, 58, 28, 14, Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, 6, 6, 58, 28, 14, Theme.surface);
     write(canvas, std::to_string(_rules.score()).c_str(), 35, 20, SmallFont, Theme.text, Theme.surface);
     // The time as a bar: it moves at each ring.
     const bool ending = left <= LastSeconds;
-    canvas.fillSmoothRoundRect(74, 6, Width + 8, 28, 14, Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, 74, 6, Width + 8, 28, 14, Theme.surface);
     const int full = rounded(std::min(1.0F, left / MostTime) * Width);
-    canvas.fillSmoothRoundRect(78, 10, Width, 20, 10, Off);
+    gfx::fillSmoothRoundRect(canvas, 78, 10, Width, 20, 10, Off);
     if (full > 0) {
-        canvas.fillSmoothRoundRect(78, 10, std::max(20, full), 20, 10, ending ? Danger : Theme.accent);
+        gfx::fillSmoothRoundRect(canvas, 78, 10, std::max(20, full), 20, 10, ending ? Danger : Theme.accent);
     }
     write(canvas, std::to_string(static_cast<int>(std::ceil(left))).c_str(), 90, 20, SmallFont, White,
           ending ? Danger : Theme.accent);
     // The boost.
     const float ready = _rules.boostLeft() > 0.0F ? _rules.boostLeft() / BoostSeconds : _rules.boostReady();
-    canvas.fillSmoothRoundRect(184, 6, 50, 28, 14, Theme.surface);
-    canvas.fillSmoothRoundRect(188, 10, 42, 20, 10, ready >= 1.0F ? NextRing : Off);
+    gfx::fillSmoothRoundRect(canvas, 184, 6, 50, 28, 14, Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, 188, 10, 42, 20, 10, ready >= 1.0F ? NextRing : Off);
     if (ready < 1.0F) {
-        canvas.fillSmoothRoundRect(188, 10, std::max(20, rounded(42.0F * ready)), 20, 10, LateRing);
+        gfx::fillSmoothRoundRect(canvas, 188, 10, std::max(20, rounded(42.0F * ready)), 20, 10, LateRing);
     }
     write(canvas, "OK", 209, 20, SmallFont, ready >= 1.0F ? White : Theme.secondary, ready >= 1.0F ? NextRing : Off);
 }
@@ -271,14 +272,14 @@ void GliderGame::draw(lgfx::LGFX_Sprite& canvas)
     if (_rules.boostLeft() > 0.0F) {
         for (const int side : {-1, 1}) {
             const int flicker = rounded(std::sin(_time * 40.0F + static_cast<float>(side)) * 5.0F);
-            canvas.drawWideLine(x + side * 26, y + 8, x + side * 34, y + 30 + flicker, 2.0F, White);
+            gfx::drawWideLine(canvas, x + side * 26, y + 8, x + side * 34, y + 30 + flicker, 2.0F, White);
         }
     }
     drawGlider(canvas, x, y, plane.bank - _view_bank, 1.0F);
     for (const auto& item : _sparks.items()) {
         if (item.alive()) {
-            canvas.fillSmoothCircle(rounded(item.x), rounded(item.y), std::max(1, rounded(item.currentRadius())),
-                                    item.color);
+            gfx::fillSmoothCircle(canvas, rounded(item.x), rounded(item.y), std::max(1, rounded(item.currentRadius())),
+                                  item.color);
         }
     }
     drawArrow(canvas);
@@ -286,7 +287,7 @@ void GliderGame::draw(lgfx::LGFX_Sprite& canvas)
     if (_show_points > 0.0F) {
         const int y_text = 66 - rounded((0.9F - _show_points) * 18.0F);
         const int width  = _perfect ? 116 : 56;
-        canvas.fillSmoothRoundRect(Middle - width / 2, y_text - 14, width, 28, 14, Theme.surface);
+        gfx::fillSmoothRoundRect(canvas, Middle - width / 2, y_text - 14, width, 28, 14, Theme.surface);
         const std::string text = (_perfect ? "Perfect +" : "+") + std::to_string(_rules.lastPoints());
         write(canvas, text.c_str(), Middle, y_text, SmallFont, Theme.text, Theme.surface);
     }
@@ -295,7 +296,7 @@ void GliderGame::draw(lgfx::LGFX_Sprite& canvas)
 void GliderGame::drawHint(lgfx::LGFX_Sprite& canvas, float seconds)
 {
     constexpr int Y = 76;
-    canvas.fillSmoothRoundRect(24, 16, 192, 120, 26, Sky);
+    gfx::fillSmoothRoundRect(canvas, 24, 16, 192, 120, 26, Sky);
     // The ring comes nearer.
     const float part = std::fmod(seconds / 2.4F, 1.0F);
     const float lean = std::sin(seconds * 1.7F);

@@ -6,6 +6,7 @@
 #include "ring_game.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <apps/common/duo_game/feel.h>
@@ -65,7 +66,7 @@ void drawBand(lgfx::LGFX_Sprite& canvas, int x, int y, float outer, float inner,
     if (ends) {
         for (const float end : {center - half, center + half}) {
             const Point place = around(end, (outer + inner) / 2.0F, x, y);
-            canvas.fillSmoothCircle(place.x, place.y, static_cast<int>((outer - inner) / 2.0F), color);
+            gfx::fillSmoothCircle(canvas, place.x, place.y, static_cast<int>((outer - inner) / 2.0F), color);
         }
     }
 }
@@ -197,8 +198,8 @@ void RingGame::happen(std::uint8_t events)
 void RingGame::drawField(lgfx::LGFX_Sprite& canvas) const
 {
     canvas.fillScreen(Theme.background);
-    canvas.fillSmoothCircle(Middle, Middle, TrackOuter, Theme.accent);
-    canvas.fillSmoothCircle(Middle, Middle, TrackInner, Theme.surface);
+    gfx::fillSmoothCircle(canvas, Middle, Middle, TrackOuter, Theme.accent);
+    gfx::fillSmoothCircle(canvas, Middle, Middle, TrackInner, Theme.surface);
 }
 
 void RingGame::drawScore(lgfx::LGFX_Sprite& canvas)
@@ -218,7 +219,7 @@ void RingGame::drawBall(lgfx::LGFX_Sprite& canvas) const
     const Point place = onScreen(ball.x, ball.y, _angle);
     if (_rules.phase() == Phase::Serving) {
         const int size = 1 + static_cast<int>(std::lround(_rules.serveProgress() * (BallRadius - 1.0F)));
-        canvas.fillSmoothCircle(place.x, place.y, size, _rules.serves() ? Mine : Their);
+        gfx::fillSmoothCircle(canvas, place.x, place.y, size, _rules.serves() ? Mine : Their);
         return;
     }
     if (_rules.phase() == Phase::Lost || _rules.phase() == Phase::Over) {
@@ -228,11 +229,11 @@ void RingGame::drawBall(lgfx::LGFX_Sprite& canvas) const
         const Vector& old = _trail[index];
         if (old.x != 0.0F || old.y != 0.0F) {
             const Point dot = onScreen(old.x, old.y, _angle);
-            canvas.fillSmoothCircle(dot.x, dot.y, 6 - static_cast<int>(index) * 2 / 3,
-                                    TrailColors[(TrailLength - 1 - index) / 2]);
+            gfx::fillSmoothCircle(canvas, dot.x, dot.y, 6 - static_cast<int>(index) * 2 / 3,
+                                  TrailColors[(TrailLength - 1 - index) / 2]);
         }
     }
-    canvas.fillSmoothCircle(place.x, place.y, static_cast<int>(BallRadius), Ball);
+    gfx::fillSmoothCircle(canvas, place.x, place.y, static_cast<int>(BallRadius), Ball);
 }
 
 void RingGame::draw(lgfx::LGFX_Sprite& canvas)
@@ -259,8 +260,8 @@ void RingGame::draw(lgfx::LGFX_Sprite& canvas)
     for (const auto& spark : _sparks.items()) {
         if (spark.alive()) {
             const Point place = onScreen(spark.x, spark.y, _angle);
-            canvas.fillSmoothCircle(place.x, place.y, std::max(1, static_cast<int>(spark.currentRadius())),
-                                    spark.color);
+            gfx::fillSmoothCircle(canvas, place.x, place.y, std::max(1, static_cast<int>(spark.currentRadius())),
+                                  spark.color);
         }
     }
     if (_rules.phase() == Phase::Serving) {
@@ -275,11 +276,11 @@ void RingGame::drawHint(lgfx::LGFX_Sprite& canvas, float seconds)
     const float angle = std::sin(seconds * 1.6F) * 42.0F;
     const float ball  = std::cos(seconds * 3.2F);
     motion_game::drawDevice(canvas, Middle, Y, angle, Theme.text, Theme.accent);
-    canvas.fillSmoothCircle(Middle, Y, 44, Theme.surface);
+    gfx::fillSmoothCircle(canvas, Middle, Y, 44, Theme.surface);
     drawBand(canvas, Middle, Y, 44.0F, 37.0F, 180.0F + angle, 22.0F, Mine);
     drawBand(canvas, Middle, Y, 44.0F, 37.0F, std::sin(seconds * 1.6F + 2.0F) * 40.0F, 22.0F, Their);
-    canvas.fillSmoothCircle(Middle + static_cast<int>(std::lround(std::sin(seconds * 1.1F) * 12.0F)),
-                            Y + static_cast<int>(std::lround(ball * 28.0F)), 5, Ball);
+    gfx::fillSmoothCircle(canvas, Middle + static_cast<int>(std::lround(std::sin(seconds * 1.1F) * 12.0F)),
+                          Y + static_cast<int>(std::lround(ball * 28.0F)), 5, Ball);
 }
 
 }  // namespace ring_pong

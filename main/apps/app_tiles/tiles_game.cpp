@@ -6,6 +6,7 @@
 #include "tiles_game.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <apps/common/motion/motion_input.h>
@@ -47,7 +48,7 @@ void drawTile(lgfx::LGFX_Sprite& canvas, int x, int y, std::uint8_t power, int s
 {
     const std::uint32_t color = TileColors[std::min<std::size_t>(power, TileColors.size() - 1)];
     const int inset           = (TileSize - size) / 2;
-    canvas.fillSmoothRoundRect(x + inset, y + inset, size, size, 10, color);
+    gfx::fillSmoothRoundRect(canvas, x + inset, y + inset, size, size, 10, color);
     if (size < TileSize) {
         return;
     }
@@ -203,11 +204,12 @@ void TilesGame::draw(lgfx::LGFX_Sprite& canvas, float progress)
 {
     _redraw            = false;
     const int all_size = placeOf(Size) - TileGap + Border * 2;
-    canvas.fillSmoothRoundRect(FieldX - Border, FieldY - Border, all_size, all_size, 14, Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, FieldX - Border, FieldY - Border, all_size, all_size, 14, Theme.surface);
     canvas.setTextDatum(lgfx::textdatum_t::middle_center);
     for (int y = 0; y < Size; ++y) {
         for (int x = 0; x < Size; ++x) {
-            canvas.fillSmoothRoundRect(FieldX + placeOf(x), FieldY + placeOf(y), TileSize, TileSize, 10, EmptyColor);
+            gfx::fillSmoothRoundRect(canvas, FieldX + placeOf(x), FieldY + placeOf(y), TileSize, TileSize, 10,
+                                     EmptyColor);
         }
     }
 

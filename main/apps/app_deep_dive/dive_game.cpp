@@ -6,6 +6,7 @@
 #include "dive_game.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <apps/common/motion_game/drawing.h>
@@ -72,8 +73,8 @@ void drawSubmarine(lgfx::LGFX_Sprite& canvas, float x, float y, bool left, float
     // Propeller, tower, hull, window.
     drawDot(canvas, x - way * 14.0F, y - 4.0F * std::sin(turn), 2.5F, Glass);
     drawDot(canvas, x - way * 14.0F, y + 4.0F * std::sin(turn), 2.5F, Glass);
-    canvas.fillSmoothRoundRect(at_x - 4, at_y - 13, 8, 9, 3, BodyDark);
-    canvas.fillSmoothRoundRect(at_x - 13, at_y - 7, 26, 15, 7, Body);
+    gfx::fillSmoothRoundRect(canvas, at_x - 4, at_y - 13, 8, 9, 3, BodyDark);
+    gfx::fillSmoothRoundRect(canvas, at_x - 13, at_y - 7, 26, 15, 7, Body);
     drawDot(canvas, x + way * 5.0F, y, 4.5F, BodyDark);
     drawDot(canvas, x + way * 5.0F, y, 3.0F, Glass);
 }
@@ -273,11 +274,11 @@ void DiveGame::drawTop(lgfx::LGFX_Sprite& canvas) const
     const bool low = _rules.air() < AlarmFrom;
     write(canvas, std::to_string(_rules.score()).c_str(), 226, TopY, HeaderFont, White, Abyss,
           lgfx::textdatum_t::middle_right);
-    canvas.fillSmoothRoundRect(AirLeft - 3, TopY - 7, AirWidth + 6, 14, 7, Panel);
+    gfx::fillSmoothRoundRect(canvas, AirLeft - 3, TopY - 7, AirWidth + 6, 14, 7, Panel);
     const int width = rounded(static_cast<float>(AirWidth) * _rules.air() / MostAir);
     if (width > 0) {
-        canvas.fillSmoothRoundRect(AirLeft, TopY - 4, std::max(8, width), 8, 4,
-                                   low && static_cast<int>(_time * 6.0F) % 2 == 0 ? Alert : AirBlue);
+        gfx::fillSmoothRoundRect(canvas, AirLeft, TopY - 4, std::max(8, width), 8, 4,
+                                 low && static_cast<int>(_time * 6.0F) % 2 == 0 ? Alert : AirBlue);
     }
 }
 
@@ -304,7 +305,7 @@ void DiveGame::drawHint(lgfx::LGFX_Sprite& canvas, float seconds)
 {
     constexpr int Left = 24;
     constexpr int Top  = 20;
-    canvas.fillSmoothRoundRect(Left, Top, 192, 140, 26, Abyss);
+    gfx::fillSmoothRoundRect(canvas, Left, Top, 192, 140, 26, Abyss);
     // A light in the dark, then the sonar tells what it is.
     const float time = std::fmod(seconds, 3.4F);
     const float x    = 72.0F;

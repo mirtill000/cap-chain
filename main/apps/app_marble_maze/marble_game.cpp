@@ -6,6 +6,7 @@
 #include "marble_game.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <apps/common/motion/motion_input.h>
@@ -203,13 +204,13 @@ void MarbleGame::collide(const Wall& wall)
 
 void MarbleGame::draw(lgfx::LGFX_Sprite& canvas, float progress)
 {
-    canvas.fillSmoothRoundRect(FieldX - 3, FieldY - 3, FieldSize + 6, FieldSize + 6, 6, Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, FieldX - 3, FieldY - 3, FieldSize + 6, FieldSize + 6, 6, Theme.surface);
 
     const float cell = static_cast<float>(FieldSize) / static_cast<float>(_cells);
     const int goal   = static_cast<int>(std::lround(static_cast<float>(FieldSize) - cell / 2.0F));
     const int hole   = static_cast<int>(std::lround(_radius)) + 1;
-    canvas.fillSmoothCircle(FieldX + goal, FieldY + goal, hole + 3, RingColor);
-    canvas.fillSmoothCircle(FieldX + goal, FieldY + goal, hole, HoleColor);
+    gfx::fillSmoothCircle(canvas, FieldX + goal, FieldY + goal, hole + 3, RingColor);
+    gfx::fillSmoothCircle(canvas, FieldX + goal, FieldY + goal, hole, HoleColor);
 
     for (const auto& wall : _walls) {
         const int left   = static_cast<int>(std::floor(wall.left + 0.5F));
@@ -223,8 +224,8 @@ void MarbleGame::draw(lgfx::LGFX_Sprite& canvas, float progress)
     const int x       = FieldX + static_cast<int>(std::lround(_x + _speed_x * ahead));
     const int y       = FieldY + static_cast<int>(std::lround(_y + _speed_y * ahead));
     const int radius  = static_cast<int>(std::lround(_radius));
-    canvas.fillSmoothCircle(x, y, radius, BallColor);
-    canvas.fillSmoothCircle(x - radius / 3, y - radius / 3, std::max(1, radius / 4), ShineColor);
+    gfx::fillSmoothCircle(canvas, x, y, radius, BallColor);
+    gfx::fillSmoothCircle(canvas, x - radius / 3, y - radius / 3, std::max(1, radius / 4), ShineColor);
 }
 
 }  // namespace marble

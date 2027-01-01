@@ -6,6 +6,7 @@
 #include "duel_game.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <apps/common/duo_game/feel.h>
@@ -55,10 +56,11 @@ void drawCactus(lgfx::LGFX_Sprite& canvas, int x, int y, float size)
 {
     const auto part = [size](float value) { return static_cast<int>(std::lround(value * size)); };
     const auto arm  = [&](int side) {
-        canvas.drawWideLine(x, y - part(22), x + side * part(16), y - part(22), part(5), Cactus);
-        canvas.drawWideLine(x + side * part(16), y - part(22), x + side * part(16), y - part(38), part(5), Cactus);
+        gfx::drawWideLine(canvas, x, y - part(22), x + side * part(16), y - part(22), part(5), Cactus);
+        gfx::drawWideLine(canvas, x + side * part(16), y - part(22), x + side * part(16), y - part(38), part(5),
+                           Cactus);
     };
-    canvas.drawWideLine(x, y, x, y - part(50), part(7), Cactus);
+    gfx::drawWideLine(canvas, x, y, x, y - part(50), part(7), Cactus);
     arm(-1);
     arm(1);
 }
@@ -67,12 +69,12 @@ void drawCactus(lgfx::LGFX_Sprite& canvas, int x, int y, float size)
 void drawDuck(lgfx::LGFX_Sprite& canvas, int x, int y)
 {
     canvas.fillEllipse(x, y + 12, 38, 24, Dark);
-    canvas.fillSmoothCircle(x + 24, y - 16, 21, Dark);
+    gfx::fillSmoothCircle(canvas, x + 24, y - 16, 21, Dark);
     canvas.fillTriangle(x + 40, y - 25, x + 40, y - 5, x + 62, y - 14, Dark);
     canvas.fillEllipse(x, y + 12, 33, 19, Duck);
-    canvas.fillSmoothCircle(x + 24, y - 16, 16, Duck);
+    gfx::fillSmoothCircle(canvas, x + 24, y - 16, 16, Duck);
     canvas.fillTriangle(x + 41, y - 20, x + 41, y - 9, x + 54, y - 14, Beak);
-    canvas.fillSmoothCircle(x + 29, y - 20, 3, Dark);
+    gfx::fillSmoothCircle(canvas, x + 29, y - 20, 3, Dark);
     canvas.fillEllipse(x - 6, y + 11, 15, 8, Sun);
 }
 
@@ -149,7 +151,7 @@ void DuelGame::shown(std::uint32_t now)
 void DuelGame::drawLand(lgfx::LGFX_Sprite& canvas) const
 {
     canvas.fillScreen(Theme.background);
-    canvas.fillSmoothCircle(Middle, GroundY - 6, 62, Sun);
+    gfx::fillSmoothCircle(canvas, Middle, GroundY - 6, 62, Sun);
     canvas.fillRect(0, GroundY, 240, 240 - GroundY, Sand);
     drawCactus(canvas, 38, GroundY + 8, 1.0F);
     drawCactus(canvas, 206, GroundY + 3, 0.75F);
@@ -168,7 +170,7 @@ void DuelGame::drawResult(lgfx::LGFX_Sprite& canvas) const
          {std::tuple<const char*, std::uint16_t, bool>{"You", _rules.mine(), winner > 0},
           {"Other", _rules.theirs(), winner < 0}}) {
         const auto color = won ? Good : Theme.surface;
-        canvas.fillSmoothRoundRect(36, y, 168, 34, 17, color);
+        gfx::fillSmoothRoundRect(canvas, 36, y, 168, 34, 17, color);
         write(canvas, name, 52, y + 17, SmallFont, won ? White : Theme.secondary, color,
               lgfx::textdatum_t::middle_left);
         write(canvas, textOf(value).c_str(), 188, y + 17, HeaderFont, won ? White : Theme.text, color,

@@ -6,6 +6,7 @@
 #include "lander_game.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <apps/common/motion_game/drawing.h>
@@ -68,7 +69,7 @@ void drawLander(lgfx::LGFX_Sprite& canvas, float x, float y, float degrees, floa
         return {rounded(x + across * cosine - down * sine), rounded(y + across * sine + down * cosine)};
     };
     const auto line = [&](Point from, Point to, float radius, std::uint32_t color) {
-        canvas.drawWideLine(from.x, from.y, to.x, to.y, radius * size, color);
+        gfx::drawWideLine(canvas, from.x, from.y, to.x, to.y, radius * size, color);
     };
     if (flame > 0.0F) {
         const Point left  = at(-4.5F, 6.0F);
@@ -87,10 +88,10 @@ void drawLander(lgfx::LGFX_Sprite& canvas, float x, float y, float degrees, floa
     line(at(-6.0F, 4.0F), at(6.0F, 4.0F), 4.0F, Dark);
     line(at(-6.0F, 4.0F), at(6.0F, 4.0F), 2.0F, Belly);
     const Point head = at(0.0F, -4.0F);
-    canvas.fillSmoothCircle(head.x, head.y, rounded(9.0F * size), Dark);
-    canvas.fillSmoothCircle(head.x, head.y, rounded(7.0F * size), Hull);
-    canvas.fillSmoothCircle(head.x, head.y, rounded(4.0F * size), Dark);
-    canvas.fillSmoothCircle(head.x, head.y, std::max(1, rounded(2.6F * size)), Window);
+    gfx::fillSmoothCircle(canvas, head.x, head.y, rounded(9.0F * size), Dark);
+    gfx::fillSmoothCircle(canvas, head.x, head.y, rounded(7.0F * size), Hull);
+    gfx::fillSmoothCircle(canvas, head.x, head.y, rounded(4.0F * size), Dark);
+    gfx::fillSmoothCircle(canvas, head.x, head.y, std::max(1, rounded(2.6F * size)), Window);
 }
 
 }  // namespace
@@ -185,13 +186,13 @@ void LanderGame::drawMoon(lgfx::LGFX_Sprite& canvas) const
         const std::uint32_t kind = scatter(star);
         const int x              = static_cast<int>(kind % 330U) - rounded(_view * 0.35F);
         const int y              = 34 + static_cast<int>((kind >> 10U) % 150U);
-        canvas.fillSmoothCircle(x, y, star % 7 == 0 ? 2 : 1, star % 7 == 0 ? BrightStar : Star);
+        gfx::fillSmoothCircle(canvas, x, y, star % 7 == 0 ? 2 : 1, star % 7 == 0 ? BrightStar : Star);
     }
     // The Earth.
     const int earth = 196 - rounded(_view * 0.2F);
-    canvas.fillSmoothCircle(earth, 98, 19, Window);
-    canvas.fillSmoothCircle(earth - 7, 92, 8, Land);
-    canvas.fillSmoothCircle(earth + 8, 106, 6, Land);
+    gfx::fillSmoothCircle(canvas, earth, 98, 19, Window);
+    gfx::fillSmoothCircle(canvas, earth - 7, 92, 8, Land);
+    gfx::fillSmoothCircle(canvas, earth + 8, 106, 6, Land);
 
     for (int x = 0; x < ScreenSize; ++x) {
         const int top = rounded(_rules.ground(static_cast<float>(x) + _view));
@@ -216,8 +217,9 @@ void LanderGame::drawMoon(lgfx::LGFX_Sprite& canvas) const
         if (from > static_cast<float>(ScreenSize)) {
             break;
         }
-        canvas.drawWideLine(rounded(from), rounded(_rules.groundPoint(index)) + 1, rounded(from + Rules::PointStep),
-                            rounded(_rules.groundPoint(index + 1)) + 1, 2.0F, GroundEdge);
+        gfx::drawWideLine(canvas, rounded(from), rounded(_rules.groundPoint(index)) + 1,
+                          rounded(from + Rules::PointStep), rounded(_rules.groundPoint(index + 1)) + 1, 2.0F,
+                          GroundEdge);
     }
 }
 
@@ -242,10 +244,10 @@ void LanderGame::drawPads(lgfx::LGFX_Sprite& canvas) const
             write(canvas, text.c_str(), edge + side * 23, height, SmallFont, color, Sky);
             continue;
         }
-        canvas.fillSmoothRoundRect(x, y - 1, width, 7, 3, color);
+        gfx::fillSmoothRoundRect(canvas, x, y - 1, width, 7, 3, color);
         for (const int end : {x + 2, x + width - 3}) {
-            canvas.drawWideLine(end, y, end, y - 9, 1.5F, White);
-            canvas.fillSmoothCircle(end, y - 10, static_cast<int>(_time * 2.0F) % 2 == 0 ? 3 : 2, color);
+            gfx::drawWideLine(canvas, end, y, end, y - 9, 1.5F, White);
+            gfx::fillSmoothCircle(canvas, end, y - 10, static_cast<int>(_time * 2.0F) % 2 == 0 ? 3 : 2, color);
         }
         write(canvas, text.c_str(), x + width / 2, y + 16, SmallFont, Theme.text, Ground);
     }
@@ -256,11 +258,11 @@ void LanderGame::drawTop(lgfx::LGFX_Sprite& canvas) const
     // The fuel.
     constexpr int Width = 64;
     const float fuel    = _rules.fuel();
-    canvas.fillSmoothRoundRect(8, 10, Width, 14, 7, Theme.accent);
+    gfx::fillSmoothRoundRect(canvas, 8, 10, Width, 14, 7, Theme.accent);
     const int full = rounded(fuel * Width);
     if (full > 0) {
         const bool low = fuel < LowFuel;
-        canvas.fillSmoothRoundRect(8, 10, std::max(full, 14), 14, 7, low ? Danger : Flame);
+        gfx::fillSmoothRoundRect(canvas, 8, 10, std::max(full, 14), 14, 7, low ? Danger : Flame);
     }
     write(canvas, std::to_string(_rules.score()).c_str(), Middle, 17, SmallFont, White, Sky);
     for (int lander = 0; lander < _rules.landers(); ++lander) {
@@ -276,14 +278,14 @@ void LanderGame::drawTop(lgfx::LGFX_Sprite& canvas) const
     // Whether it could land now: color and mark say the same.
     const auto lamp = [&canvas](int x, const char* name, bool good) {
         const std::uint32_t color = good ? Good : Danger;
-        canvas.fillSmoothRoundRect(x, 32, 76, 22, 11, color);
+        gfx::fillSmoothRoundRect(canvas, x, 32, 76, 22, 11, color);
         write(canvas, name, x + 30, 43, SmallFont, Dark, color);
         if (good) {
-            canvas.drawWideLine(x + 59, 43, x + 62, 47, 1.3F, Dark);
-            canvas.drawWideLine(x + 62, 47, x + 68, 39, 1.3F, Dark);
+            gfx::drawWideLine(canvas, x + 59, 43, x + 62, 47, 1.3F, Dark);
+            gfx::drawWideLine(canvas, x + 62, 47, x + 68, 39, 1.3F, Dark);
         } else {
-            canvas.drawWideLine(x + 59, 39, x + 67, 47, 1.3F, Dark);
-            canvas.drawWideLine(x + 59, 47, x + 67, 39, 1.3F, Dark);
+            gfx::drawWideLine(canvas, x + 59, 39, x + 67, 47, 1.3F, Dark);
+            gfx::drawWideLine(canvas, x + 59, 47, x + 67, 39, 1.3F, Dark);
         }
     };
     lamp(Middle - 79, "Speed", _rules.safeSpeed());
@@ -299,7 +301,7 @@ void LanderGame::drawResult(lgfx::LGFX_Sprite& canvas) const
     if (width < 20) {
         return;
     }
-    canvas.fillSmoothRoundRect(Middle - width / 2, y - 32, width, 64, std::min(22, width / 2), Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, Middle - width / 2, y - 32, width, 64, std::min(22, width / 2), Theme.surface);
     if (grown < 1.0F) {
         return;
     }
@@ -325,8 +327,8 @@ void LanderGame::draw(lgfx::LGFX_Sprite& canvas)
     for (const auto& item : _smoke.items()) {
         // Not in front of the ground.
         if (item.alive() && item.y < _rules.ground(item.x) + 2.0F) {
-            canvas.fillSmoothCircle(rounded(item.x - _view), rounded(item.y),
-                                    std::max(1, rounded(item.currentRadius())), item.color);
+            gfx::fillSmoothCircle(canvas, rounded(item.x - _view), rounded(item.y),
+                                  std::max(1, rounded(item.currentRadius())), item.color);
         }
     }
     const bool gone = _rules.phase() == Phase::Crashed || (_rules.phase() == Phase::Over && _rules.landers() <= 0);

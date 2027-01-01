@@ -6,6 +6,7 @@
 #include "sea_game.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <apps/common/duo_game/feel.h>
@@ -194,8 +195,8 @@ void SeaGame::drawShip(lgfx::LGFX_Sprite& canvas, const Ship& ship, bool sunk) c
     const int length = ship.length * CellSize - 6;
     const int width  = ship.down ? CellSize - 6 : length;
     const int height = ship.down ? length : CellSize - 6;
-    canvas.fillSmoothRoundRect(x, y, width, height, 9, sunk ? Wreck : Hull);
-    canvas.fillSmoothRoundRect(x + 3, y + 3, width - 6, height - 6, 6, sunk ? 0xB7BFCE : Deck);
+    gfx::fillSmoothRoundRect(canvas, x, y, width, height, 9, sunk ? Wreck : Hull);
+    gfx::fillSmoothRoundRect(canvas, x + 3, y + 3, width - 6, height - 6, 6, sunk ? 0xB7BFCE : Deck);
 }
 
 void SeaGame::drawMark(lgfx::LGFX_Sprite& canvas, int cell, Mark mark, bool on_ship) const
@@ -203,19 +204,19 @@ void SeaGame::drawMark(lgfx::LGFX_Sprite& canvas, int cell, Mark mark, bool on_s
     const int x = centerX(cell);
     const int y = centerY(cell);
     if (mark == Mark::Miss) {
-        canvas.fillSmoothCircle(x, y, 4, Foam);
+        gfx::fillSmoothCircle(canvas, x, y, 4, Foam);
     } else if (mark == Mark::Hit || (mark == Mark::Sunk && on_ship)) {
-        canvas.fillSmoothCircle(x, y, 8, Flame);
-        canvas.fillSmoothCircle(x, y + 1, 4, Cursor);
+        gfx::fillSmoothCircle(canvas, x, y, 8, Flame);
+        gfx::fillSmoothCircle(canvas, x, y + 1, 4, Cursor);
     } else if (mark == Mark::Sunk) {
-        canvas.drawWideLine(x - 5, y - 5, x + 5, y + 5, 1.8F, Flame);
-        canvas.drawWideLine(x + 5, y - 5, x - 5, y + 5, 1.8F, Flame);
+        gfx::drawWideLine(canvas, x - 5, y - 5, x + 5, y + 5, 1.8F, Flame);
+        gfx::drawWideLine(canvas, x + 5, y - 5, x - 5, y + 5, 1.8F, Flame);
     }
 }
 
 void SeaGame::drawSea(lgfx::LGFX_Sprite& canvas, bool mine) const
 {
-    canvas.fillSmoothRoundRect(SeaX - 5, SeaY - 5, SeaSize + 10, SeaSize + 10, 12, Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, SeaX - 5, SeaY - 5, SeaSize + 10, SeaSize + 10, 12, Theme.surface);
     for (int cell = 0; cell < Cells; ++cell) {
         const int x = SeaX + cell % Side * CellSize;
         const int y = SeaY + cell / Side * CellSize;
@@ -249,9 +250,10 @@ void SeaGame::drawSea(lgfx::LGFX_Sprite& canvas, bool mine) const
 void SeaGame::drawFleets(lgfx::LGFX_Sprite& canvas) const
 {
     for (int index = 0; index < ShipCount; ++index) {
-        canvas.fillSmoothCircle(70 - index * 15, 229, 5, index < ShipCount - _rules.lostShips() ? Hull : Theme.surface);
-        canvas.fillSmoothCircle(170 + index * 15, 229, 5,
-                                index < ShipCount - _rules.sunkByMe() ? Flame : Theme.surface);
+        gfx::fillSmoothCircle(canvas, 70 - index * 15, 229, 5,
+                              index < ShipCount - _rules.lostShips() ? Hull : Theme.surface);
+        gfx::fillSmoothCircle(canvas, 170 + index * 15, 229, 5,
+                              index < ShipCount - _rules.sunkByMe() ? Flame : Theme.surface);
     }
 }
 
@@ -290,8 +292,8 @@ void SeaGame::draw(lgfx::LGFX_Sprite& canvas)
         }
         if (_choosing_row) {
             const int beat = static_cast<int>(std::lround(1.5F + 1.5F * std::sin(_time * 7.0F)));
-            canvas.fillSmoothCircle(x + CellSize / 2, y + CellSize / 2, 9 + beat, White);
-            canvas.fillSmoothCircle(x + CellSize / 2, y + CellSize / 2, 6 + beat, Flame);
+            gfx::fillSmoothCircle(canvas, x + CellSize / 2, y + CellSize / 2, 9 + beat, White);
+            gfx::fillSmoothCircle(canvas, x + CellSize / 2, y + CellSize / 2, 6 + beat, Flame);
         }
     }
 }
@@ -306,16 +308,16 @@ void SeaGame::drawHint(lgfx::LGFX_Sprite& canvas, float seconds)
         canvas.fillRect(X + cell % 4 * Size, Y + cell / 4 * Size, Size, Size,
                         (cell % 4 + cell / 4) % 2 == 0 ? Water : Deep);
     }
-    canvas.fillSmoothRoundRect(X + Size + 3, Y + 2 * Size + 4, 2 * Size - 6, Size - 8, 9, Hull);
-    canvas.fillSmoothRoundRect(X + Size + 6, Y + 2 * Size + 7, 2 * Size - 12, Size - 14, 6, Deck);
+    gfx::fillSmoothRoundRect(canvas, X + Size + 3, Y + 2 * Size + 4, 2 * Size - 6, Size - 8, 9, Hull);
+    gfx::fillSmoothRoundRect(canvas, X + Size + 6, Y + 2 * Size + 7, 2 * Size - 12, Size - 14, 6, Deck);
     const int column = X + 2 * Size;
     for (int width = 0; width < 3; ++width) {
         canvas.drawRoundRect(column - width, Y - width, Size + 2 * width, 4 * Size + 2 * width, 5, Cursor);
     }
     if (turn > 1.0F) {
         const int row = turn < 1.5F ? 1 : 2;
-        canvas.fillSmoothCircle(column + Size / 2, Y + row * Size + Size / 2, turn > 2.0F ? 12 : 9, Flame);
-        canvas.fillSmoothCircle(column + Size / 2, Y + row * Size + Size / 2, turn > 2.0F ? 6 : 4, Cursor);
+        gfx::fillSmoothCircle(canvas, column + Size / 2, Y + row * Size + Size / 2, turn > 2.0F ? 12 : 9, Flame);
+        gfx::fillSmoothCircle(canvas, column + Size / 2, Y + row * Size + Size / 2, turn > 2.0F ? 6 : 4, Cursor);
     }
 }
 

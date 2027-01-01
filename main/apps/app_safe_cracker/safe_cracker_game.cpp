@@ -6,6 +6,7 @@
 #include "safe_cracker_game.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <apps/common/motion_game/drawing.h>
@@ -73,8 +74,8 @@ Point around(float degrees, float radius)
 
 void drawChevron(lgfx::LGFX_Sprite& canvas, int x, int y, int direction, std::uint32_t color)
 {
-    canvas.drawWideLine(x - direction * 3, y - 7, x + direction * 3, y, 1.8F, color);
-    canvas.drawWideLine(x + direction * 3, y, x - direction * 3, y + 7, 1.8F, color);
+    gfx::drawWideLine(canvas, x - direction * 3, y - 7, x + direction * 3, y, 1.8F, color);
+    gfx::drawWideLine(canvas, x + direction * 3, y, x - direction * 3, y + 7, 1.8F, color);
 }
 
 void drawMark(lgfx::LGFX_Sprite& canvas, float degrees, float outer, float inner, float half, int x, int y,
@@ -198,16 +199,17 @@ void SafeCrackerGame::drawDoor(lgfx::LGFX_Sprite& canvas, int safe)
 {
     const auto& colors = doorColors(safe);
     canvas.fillScreen(Theme.background);
-    canvas.fillSmoothCircle(Middle, Middle, DoorRadius, colors.door);
-    canvas.fillSmoothCircle(Middle, Middle, RimOuter, colors.rim);
-    canvas.fillSmoothCircle(Middle, Middle, RimInner, colors.door);
-    canvas.fillSmoothCircle(Middle, Middle, DialRadius, Theme.surface);
+    gfx::fillSmoothCircle(canvas, Middle, Middle, DoorRadius, colors.door);
+    gfx::fillSmoothCircle(canvas, Middle, Middle, RimOuter, colors.rim);
+    gfx::fillSmoothCircle(canvas, Middle, Middle, RimInner, colors.door);
+    gfx::fillSmoothCircle(canvas, Middle, Middle, DialRadius, Theme.surface);
     for (int number = 0; number < DialNumbers; ++number) {
         const float degrees = static_cast<float>(number) * DegreesPerNumber;
         const bool major    = number % 5 == 0;
         const Point from    = around(degrees, 95.0F);
         const Point to      = around(degrees, major ? 87.0F : 91.0F);
-        canvas.drawWideLine(from.x, from.y, to.x, to.y, major ? 1.6F : 0.8F, major ? Theme.text : Theme.secondary);
+        gfx::drawWideLine(canvas, from.x, from.y, to.x, to.y, major ? 1.6F : 0.8F,
+                          major ? Theme.text : Theme.secondary);
     }
     if (_label != nullptr) {
         auto& label = *_label;
@@ -221,7 +223,7 @@ void SafeCrackerGame::drawDoor(lgfx::LGFX_Sprite& canvas, int safe)
                                   static_cast<float>(place.y), degrees);
         }
     }
-    canvas.fillSmoothCircle(Middle, Middle, KnobRadius, colors.door);
+    gfx::fillSmoothCircle(canvas, Middle, Middle, KnobRadius, colors.door);
 }
 
 // All that keeps its place in the room while the device turns.
@@ -243,8 +245,8 @@ void SafeCrackerGame::drawRim(lgfx::LGFX_Sprite& canvas) const
             const float place = (static_cast<float>(index) + run) / 4.0F;
             const Point dot =
                 around(-_angle + static_cast<float>(_rules.direction()) * (12.0F + place * 38.0F), 109.5F);
-            canvas.fillSmoothCircle(dot.x, dot.y, 1 + static_cast<int>(std::lround(3.0F * std::sin(place * 3.14F))),
-                                    White);
+            gfx::fillSmoothCircle(canvas, dot.x, dot.y,
+                                  1 + static_cast<int>(std::lround(3.0F * std::sin(place * 3.14F))), White);
         }
     }
     drawMark(canvas, -_angle, 114.0F, 93.0F, 6.0F, Middle, Middle, Theme.text);
@@ -268,7 +270,7 @@ void SafeCrackerGame::drawCenter(lgfx::LGFX_Sprite& canvas)
         return;
     }
     for (int index = 0; index < NumbersPerSafe; ++index) {
-        canvas.fillSmoothCircle(Half + (index - 1) * 18, 8, 6, index < _rules.found() ? GoldColor : light);
+        gfx::fillSmoothCircle(canvas, Half + (index - 1) * 18, 8, 6, index < _rules.found() ? GoldColor : light);
     }
     const bool wrong  = _wrong_left > 0.0F;
     const auto number = std::to_string(Rules::numberAt(_angle));
@@ -287,7 +289,7 @@ void SafeCrackerGame::drawCenter(lgfx::LGFX_Sprite& canvas)
         const int height = 6 + index * 3;
         const bool on    = _rules.onNumber() || (level > 0.0F && level >= static_cast<float>(index) + 0.15F);
         const auto color = on ? (_rules.onNumber() ? GoldColor : White) : light;
-        canvas.fillSmoothRoundRect(Half - 27 + index * 11, 78 - height, 9, height, 3, color);
+        gfx::fillSmoothRoundRect(canvas, Half - 27 + index * 11, 78 - height, 9, height, 3, color);
     }
 }
 
@@ -313,8 +315,8 @@ void SafeCrackerGame::draw(lgfx::LGFX_Sprite& canvas)
     }
     for (const auto& coin : _coins.items()) {
         if (coin.alive()) {
-            canvas.fillSmoothCircle(static_cast<int>(coin.x), static_cast<int>(coin.y),
-                                    std::max(1, static_cast<int>(coin.currentRadius())), coin.color);
+            gfx::fillSmoothCircle(canvas, static_cast<int>(coin.x), static_cast<int>(coin.y),
+                                  std::max(1, static_cast<int>(coin.currentRadius())), coin.color);
         }
     }
 
@@ -331,14 +333,14 @@ void SafeCrackerGame::drawHint(lgfx::LGFX_Sprite& canvas, float seconds)
     const float angle = std::sin(seconds * 1.7F) * 50.0F;
     constexpr int Y   = 94;
     motion_game::drawDevice(canvas, Middle, Y, angle, Theme.text, doorColors(1).door);
-    canvas.fillSmoothCircle(Middle, Y, 42, Theme.surface);
+    gfx::fillSmoothCircle(canvas, Middle, Y, 42, Theme.surface);
     for (int index = 0; index < 12; ++index) {
         const float degrees = angle + static_cast<float>(index) * 30.0F;
         const Point from    = motion_game::around(degrees, 38.0F, Middle, Y);
         const Point to      = motion_game::around(degrees, index % 3 == 0 ? 29.0F : 33.0F, Middle, Y);
-        canvas.drawWideLine(from.x, from.y, to.x, to.y, 1.4F, index == 0 ? AlertColor : Theme.text);
+        gfx::drawWideLine(canvas, from.x, from.y, to.x, to.y, 1.4F, index == 0 ? AlertColor : Theme.text);
     }
-    canvas.fillSmoothCircle(Middle, Y, 20, doorColors(1).rim);
+    gfx::fillSmoothCircle(canvas, Middle, Y, 20, doorColors(1).rim);
     drawMark(canvas, 0.0F, 50.0F, 34.0F, 9.0F, Middle, Y, Theme.text);
 }
 

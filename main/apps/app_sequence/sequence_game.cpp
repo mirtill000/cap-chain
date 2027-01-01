@@ -6,6 +6,7 @@
 #include "sequence_game.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <assets/assets.h>
@@ -132,7 +133,8 @@ void SequenceGame::draw(lgfx::LGFX_Sprite& canvas, float)
         const bool lit   = pad == _lit;
         const int grow   = lit ? 4 : 0;
         const auto color = lit ? LitColors[pad] : DimColors[pad];
-        canvas.fillSmoothRoundRect(x - grow, PadY - grow, PadWidth + grow * 2, PadHeight + grow * 2, 18 + grow, color);
+        gfx::fillSmoothRoundRect(canvas, x - grow, PadY - grow, PadWidth + grow * 2, PadHeight + grow * 2, 18 + grow,
+                                 color);
         canvas.setBaseColor(color);
         canvas.setTextColor(lit ? 0xFFFFFFU : Theme.text);
         canvas.drawString(Labels[pad], x + PadWidth / 2, PadY + PadHeight / 2);

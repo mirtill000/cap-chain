@@ -6,6 +6,7 @@
 #include "mail_game.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <apps/common/motion_game/drawing.h>
@@ -56,9 +57,9 @@ void drawPlane(lgfx::LGFX_Sprite& canvas, float x, float y, float degrees, float
     const float sine   = std::sin(degrees * Radians) * size;
     const float cosine = std::cos(degrees * Radians) * size;
     const auto line    = [&](float x1, float y1, float x2, float y2, float radius, std::uint32_t color) {
-        canvas.drawWideLine(rounded(x + x1 * cosine - y1 * sine), rounded(y + x1 * sine + y1 * cosine),
-                               rounded(x + x2 * cosine - y2 * sine), rounded(y + x2 * sine + y2 * cosine), radius * size,
-                               color);
+        gfx::drawWideLine(canvas, rounded(x + x1 * cosine - y1 * sine), rounded(y + x1 * sine + y1 * cosine),
+                             rounded(x + x2 * cosine - y2 * sine), rounded(y + x2 * sine + y2 * cosine), radius * size,
+                             color);
     };
     // The lower wing looks shorter.
     const float left  = -16.0F * (1.0F - 0.25F * std::max(0.0F, -bank));
@@ -75,15 +76,15 @@ void drawPlane(lgfx::LGFX_Sprite& canvas, float x, float y, float degrees, float
 
 void drawHouse(lgfx::LGFX_Sprite& canvas, int x, int y, std::uint32_t roof)
 {
-    canvas.fillSmoothRoundRect(x - 13, y - 10, 26, 21, 5, Dark);
-    canvas.fillSmoothRoundRect(x - 11, y - 8, 22, 17, 3, roof);
-    canvas.drawWideLine(x - 10, y, x + 10, y, 1.0F, White);
+    gfx::fillSmoothRoundRect(canvas, x - 13, y - 10, 26, 21, 5, Dark);
+    gfx::fillSmoothRoundRect(canvas, x - 11, y - 8, 22, 17, 3, roof);
+    gfx::drawWideLine(canvas, x - 10, y, x + 10, y, 1.0F, White);
     canvas.fillRect(x + 4, y - 6, 4, 4, Dark);
 }
 
 void drawParcel(lgfx::LGFX_Sprite& canvas, int x, int y, int half)
 {
-    canvas.fillSmoothRoundRect(x - half - 1, y - half - 1, half * 2 + 3, half * 2 + 3, 2, Dark);
+    gfx::fillSmoothRoundRect(canvas, x - half - 1, y - half - 1, half * 2 + 3, half * 2 + 3, 2, Dark);
     canvas.fillRect(x - half, y - half, half * 2 + 1, half * 2 + 1, Box);
     canvas.fillRect(x - half / 3, y - half, half / 3 * 2 + 1, half * 2 + 1, BoxTape);
 }
@@ -171,10 +172,10 @@ void MailGame::drawIsland(lgfx::LGFX_Sprite& canvas) const
     constexpr int R = static_cast<int>(IslandRadius);
     // Bays and points around a circle.
     const auto land = [&canvas](int more, std::uint32_t color) {
-        canvas.fillSmoothCircle(X, Y, R - 6 + more, color);
+        gfx::fillSmoothCircle(canvas, X, Y, R - 6 + more, color);
         for (int part = 0; part < 8; ++part) {
             const auto place = motion_game::around(static_cast<float>(part) * 45.0F + 12.0F, R - 26.0F, X, Y);
-            canvas.fillSmoothCircle(place.x, place.y, 22 + (part * 5) % 9 + more, color);
+            gfx::fillSmoothCircle(canvas, place.x, place.y, 22 + (part * 5) % 9 + more, color);
         }
     };
     land(9, Shallow);
@@ -183,8 +184,8 @@ void MailGame::drawIsland(lgfx::LGFX_Sprite& canvas) const
 
     const auto& houses = _rules.houses();
     for (std::size_t index = 1; index < houses.size(); ++index) {
-        canvas.drawWideLine(rounded(houses[0].place.x), rounded(houses[0].place.y), rounded(houses[index].place.x),
-                            rounded(houses[index].place.y), 2.5F, Path);
+        gfx::drawWideLine(canvas, rounded(houses[0].place.x), rounded(houses[0].place.y),
+                          rounded(houses[index].place.x), rounded(houses[index].place.y), 2.5F, Path);
     }
     for (int tree = 0; tree < 46; ++tree) {
         const auto seed  = static_cast<std::uint32_t>(tree + 3) * 2654435761U;
@@ -195,14 +196,14 @@ void MailGame::drawIsland(lgfx::LGFX_Sprite& canvas) const
                                house.place.y - static_cast<float>(place.y)) > GardenRadius + 5.0F;
         });
         if (free) {
-            canvas.fillSmoothCircle(place.x + 1, place.y + 2, 6, Shadow);
-            canvas.fillSmoothCircle(place.x, place.y, 6, Leaves);
+            gfx::fillSmoothCircle(canvas, place.x + 1, place.y + 2, 6, Shadow);
+            gfx::fillSmoothCircle(canvas, place.x, place.y, 6, Leaves);
         }
     }
     for (const auto& house : houses) {
         const int x = rounded(house.place.x);
         const int y = rounded(house.place.y);
-        canvas.fillSmoothCircle(x, y, static_cast<int>(GardenRadius) - 4, Garden);
+        gfx::fillSmoothCircle(canvas, x, y, static_cast<int>(GardenRadius) - 4, Garden);
         drawHouse(canvas, x, y, Roofs[house.look % Roofs.size()]);
     }
 }
@@ -223,10 +224,10 @@ void MailGame::drawOrders(lgfx::LGFX_Sprite& canvas) const
         canvas.fillArc(x, y, R, R - 4, -90.0F, -90.0F + 360.0F * std::max(0.02F, part), color);
         // A letter above the roof.
         const int up = y - 21 - rounded(std::abs(std::sin(_time * (late ? 9.0F : 4.0F))) * 4.0F);
-        canvas.fillSmoothRoundRect(x - 12, up - 9, 24, 18, 5, Dark);
-        canvas.fillSmoothRoundRect(x - 10, up - 7, 20, 14, 3, White);
-        canvas.drawWideLine(x - 8, up - 5, x, up + 1, 1.0F, Dark);
-        canvas.drawWideLine(x + 8, up - 5, x, up + 1, 1.0F, Dark);
+        gfx::fillSmoothRoundRect(canvas, x - 12, up - 9, 24, 18, 5, Dark);
+        gfx::fillSmoothRoundRect(canvas, x - 10, up - 7, 20, 14, 3, White);
+        gfx::drawWideLine(canvas, x - 8, up - 5, x, up + 1, 1.0F, Dark);
+        gfx::drawWideLine(canvas, x + 8, up - 5, x, up + 1, 1.0F, Dark);
     }
 }
 
@@ -241,9 +242,9 @@ void MailGame::drawParcels(lgfx::LGFX_Sprite& canvas) const
         const int x      = rounded(parcel.place.x);
         const int y      = rounded(parcel.place.y);
         const int chute  = rounded(6.0F + 6.0F * high);
-        canvas.fillSmoothCircle(x, y, chute + 2, Dark);
-        canvas.fillSmoothCircle(x, y, chute, Chute);
-        canvas.fillSmoothCircle(x, y, std::max(2, chute / 2), White);
+        gfx::fillSmoothCircle(canvas, x, y, chute + 2, Dark);
+        gfx::fillSmoothCircle(canvas, x, y, chute, Chute);
+        gfx::fillSmoothCircle(canvas, x, y, std::max(2, chute / 2), White);
         drawParcel(canvas, x, y + chute / 2, rounded(2.0F + 2.0F * high));
     }
 }
@@ -255,9 +256,9 @@ void MailGame::drawWind(lgfx::LGFX_Sprite& canvas) const
     constexpr int Y      = 208;
     const Vector& wind   = _rules.wind();
     const float strength = std::hypot(wind.x, wind.y);
-    canvas.fillSmoothCircle(X, Y, 26, Theme.surface);
+    gfx::fillSmoothCircle(canvas, X, Y, 26, Theme.surface);
     if (strength < 2.0F) {
-        canvas.fillSmoothCircle(X, Y, 4, Dark);
+        gfx::fillSmoothCircle(canvas, X, Y, 4, Dark);
         return;
     }
     const float way     = std::atan2(wind.x, -wind.y) / Radians + 4.0F * std::sin(_time * 5.0F);
@@ -269,9 +270,9 @@ void MailGame::drawWind(lgfx::LGFX_Sprite& canvas) const
         const auto to   = motion_game::around(way, length * static_cast<float>(part + 1) / Parts, pole.x, pole.y);
         // Wide at the pole and narrow at the end.
         const float radius = 7.0F - 1.4F * static_cast<float>(part);
-        canvas.drawWedgeLine(from.x, from.y, to.x, to.y, radius, radius - 1.4F, part % 2 == 0 ? SockLine : Sand);
+        gfx::drawWedgeLine(canvas, from.x, from.y, to.x, to.y, radius, radius - 1.4F, part % 2 == 0 ? SockLine : Sand);
     }
-    canvas.fillSmoothCircle(pole.x, pole.y, 4, Dark);
+    gfx::fillSmoothCircle(canvas, pole.x, pole.y, 4, Dark);
 }
 
 void MailGame::draw(lgfx::LGFX_Sprite& canvas)
@@ -284,8 +285,8 @@ void MailGame::draw(lgfx::LGFX_Sprite& canvas)
     drawOrders(canvas);
     for (const auto& item : _puffs.items()) {
         if (item.alive()) {
-            canvas.fillSmoothCircle(rounded(item.x), rounded(item.y), std::max(1, rounded(item.currentRadius())),
-                                    item.color);
+            gfx::fillSmoothCircle(canvas, rounded(item.x), rounded(item.y), std::max(1, rounded(item.currentRadius())),
+                                  item.color);
         }
     }
     if (_rules.helped()) {
@@ -296,18 +297,18 @@ void MailGame::draw(lgfx::LGFX_Sprite& canvas)
         if (y > -8 && y < ScreenSize + 8) {
             canvas.fillArc(x, y, 8, 6, 0.0F, 360.0F, Danger);
         }
-        canvas.fillSmoothCircle(x, y, 2, Danger);
+        gfx::fillSmoothCircle(canvas, x, y, 2, Danger);
     }
     drawParcels(canvas);
     const auto& plane = _rules.plane();
     drawPlane(canvas, plane.x, plane.y, _rules.heading(), _rules.bank(), 1.0F, _time * 37.0F);
     drawWind(canvas);
 
-    canvas.fillSmoothRoundRect(6, 6, 58, 26, 13, Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, 6, 6, 58, 26, 13, Theme.surface);
     write(canvas, std::to_string(_rules.score()).c_str(), 35, 19, SmallFont, Theme.text, Theme.surface);
     const float left  = _rules.secondsLeft();
     const bool ending = left <= LastSeconds;
-    canvas.fillSmoothRoundRect(188, 6, 46, 26, 13, ending ? Danger : Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, 188, 6, 46, 26, 13, ending ? Danger : Theme.surface);
     write(canvas, std::to_string(static_cast<int>(std::ceil(left))).c_str(), 211, 19, SmallFont,
           ending ? White : Theme.text, ending ? Danger : Theme.surface);
     if (_show_points > 0.0F) {
@@ -316,17 +317,17 @@ void MailGame::draw(lgfx::LGFX_Sprite& canvas)
         const int y            = std::clamp(rounded(last.y) - 30 - rounded((1.1F - _show_points) * 14.0F), 48, 220);
         const std::string text = _wasted ? "Missed" : "+" + std::to_string(_rules.lastPoints());
         const int width        = _wasted ? 68 : 48;
-        canvas.fillSmoothRoundRect(x - width / 2, y - 13, width, 26, 13, Theme.surface);
+        gfx::fillSmoothRoundRect(canvas, x - width / 2, y - 13, width, 26, 13, Theme.surface);
         write(canvas, text.c_str(), x, y, SmallFont, _wasted ? Danger : Theme.text, Theme.surface);
     }
 }
 
 void MailGame::drawHint(lgfx::LGFX_Sprite& canvas, float seconds)
 {
-    canvas.fillSmoothRoundRect(24, 22, 192, 144, 26, Grass);
+    gfx::fillSmoothRoundRect(canvas, 24, 22, 192, 144, 26, Grass);
     constexpr int HouseX = 156;
     constexpr int Y      = 100;
-    canvas.fillSmoothCircle(HouseX, Y, 26, Garden);
+    gfx::fillSmoothCircle(canvas, HouseX, Y, 26, Garden);
     drawHouse(canvas, HouseX, Y, Roofs[0]);
     // It drops before the house: the parcel goes on.
     const float part = std::fmod(seconds / 2.8F, 1.0F);
@@ -335,9 +336,9 @@ void MailGame::drawHint(lgfx::LGFX_Sprite& canvas, float seconds)
         const float fall = (part - 0.3F) / 0.42F;
         const int chute  = rounded(12.0F - 5.0F * fall);
         const int box_x  = 90 + rounded(static_cast<float>(HouseX - 90) * fall);
-        canvas.fillSmoothCircle(box_x, Y, chute + 2, Dark);
-        canvas.fillSmoothCircle(box_x, Y, chute, Chute);
-        canvas.fillSmoothCircle(box_x, Y, chute / 2, White);
+        gfx::fillSmoothCircle(canvas, box_x, Y, chute + 2, Dark);
+        gfx::fillSmoothCircle(canvas, box_x, Y, chute, Chute);
+        gfx::fillSmoothCircle(canvas, box_x, Y, chute / 2, White);
         drawParcel(canvas, box_x, Y + chute / 2, 3);
     }
     drawPlane(canvas, x, 100.0F - 34.0F * std::sin(part * 3.14F) * (part > 0.3F ? 1.0F : part / 0.3F), 90.0F, 0.0F,

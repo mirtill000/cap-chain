@@ -6,6 +6,7 @@
 #include "pong_game.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <apps/common/motion_game/drawing.h>
@@ -64,7 +65,7 @@ void drawBand(lgfx::LGFX_Sprite& canvas, int x, int y, float outer, float inner,
                    color);
     for (const float end : {center - half, center + half}) {
         const Point place = around(end, (outer + inner) / 2.0F, x, y);
-        canvas.fillSmoothCircle(place.x, place.y, static_cast<int>((outer - inner) / 2.0F), color);
+        gfx::fillSmoothCircle(canvas, place.x, place.y, static_cast<int>((outer - inner) / 2.0F), color);
     }
 }
 
@@ -72,7 +73,7 @@ void drawStar(lgfx::LGFX_Sprite& canvas, const Point& place, float degrees, floa
 {
     for (int index = 0; index < 5; ++index) {
         const Point tip = around(degrees + 72.0F * static_cast<float>(index), size, place.x, place.y);
-        canvas.drawWedgeLine(place.x, place.y, tip.x, tip.y, size * 0.5F, 1.5F, Gold);
+        gfx::drawWedgeLine(canvas, place.x, place.y, tip.x, tip.y, size * 0.5F, 1.5F, Gold);
     }
 }
 
@@ -169,8 +170,8 @@ std::string PongGame::summary() const
 void PongGame::drawField(lgfx::LGFX_Sprite& canvas) const
 {
     canvas.fillScreen(Theme.background);
-    canvas.fillSmoothCircle(Middle, Middle, TrackOuter, Track);
-    canvas.fillSmoothCircle(Middle, Middle, TrackInner, Theme.surface);
+    gfx::fillSmoothCircle(canvas, Middle, Middle, TrackOuter, Track);
+    gfx::fillSmoothCircle(canvas, Middle, Middle, TrackInner, Theme.surface);
 }
 
 void PongGame::drawScore(lgfx::LGFX_Sprite& canvas)
@@ -196,10 +197,10 @@ void PongGame::drawBall(lgfx::LGFX_Sprite& canvas) const
         for (int index = 1; index <= 3; ++index) {
             const float reach = 14.0F + static_cast<float>(index) * 10.0F;
             const Point dot   = onScreen(direction.x * reach, direction.y * reach, _angle);
-            canvas.fillSmoothCircle(dot.x, dot.y, progress * 4.0F >= static_cast<float>(index) ? 3 : 1, Ball);
+            gfx::fillSmoothCircle(canvas, dot.x, dot.y, progress * 4.0F >= static_cast<float>(index) ? 3 : 1, Ball);
         }
-        canvas.fillSmoothCircle(place.x, place.y, 1 + static_cast<int>(std::lround(progress * (BallRadius - 1.0F))),
-                                Ball);
+        gfx::fillSmoothCircle(canvas, place.x, place.y,
+                              1 + static_cast<int>(std::lround(progress * (BallRadius - 1.0F))), Ball);
         return;
     }
     if (_rules.phase() == Phase::Lost) {
@@ -210,10 +211,10 @@ void PongGame::drawBall(lgfx::LGFX_Sprite& canvas) const
         if (old.x != 0.0F || old.y != 0.0F) {
             const Point dot = onScreen(old.x, old.y, _angle);
             const auto part = static_cast<int>(index);
-            canvas.fillSmoothCircle(dot.x, dot.y, 6 - part * 2 / 3, TrailColors[(TrailLength - 1 - index) / 2]);
+            gfx::fillSmoothCircle(canvas, dot.x, dot.y, 6 - part * 2 / 3, TrailColors[(TrailLength - 1 - index) / 2]);
         }
     }
-    canvas.fillSmoothCircle(place.x, place.y, static_cast<int>(BallRadius), Ball);
+    gfx::fillSmoothCircle(canvas, place.x, place.y, static_cast<int>(BallRadius), Ball);
 }
 
 void PongGame::draw(lgfx::LGFX_Sprite& canvas)
@@ -233,7 +234,7 @@ void PongGame::draw(lgfx::LGFX_Sprite& canvas)
     if (_rules.approaching() && _rules.hits() < HitsWithHelp) {
         const Point goal = around(180.0F + _rules.landing() - _angle,
                                   static_cast<float>(TrackOuter + TrackInner) / 2.0F, Middle, Middle);
-        canvas.fillSmoothCircle(goal.x, goal.y, 4, Theme.surface);
+        gfx::fillSmoothCircle(canvas, goal.x, goal.y, 4, Theme.surface);
     }
     const bool pulse = _pulse_left > 0.0F;
     // A little further in while it hits.
@@ -244,13 +245,13 @@ void PongGame::draw(lgfx::LGFX_Sprite& canvas)
     for (const auto& spark : _sparks.items()) {
         if (spark.alive()) {
             const Point place = onScreen(spark.x, spark.y, _angle);
-            canvas.fillSmoothCircle(place.x, place.y, std::max(1, static_cast<int>(spark.currentRadius())),
-                                    spark.color);
+            gfx::fillSmoothCircle(canvas, place.x, place.y, std::max(1, static_cast<int>(spark.currentRadius())),
+                                  spark.color);
         }
     }
 
     for (int index = 0; index < Lives; ++index) {
-        canvas.fillSmoothCircle(14 + index * 14, 14, 5, index < _rules.lives() ? Ball : Track);
+        gfx::fillSmoothCircle(canvas, 14 + index * 14, 14, 5, index < _rules.lives() ? Ball : Track);
     }
     const float left = _rules.secondsLeft();
     write(canvas, std::to_string(static_cast<int>(std::ceil(left))).c_str(), ScreenSize - 8, 15, SmallFont,
@@ -268,14 +269,14 @@ void PongGame::drawHint(lgfx::LGFX_Sprite& canvas, float seconds)
     const float eased = part * part * (3.0F - 2.0F * part);
     const float angle = Arc * side * (2.0F * std::min(1.0F, eased * 1.2F) - 1.0F);
     motion_game::drawDevice(canvas, Middle, Y, angle, Theme.text, Track);
-    canvas.fillSmoothCircle(Middle, Y, 44, Theme.surface);
+    gfx::fillSmoothCircle(canvas, Middle, Y, 44, Theme.surface);
     drawBand(canvas, Middle, Y, 44.0F, 38.0F, 0.0F, WallDegrees - 10.0F, Theme.accent);
     drawBand(canvas, Middle, Y, 44.0F, 37.0F, 180.0F + angle, 22.0F, Paddle);
     const float height = 1.0F - std::abs(2.0F * part - 1.0F);
     const Point from   = around(180.0F + Arc * (part < 0.5F ? -side : side), 33.0F, Middle, Y);
     const Point ball   = {Middle + static_cast<int>(std::lround(static_cast<float>(from.x - Middle) * (1.0F - height))),
                           from.y + static_cast<int>(std::lround(static_cast<float>(Y - 32 - from.y) * height))};
-    canvas.fillSmoothCircle(ball.x, ball.y, 5, Ball);
+    gfx::fillSmoothCircle(canvas, ball.x, ball.y, 5, Ball);
 }
 
 }  // namespace gyro_pong

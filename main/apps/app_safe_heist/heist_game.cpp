@@ -6,6 +6,7 @@
 #include "heist_game.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <apps/common/duo_game/feel.h>
@@ -49,11 +50,11 @@ std::uint8_t byte(float part)
 void drawEar(lgfx::LGFX_Sprite& canvas, int x, int y, std::uint32_t outline, std::uint32_t skin)
 {
     canvas.fillEllipse(x, y - 8, 24, 27, outline);
-    canvas.fillSmoothCircle(x - 6, y + 20, 14, outline);
+    gfx::fillSmoothCircle(canvas, x - 6, y + 20, 14, outline);
     canvas.fillEllipse(x, y - 8, 19, 22, skin);
-    canvas.fillSmoothCircle(x - 6, y + 20, 9, skin);
+    gfx::fillSmoothCircle(canvas, x - 6, y + 20, 9, skin);
     canvas.fillArc(x, y - 7, 12, 8, 180.0F, 400.0F, outline);
-    canvas.drawWideLine(x + 8, y + 1, x - 2, y + 10, 2.0F, outline);
+    gfx::drawWideLine(canvas, x + 8, y + 1, x - 2, y + 10, 2.0F, outline);
 }
 
 }  // namespace
@@ -223,19 +224,19 @@ void HeistGame::drawListener(lgfx::LGFX_Sprite& canvas) const
         const float part     = _since_click / RingSeconds;
         const auto color     = strength > 0.9F ? Gold : (strength > 0.3F ? Theme.accent : Soft);
         const int radius     = 46 + static_cast<int>(std::lround(part * (10.0F + 34.0F * strength)));
-        canvas.fillSmoothCircle(Middle, EarY, radius, color);
-        canvas.fillSmoothCircle(Middle, EarY, radius - 3 - static_cast<int>(std::lround((1.0F - part) * 9.0F)),
-                                Theme.background);
+        gfx::fillSmoothCircle(canvas, Middle, EarY, radius, color);
+        gfx::fillSmoothCircle(canvas, Middle, EarY, radius - 3 - static_cast<int>(std::lround((1.0F - part) * 9.0F)),
+                              Theme.background);
     }
-    canvas.fillSmoothCircle(Middle, EarY, 44, Theme.surface);
+    gfx::fillSmoothCircle(canvas, Middle, EarY, 44, Theme.surface);
     drawEar(canvas, Middle + 2, EarY - 2, Theme.text, 0xFFD9C2);
 
     for (int index = 0; index < safe_cracker::NumbersPerSafe; ++index) {
-        canvas.fillSmoothCircle(Middle + (index - 1) * 22, 24, 7, index < _found ? Gold : Soft);
+        gfx::fillSmoothCircle(canvas, Middle + (index - 1) * 22, 24, 7, index < _found ? Gold : Soft);
     }
-    canvas.fillSmoothRoundRect(60, 190, 120, 12, 6, Soft);
+    gfx::fillSmoothRoundRect(canvas, 60, 190, 120, 12, 6, Soft);
     if (_alarm > 0.02F) {
-        canvas.fillSmoothRoundRect(60, 190, std::max(12, static_cast<int>(_alarm * 120.0F)), 12, 6, Alert);
+        gfx::fillSmoothRoundRect(canvas, 60, 190, std::max(12, static_cast<int>(_alarm * 120.0F)), 12, 6, Alert);
     }
     const char* text = _stop_left > 0.0F ? "Stop!" : (_news_left > 0.0F ? _news : "OK says stop");
     write(canvas, text, Middle, 218, SmallFont, _stop_left > 0.0F ? Alert : Theme.text, Theme.background);
@@ -252,7 +253,7 @@ void HeistGame::draw(lgfx::LGFX_Sprite& canvas)
     }
     _safe->draw(canvas);
     if (_stop_left > 0.0F) {
-        canvas.fillSmoothCircle(Middle, Middle, 40, Alert);
+        gfx::fillSmoothCircle(canvas, Middle, Middle, 40, Alert);
         write(canvas, "Stop!", Middle, Middle, TitleFont, White, Alert);
     }
 }
@@ -269,9 +270,9 @@ void HeistGame::drawHint(lgfx::LGFX_Sprite& canvas, float seconds)
     const float part = std::fmod(seconds, 0.9F) / 0.9F;
     const bool gold  = static_cast<int>(seconds / 0.9F) % 4 == 3;
     const int radius = 46 + static_cast<int>(std::lround(part * (gold ? 30.0F : 14.0F)));
-    canvas.fillSmoothCircle(Middle, 92, radius, gold ? Gold : Soft);
-    canvas.fillSmoothCircle(Middle, 92, radius - 6, Theme.background);
-    canvas.fillSmoothCircle(Middle, 92, 44, Theme.surface);
+    gfx::fillSmoothCircle(canvas, Middle, 92, radius, gold ? Gold : Soft);
+    gfx::fillSmoothCircle(canvas, Middle, 92, radius - 6, Theme.background);
+    gfx::fillSmoothCircle(canvas, Middle, 92, 44, Theme.surface);
     drawEar(canvas, Middle + 2, 90, Theme.text, 0xFFD9C2);
 }
 

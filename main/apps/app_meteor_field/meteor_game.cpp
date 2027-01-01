@@ -6,6 +6,7 @@
 #include "meteor_game.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <apps/common/gfx/fill_polygon.h>
@@ -83,8 +84,8 @@ void drawRock(lgfx::LGFX_Sprite& canvas, const meteor_field::Rock& rock, float x
     const float sine   = std::sin(rock.angle * Radians);
     const float cosine = std::cos(rock.angle * Radians);
     const auto crater  = [&](float across, float down, float size) {
-        canvas.fillSmoothCircle(rounded(x + (across * cosine - down * sine) * radius),
-                                 rounded(y + (across * sine + down * cosine) * radius), rounded(size * radius), pit);
+        gfx::fillSmoothCircle(canvas, rounded(x + (across * cosine - down * sine) * radius),
+                               rounded(y + (across * sine + down * cosine) * radius), rounded(size * radius), pit);
     };
     crater(-0.32F, -0.22F, 0.22F);
     crater(0.36F, 0.30F, 0.15F);
@@ -113,7 +114,7 @@ void drawShip(lgfx::LGFX_Sprite& canvas, float x, float y, float heading, float 
     shape({{0.0F, -4.0F}, {9.0F, 9.0F}, {0.0F, 5.0F}, {-9.0F, 9.0F}}, Wing);
     shape({{0.0F, -11.0F}, {4.6F, 5.5F}, {0.0F, 4.0F}, {-4.6F, 5.5F}}, Hull);
     const auto window = at(0.0F, -1.5F);
-    canvas.fillSmoothCircle(rounded(window.x), rounded(window.y), std::max(1, rounded(2.0F * size)), Window);
+    gfx::fillSmoothCircle(canvas, rounded(window.x), rounded(window.y), std::max(1, rounded(2.0F * size)), Window);
 }
 
 void drawStar(lgfx::LGFX_Sprite& canvas, float x, float y, float radius, float angle)
@@ -250,13 +251,13 @@ void MeteorGame::draw(lgfx::LGFX_Sprite& canvas)
     }
     for (const auto& shot : _rules.shots()) {
         if (shot.left > 0.0F) {
-            canvas.fillSmoothCircle(rounded(shot.x), rounded(shot.y), 3, ShotColor);
+            gfx::fillSmoothCircle(canvas, rounded(shot.x), rounded(shot.y), 3, ShotColor);
         }
     }
     for (const auto& dot : _dust.items()) {
         if (dot.alive()) {
-            canvas.fillSmoothCircle(rounded(dot.x), rounded(dot.y), std::max(1, rounded(dot.currentRadius())),
-                                    dot.color);
+            gfx::fillSmoothCircle(canvas, rounded(dot.x), rounded(dot.y), std::max(1, rounded(dot.currentRadius())),
+                                  dot.color);
         }
     }
     if (!_rules.shipGone() && _rules.ships() > 0) {
@@ -280,7 +281,7 @@ void MeteorGame::draw(lgfx::LGFX_Sprite& canvas)
     if (_rules.triple() > 0.0F) {
         constexpr int Width = 80;
         const int part      = std::max(6, rounded(_rules.triple() / TripleSeconds * static_cast<float>(Width)));
-        canvas.fillSmoothRoundRect(Middle - Width / 2, 228, part, 6, 3, ShotColor);
+        gfx::fillSmoothRoundRect(canvas, Middle - Width / 2, 228, part, 6, 3, ShotColor);
     }
 }
 

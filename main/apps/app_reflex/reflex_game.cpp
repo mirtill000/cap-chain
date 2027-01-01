@@ -6,6 +6,7 @@
 #include "reflex_game.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <assets/assets.h>
@@ -108,8 +109,8 @@ void ReflexGame::draw(lgfx::LGFX_Sprite& canvas, float progress)
     const bool go             = _phase == Phase::Go;
     const std::uint32_t color = go ? GoColor : Theme.background;
     canvas.fillScreen(color);
-    canvas.fillSmoothCircle(120, 104, 64, go ? 0x7CC578 : Theme.accent);
-    canvas.fillSmoothCircle(120, 104, 54, Theme.surface);
+    gfx::fillSmoothCircle(canvas, 120, 104, 64, go ? 0x7CC578 : Theme.accent);
+    gfx::fillSmoothCircle(canvas, 120, 104, 54, Theme.surface);
 
     std::string text = go ? "Now!" : "Wait";
     if (_phase == Phase::Result) {
@@ -135,8 +136,8 @@ void ReflexGame::draw(lgfx::LGFX_Sprite& canvas, float progress)
     canvas.drawString(hint, 120, 190);
     for (int index = 0; index < Rounds; ++index) {
         const bool done = index < _round || (index == _round && _phase == Phase::Result);
-        canvas.fillSmoothCircle(120 + (index - Rounds / 2) * 18, 220, 5,
-                                done ? (go ? 0x7CC578 : Theme.accent) : (go ? 0xA4DBA6 : DotColor));
+        gfx::fillSmoothCircle(canvas, 120 + (index - Rounds / 2) * 18, 220, 5,
+                              done ? (go ? 0x7CC578 : Theme.accent) : (go ? 0xA4DBA6 : DotColor));
     }
 }
 

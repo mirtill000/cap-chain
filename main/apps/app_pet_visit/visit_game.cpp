@@ -6,6 +6,7 @@
 #include "visit_game.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/app_pet/pet_clock.h>
 #include <apps/app_pet/pet_draw.h>
@@ -257,8 +258,8 @@ void VisitGame::draw(lgfx::LGFX_Sprite& canvas)
     if (own.stage() != pet::Stage::Egg) {
         int x = ButtonX + 8;
         for (const auto& [name, value] : meters) {
-            canvas.fillSmoothRoundRect(x, 42, 50, 8, 4, Theme.surface);
-            canvas.fillSmoothRoundRect(x, 42, std::max(8, value / 2), 8, 4, value < 30 ? Berry : Theme.accent);
+            gfx::fillSmoothRoundRect(canvas, x, 42, 50, 8, 4, Theme.surface);
+            gfx::fillSmoothRoundRect(canvas, x, 42, std::max(8, value / 2), 8, 4, value < 30 ? Berry : Theme.accent);
             x += ButtonStep;
         }
     }
@@ -272,7 +273,8 @@ void VisitGame::draw(lgfx::LGFX_Sprite& canvas)
         const float fall = std::min(1.0F, (TreatSeconds - _treat_left) * 2.5F);
         for (const int side : {-1, 1}) {
             if (side < 0 ? _own_walk.visible() : _guest_walk.visible()) {
-                canvas.fillSmoothCircle(Middle + side * 14, 74 + static_cast<int>(std::lround(fall * 56.0F)), 7, Berry);
+                gfx::fillSmoothCircle(canvas, Middle + side * 14, 74 + static_cast<int>(std::lround(fall * 56.0F)), 7,
+                                      Berry);
             }
         }
     }
@@ -280,12 +282,12 @@ void VisitGame::draw(lgfx::LGFX_Sprite& canvas)
         const float swing = std::sin(_time * 3.0F);
         const int x       = Middle + static_cast<int>(std::lround(swing * 30.0F));
         const int y       = GroundY - 9 - static_cast<int>(std::lround(std::abs(std::cos(_time * 3.0F)) * 46.0F));
-        canvas.fillSmoothCircle(x, y, 10, Ball);
-        canvas.fillSmoothCircle(x + 3, y - 3, 3, White);
+        gfx::fillSmoothCircle(canvas, x, y, 10, Ball);
+        gfx::fillSmoothCircle(canvas, x + 3, y - 3, 3, White);
     }
     if (_message_left > 0.0F) {
         const int width = 24 + canvas.textWidth(_message.c_str(), &SmallFont);
-        canvas.fillSmoothRoundRect(Middle - width / 2, 54, width, 24, 12, Theme.surface);
+        gfx::fillSmoothRoundRect(canvas, Middle - width / 2, 54, width, 24, 12, Theme.surface);
         write(canvas, _message.c_str(), Middle, 66, SmallFont, Theme.text, Theme.surface);
     }
 
@@ -293,9 +295,9 @@ void VisitGame::draw(lgfx::LGFX_Sprite& canvas)
     for (int index = 0; index < ButtonCount; ++index) {
         const int x = ButtonX + index * ButtonStep;
         if (index == _selected) {
-            canvas.fillSmoothRoundRect(x - 5, ButtonY - 5, ButtonWidth + 10, ButtonHeight + 10, 19, Theme.text);
+            gfx::fillSmoothRoundRect(canvas, x - 5, ButtonY - 5, ButtonWidth + 10, ButtonHeight + 10, 19, Theme.text);
         }
-        canvas.fillSmoothRoundRect(x, ButtonY, ButtonWidth, ButtonHeight, 14, Theme.surface);
+        gfx::fillSmoothRoundRect(canvas, x, ButtonY, ButtonWidth, ButtonHeight, 14, Theme.surface);
         write(canvas, names[index], x + ButtonWidth / 2, ButtonY + ButtonHeight / 2, SmallFont, Theme.text,
               Theme.surface);
     }
@@ -307,16 +309,16 @@ void VisitGame::drawHint(lgfx::LGFX_Sprite& canvas, float seconds)
     const float turn = std::fmod(seconds, 3.0F) / 3.0F;
     for (const int side : {-1, 1}) {
         const int x = Middle + side * 62;
-        canvas.fillSmoothRoundRect(x - 44, 48, 88, 88, 20, Theme.text);
-        canvas.fillSmoothRoundRect(x - 38, 54, 76, 76, 15, Theme.surface);
+        gfx::fillSmoothRoundRect(canvas, x - 44, 48, 88, 88, 20, Theme.text);
+        gfx::fillSmoothRoundRect(canvas, x - 38, 54, 76, 76, 15, Theme.surface);
     }
     const float path = std::clamp(turn * 1.6F - 0.3F, 0.0F, 1.0F);
     const int x      = Middle - 62 + static_cast<int>(std::lround(path * 124.0F));
     const int y      = 100 - static_cast<int>(std::lround(std::sin(path * 3.1416F) * 34.0F));
-    canvas.fillSmoothCircle(x, y, 19, Theme.text);
-    canvas.fillSmoothCircle(x, y, 15, Skin);
-    canvas.fillSmoothCircle(x - 5, y - 2, 3, Theme.text);
-    canvas.fillSmoothCircle(x + 5, y - 2, 3, Theme.text);
+    gfx::fillSmoothCircle(canvas, x, y, 19, Theme.text);
+    gfx::fillSmoothCircle(canvas, x, y, 15, Skin);
+    gfx::fillSmoothCircle(canvas, x - 5, y - 2, 3, Theme.text);
+    gfx::fillSmoothCircle(canvas, x + 5, y - 2, 3, Theme.text);
 }
 
 }  // namespace pet_visit

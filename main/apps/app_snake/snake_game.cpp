@@ -6,6 +6,7 @@
 #include "snake_game.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <cmath>
@@ -155,12 +156,12 @@ void SnakeGame::placeFood()
 
 void SnakeGame::draw(lgfx::LGFX_Sprite& canvas, float progress)
 {
-    canvas.fillSmoothRoundRect(FieldX - FieldInset, FieldY - FieldInset, Columns * CellSize + FieldInset * 2,
-                               Rows * CellSize + FieldInset * 2, 12, Theme.surface);
+    gfx::fillSmoothRoundRect(canvas, FieldX - FieldInset, FieldY - FieldInset, Columns * CellSize + FieldInset * 2,
+                             Rows * CellSize + FieldInset * 2, 12, Theme.surface);
 
     const Point food = centerOf(_food);
-    canvas.fillSmoothCircle(rounded(food.x), rounded(food.y) + 1, 6, FoodColor);
-    canvas.fillSmoothRoundRect(rounded(food.x), rounded(food.y) - 8, 5, 4, 2, LeafColor);
+    gfx::fillSmoothCircle(canvas, rounded(food.x), rounded(food.y) + 1, 6, FoodColor);
+    gfx::fillSmoothRoundRect(canvas, rounded(food.x), rounded(food.y) - 8, 5, 4, 2, LeafColor);
 
     // The head enters its cell while the tail leaves the previous one.
     const float mix  = std::min(1.0F, (static_cast<float>(_elapsed) + progress) / static_cast<float>(moveSteps()));
@@ -182,15 +183,15 @@ void SnakeGame::draw(lgfx::LGFX_Sprite& canvas, float progress)
             const int high = top == bottom ? BodyRadius : 0;
             canvas.fillRect(left - wide, top - high, right - left + 1 + wide * 2, bottom - top + 1 + high * 2, color);
         }
-        canvas.fillSmoothCircle(rounded(next.x), rounded(next.y), BodyRadius, color);
+        gfx::fillSmoothCircle(canvas, rounded(next.x), rounded(next.y), BodyRadius, color);
         previous = next;
     }
 
-    canvas.fillSmoothCircle(rounded(head.x), rounded(head.y), BodyRadius + 1, blink ? CrashColor : HeadColor);
+    gfx::fillSmoothCircle(canvas, rounded(head.x), rounded(head.y), BodyRadius + 1, blink ? CrashColor : HeadColor);
     const auto& forward = Directions[_direction];
     for (const int side : {-1, 1}) {
-        canvas.fillSmoothCircle(rounded(head.x) + forward.x * 2 - forward.y * side * 3,
-                                rounded(head.y) + forward.y * 2 + forward.x * side * 3, 1, 0xFFFFFF);
+        gfx::fillSmoothCircle(canvas, rounded(head.x) + forward.x * 2 - forward.y * side * 3,
+                              rounded(head.y) + forward.y * 2 + forward.x * side * 3, 1, 0xFFFFFF);
     }
 }
 
