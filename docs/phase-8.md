@@ -54,7 +54,7 @@ normal play.
 ## Chain IoT
 
 Hidden with 0.11.0 and removed with 0.16.0 to make room, together with the Chain modules, the sending to EzData and MQTT, which
-were controlled only from there. The code is in the history: the last commit that has it is `e322145`. See
+were controlled only from there. The code is in the history: the last commit that has it is `3c70f7d`. See
 `docs/optimization.md`.
 
 ## Choices and limits

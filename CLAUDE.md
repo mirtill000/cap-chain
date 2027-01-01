@@ -194,7 +194,7 @@ Update this section before every interruption: what is halfway, what blocks, nex
 - Menu, in the order asked by the user: Favorites, the folders Daily (since 0.42.2 with Quick Notes, the original Recorder), Control (since 0.30.0),
   Lab, Tools and Games, which open the same carousel with their own apps, and Settings last. The content of each one is in
   `docs/system.md`; no more than about 10 items in a list. Whoever renames an app should update `RenamedApps` in `shortcut.cpp`. Chain IoT
-  was removed (last commit: `e322145`).
+  was removed (last commit: `3c70f7d`).
 
 ## Features
 

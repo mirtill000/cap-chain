@@ -15,7 +15,7 @@ Status: compiled with idf.py and PlatformIO, seen in the simulator, to be tried 
 |---|---|
 | Icons and startup logo | palette plus runs (`GFX_INDEXED_RUNS`): from about 860000 to 98452 bytes, plus the palettes, same pixels |
 | Compilation | `CONFIG_COMPILER_OPTIMIZATION_SIZE`; M5GFX, `rotated_picture` and the image reader with `-O2`. Before it was `-Og`, for the debugger |
-| Chain IoT, Chain modules, EzData, MQTT | removed: they could not be reached since 0.11.0. The last commit that has them is `e322145` |
+| Chain IoT, Chain modules, EzData, MQTT | removed: they could not be reached since 0.11.0. The last commit that has them is `3c70f7d` |
 | LVGL engine | task, display and timer removed: they ran without drawing. LVGL is left only for the fonts |
 | Log | without the locales of the C++ library (`FMT_STATIC_THOUSANDS_SEPARATOR`) |
 | Wi-Fi web page | compressed: from 78 to 18 KB |
