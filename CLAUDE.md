@@ -61,6 +61,7 @@ States: `to do`, `in progress`, `compiled`, `seen in the simulator`, `tried on t
 | J | Sand Art and Beat Tap removed (0.40.0) | compiled and seen in the simulator | `docs/system.md`; order of the daily challenges changed, `docs/phase-10.md` |
 | C | Time asked to the network at startup and once a day; second supply of the clock chip (0.40.0) | the first compiled and seen in the simulator, the second only compiled | `docs/reliability.md`: tests to do with the device off, on battery |
 | S4 | Four games of the StopWatch (0.41.0): Deep Dive alone; Blind Pilot, Liar's Dice, Tug of Worlds for two | compiled and seen in the simulator, between two Captains and between a Captain and a StopWatch in both roles; fps of the three for two reported from the device (35-41, slowest 104-169 ms), no opinion on the play yet; Deep Dive not reported | `docs/motion-games.md` 13, `docs/two-player-games.md`, `docs/ui/two-players/` |
+| F2 | Speed (0.42.0): pictures sent by the other core, light and power chip without pauses, faster shapes, program in PSRAM, cause of the slowest picture in Check-up | compiled and seen in the simulator; to be measured on the device | `docs/speed.md` |
 
 ### Resuming
 
@@ -71,7 +72,7 @@ Update this section before every interruption: what is halfway, what blocks, nex
 - **AI assistant:** steps 1-3 done in 0.25.0, tests in `docs/ai-assistant.md`. Next, on request: Note taker and voice.
   The user enters the key from the phone: never in chat, in the repository or in the logs.
 - **Towards 1.0:** the user has to choose among the proposals of `docs/version-1.0.md`.
-- **Next step:** the user was installing 0.24.0, outcome not reported; 0.35.0 being installed on 2026-12-28, outcome to ask; 0.38.0 is on the device; 0.41.0 (it contains 0.40.0) is on the device, its light is the suspect for the slow pictures of the games for two: proposal in `docs/two-player-games.md`, waiting; on
+- **Next step:** the user was installing 0.24.0, outcome not reported; 0.35.0 being installed on 2026-12-28, outcome to ask; 0.38.0 is on the device; 0.41.0 (it contains 0.40.0) is on the device, the user notices slow pictures: 0.42.0 (`docs/speed.md`) answers, ok to its flash to ask; 0.41.0 on
   `capitano` since 2027-01-01 with the ok of the user (0.26.0 to
   0.29.0 not reported). Tests of 0.30.0 in `docs/system.md`, Menu. Tests of 0.29.0 in `docs/shortcuts.md`. Tests of 0.28.0 in `docs/review-0.28.0.md`. Tests of Water and Pet
   in row Q. Tests of `docs/lan-ports.md` and `docs/phase-11.md`, first of all Power Save (the sleep of the processor cannot be
@@ -81,8 +82,7 @@ Update this section before every interruption: what is halfway, what blocks, nex
   the firmware (double click read by the software, timer, then `shutdown()`);
   the user chooses among the proposals of `docs/ideas.md` (second series with codes D, L, T, G, S; then LED and first series).
   After the flash of 0.18.0 the user said "Tiny planet is a little masterpiece": do not change `planet_rules`. Opinions on the
-  single games are missing; fps of five games in `docs/motion-games.md`: Sky Glider is at 26, under the goal, proposal waiting for the
-  user. Fps of the others still to ask. Each motion game is a `motion_game::MotionGame` (`common/motion_game`); the
+  single games are missing; fps of five games in `docs/motion-games.md`, maybe of the StopWatch: Sky Glider at 26, before 0.42.0. Fps of the others still to ask. Each motion game is a `motion_game::MotionGame` (`common/motion_game`); the
   flying ones use `common/flight`.
 - A new game with a record must be added to `scores::AllGames`, before Daily Challenge: it changes the order of the challenges.
   An app opens another one with `launcher::openNext()`. The sound of the microphone is read with `Hal::recentSound()`.
@@ -109,13 +109,16 @@ Update this section before every interruption: what is halfway, what blocks, nex
   battery, the log tells when it rests), `_SCREEN_OFF` and `_SPLASH` (seconds), `_SPEED` (how much faster time goes with the display off), `_CLOCK` (startup time, seconds since 1970); the
   step `wifi:high` of `tools/simu_shot.py`, after the app opens, simulates the connection. `SIMU_SHOT_STORAGE` gives a starting
   memory. It starts on the dashboard: `ok` opens the menu, where `prev` goes to Settings, Games, Tools, Lab, Control, Daily, Favorites.
+- Games draw with `gfx::fillSmoothCircle(canvas, ...)` and the others of `common/gfx/smooth_shapes.h`, not with the functions of the library. The display
+  is used by the task of `PictureSender`: call `picture_sender.wait()` before talking to the panel. In a game no call of `ioe()` or `pmic()`: a lost message
+  stops it for 50 ms. `ioeSend()` and `pmicRead()` do not wait.
 - The main loop is `common/main_loop`: alarms (`alarms::service()`), then app, then display. An app that must not be interrupted
   calls at each cycle `screen_off::stayOn()` (display on) and `alarms::service().hold()` (microphone or installation).
 - The loop slows down to 8 ms when nothing changes: whoever must be read more often without pictures, buttons, movement, sound or
   infrared should add its condition to `Hal::feedTheDog()`. The motion sensor turns itself off after 3 seconds.
 - An app that must go on with the display off calls `power_save::keepRunning()` at each cycle: otherwise, on battery, it is closed after
   10 minutes with the radio on, or before Power Off. `presentGfx()` draws nothing while the panel sleeps. `sdkconfig.defaults`
-  changed in 0.31.0 (`CONFIG_PM_ENABLE`): delete `sdkconfig.capitano`. Never below 80 MHz.
+  changed in 0.31.0 (`CONFIG_PM_ENABLE`) and in 0.42.0 (`CONFIG_SPIRAM_XIP_FROM_PSRAM`): delete `sdkconfig.capitano`. Never below 80 MHz.
 - New work in its own task, or hardware that does not stand sleep, must be added to the conditions of `Hal::rest()`
   (`main/hal/hal_rest.cpp`); a new pin to keep driven, to `keepPins()`.
 - Deep rest (0.32.0): after 5 minutes in the dark the panel and the codec have no current and the bus must stay silent. A new
@@ -138,7 +141,8 @@ Update this section before every interruption: what is halfway, what blocks, nex
 - Clock: `Hal::clockChanges()` tells a clock that was set from daylight saving time. Between two local times use
   `alarms::realSecondsBetween()`, never a subtraction, if it becomes a real wait. Zones in `app_settings/time_zones.h`.
 - Settings memory (NVS) is 24 KB: a text longer than about 500 bytes goes in the storage, with `common/text_file`.
-- What must be read on the device goes in Check-up (`app_settings/pages/checkup.cpp`); the frames of the games in `common/frame_log`.
+- What must be read on the device goes in Check-up (`app_settings/pages/checkup.cpp`); the frames of the games in `common/frame_log`: `Timed` tells
+  which part takes the time, and a new slow part needs its own.
 - Dashboard tiles: `app_launcher/shortcut.h`; macros are sent with `remotes::MacroPlayer`.
 - The OTA public key is on `origin/capitano`, created by the user on their computer: do not generate it again or change it.
   `tools/release.py`, run by the user, compiles, signs and publishes the release. Without a key Update is disabled.

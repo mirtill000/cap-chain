@@ -316,7 +316,7 @@ Write down the fps: OK held for a second shows them in the pause of all four.
 
 ### Frames per second on the device
 
-Reported by the user on 2027-01-01; version of the firmware not told. Goal: 30 on average.
+Reported by the user on 2027-01-01; version of the firmware not told, and maybe from the StopWatch, that has the same numbers in its documents. Goal: 30 on average.
 
 | Game | Average | Slowest picture | |
 |---|---|---|---|
@@ -329,5 +329,4 @@ Reported by the user on 2027-01-01; version of the firmware not told. Goal: 30 o
 Where the time of drawing goes in Sky Glider, measured on a computer with a pilot that flies by itself (only the proportions count):
 rings 33%, glider 25%, trees and fields 18%, top bar 13%, sky and ground 7%, wind 4%. In the slowest picture, with a ring very near,
 the rings are more than half. Rings and glider are made of wide lines: M5GFX computes the distance of each pixel, one by one. So
-trees and fields are not the first thing to reduce. Proposal, waiting for the user: a faster wide line with the same look, in
-`common/gfx`. Tried outside of the repository: 20% less time on average, a third less in the slowest picture.
+trees and fields are not the first thing to reduce. Done in 0.42.0 with the other changes of `docs/speed.md`: to be measured again.

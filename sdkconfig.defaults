@@ -10,6 +10,8 @@ CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
 CONFIG_SPIRAM=y
 CONFIG_SPIRAM_MODE_OCT=y
 CONFIG_SPIRAM_SPEED_80M=y
+# The program is copied to the PSRAM at startup: it is read much faster there than from the flash.
+CONFIG_SPIRAM_XIP_FROM_PSRAM=y
 # Keep TLS handshakes off the internal heap used by the framebuffer and Wi-Fi.
 CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
 CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
