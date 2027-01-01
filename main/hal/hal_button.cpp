@@ -7,7 +7,6 @@
 
 #include "hal_internal.h"
 
-#include <M5PM1.h>
 #include <driver/gpio.h>
 #include <utility>
 
@@ -88,14 +87,9 @@ void Hal::updateButtonStates()
         // rest() looks at the red button, and lets the power chip sleep in the meantime.
         pwr_pressed = false;
     } else if (now - last_pwr_poll >= PwrPollMs) {
-        last_pwr_poll      = now;
-        bool current_state = pwr_pressed;
-        auto* device       = hal::internal::pmic();
-        if (device != nullptr && device->btnGetState(&current_state) == M5PM1_OK) {
-            pwr_pressed = current_state;
-        } else {
-            pwr_pressed = btnPwr.isPressed();
-        }
+        last_pwr_poll = now;
+        // When the message is lost it stays as it was, until the next one.
+        hal::internal::readPowerButton(pwr_pressed);
     }
 
     const auto bit       = [](gpio_num_t pin, unsigned place) { return gpio_get_level(pin) == 0 ? 1U << place : 0U; };

@@ -65,9 +65,7 @@ void keepPins()
 
 bool powerButtonPressed()
 {
-    auto* device = hal::internal::pmic();
-    bool pressed = false;
-    return device != nullptr && device->btnGetFlag(&pressed) == M5PM1_OK && pressed;
+    return hal::internal::takePowerButtonPress();
 }
 
 void enterDeep()

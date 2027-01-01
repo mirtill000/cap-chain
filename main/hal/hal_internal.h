@@ -82,10 +82,16 @@ void powerButtonWoke();
 void buttonsEnableWake();
 
 i2c_master_bus_handle_t i2cBus();
-// One message to the chip that drives the LED, and one byte from the power chip. What is lost is for the caller: the
-// libraries wait 50 ms before they try again, and a game stops for that time.
+// One message to the chip that drives the LED, and a few bytes from it or from the power chip. What is lost is for the
+// caller: the libraries wait 50 ms before they try again, and a game stops for that time.
 bool ioeSend(std::uint8_t first, const std::uint8_t* data, std::size_t size);
 bool pmicRead(std::uint8_t address, std::uint8_t& value);
+bool pmicRead(std::uint8_t address, std::uint8_t* data, std::size_t size);
+bool ioeRead(std::uint8_t address, std::uint8_t& value);
+// The red button. Reading it makes the chip forget that it was pressed: whoever asks finds it in
+// takePowerButtonPress().
+bool readPowerButton(bool& down);
+bool takePowerButtonPress();
 M5PM1* pmic();
 M5IOE1* ioe();
 

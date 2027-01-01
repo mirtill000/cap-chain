@@ -17,6 +17,7 @@
 #include <esp_log.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
+#include <utility>
 
 namespace {
 
@@ -45,6 +46,8 @@ bool chips_idle = false;
 // What the chip said before a deep rest.
 PowerSource power_source   = PowerSource::Unknown;
 std::uint16_t battery_volt = 0;
+bool battery_charging      = false;
+bool red_was_pressed       = false;
 
 // The first message only wakes them. The libraries would do it alone, but they count the time in ticks, that stop while
 // the processor sleeps.
@@ -61,7 +64,7 @@ void wakeChip(Chip& chip)
 i2c_master_dev_handle_t quick_ioe  = nullptr;
 i2c_master_dev_handle_t quick_pmic = nullptr;
 constexpr int QuickTimeoutMs       = 5;
-// Readings of the power source in a row.
+// Readings in a row: until then the last value stays.
 constexpr int MaximumLost = 3;
 
 i2c_master_dev_handle_t addQuick(std::uint8_t address)
@@ -177,10 +180,41 @@ bool ioeSend(std::uint8_t first, const std::uint8_t* data, std::size_t size)
     return i2c_master_transmit(quick_ioe, message.data(), size + 1, QuickTimeoutMs) == ESP_OK;
 }
 
-bool pmicRead(std::uint8_t address, std::uint8_t& value)
+bool pmicRead(std::uint8_t address, std::uint8_t* data, std::size_t size)
 {
     return quick_pmic != nullptr &&
-           i2c_master_transmit_receive(quick_pmic, &address, 1, &value, 1, QuickTimeoutMs) == ESP_OK;
+           i2c_master_transmit_receive(quick_pmic, &address, 1, data, size, QuickTimeoutMs) == ESP_OK;
+}
+
+bool pmicRead(std::uint8_t address, std::uint8_t& value)
+{
+    return pmicRead(address, &value, 1);
+}
+
+bool ioeRead(std::uint8_t address, std::uint8_t& value)
+{
+    return quick_ioe != nullptr &&
+           i2c_master_transmit_receive(quick_ioe, &address, 1, &value, 1, QuickTimeoutMs) == ESP_OK;
+}
+
+bool readPowerButton(bool& down)
+{
+    std::uint8_t value = 0;
+    if (pmic() == nullptr || !pmicRead(M5PM1_REG_BTN_STATUS, value)) {
+        return false;
+    }
+    down = (value & 0x01U) != 0;
+    red_was_pressed |= (value & 0x80U) != 0;
+    return true;
+}
+
+bool takePowerButtonPress()
+{
+    bool down = false;
+    if (!readPowerButton(down)) {
+        readPowerButton(down);
+    }
+    return std::exchange(red_was_pressed, false);
 }
 
 M5PM1* pmic()
@@ -250,9 +284,14 @@ std::uint16_t Hal::getBatteryVoltage()
     if (hal::internal::isDeepResting()) {
         return battery_volt;
     }
-    std::uint16_t millivolts = 0;
-    auto* device             = hal::internal::pmic();
-    battery_volt             = device != nullptr && device->readVbat(&millivolts) == M5PM1_OK ? millivolts : 0;
+    static int lost = 0;
+    std::array<std::uint8_t, 2> data{};
+    if (hal::internal::pmic() != nullptr && hal::internal::pmicRead(M5PM1_REG_VBAT_L, data.data(), data.size())) {
+        lost         = 0;
+        battery_volt = static_cast<std::uint16_t>(data[0] | data[1] << 8U);
+    } else if (++lost > MaximumLost) {
+        battery_volt = 0;
+    }
     return battery_volt;
 }
 
@@ -286,13 +325,15 @@ std::uint16_t Hal::getInputVoltage()
 
 bool Hal::isBatteryCharging()
 {
-    auto* device = hal::internal::ioe();
-    if (device == nullptr) {
-        return false;
+    static int lost     = 0;
+    std::uint8_t levels = 0;
+    if (hal::internal::ioe() != nullptr && hal::internal::ioeRead(M5IOE1_REG_GPIO_IN_L, levels)) {
+        lost             = 0;
+        battery_charging = (levels >> ChargeStatusPin & 1U) == 0;
+    } else if (++lost > MaximumLost) {
+        battery_charging = false;
     }
-    m5ioe1_err_t error = M5IOE1_OK;
-    const int level    = device->digitalReadWithRes(ChargeStatusPin, &error);
-    return error == M5IOE1_OK && level == LOW;
+    return battery_charging;
 }
 
 bool Hal::setBatteryChargingEnabled(bool enabled)
