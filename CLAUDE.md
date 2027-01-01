@@ -60,7 +60,7 @@ States: `to do`, `in progress`, `compiled`, `seen in the simulator`, `tried on t
 | W2P | Games for two devices (0.38.0): Duel, Sea Battle, Ring Pong, Safe Heist, Pet Visit, with ESP-NOW; question before leaving (0.38.1); Sumo and Defuse (0.39.0) | 0.38.0 tried on the two devices: "it all works very well", Ring Pong slightly slow; 0.38.1 and 0.39.0 compiled and seen between two simulators | `docs/two-player-games.md`, `docs/ui/two-players/` |
 | J | Sand Art and Beat Tap removed (0.40.0) | compiled and seen in the simulator | `docs/system.md`; order of the daily challenges changed, `docs/phase-10.md` |
 | C | Time asked to the network at startup and once a day; second supply of the clock chip (0.40.0) | the first compiled and seen in the simulator, the second only compiled | `docs/reliability.md`: tests to do with the device off, on battery |
-| S4 | Four games of the StopWatch (0.41.0): Deep Dive alone; Blind Pilot, Liar's Dice, Tug of Worlds for two | compiled and seen in the simulator, between two Captains and between a Captain and a StopWatch in both roles; not tried on the devices | `docs/motion-games.md` 13, `docs/two-player-games.md`, `docs/ui/two-players/` |
+| S4 | Four games of the StopWatch (0.41.0): Deep Dive alone; Blind Pilot, Liar's Dice, Tug of Worlds for two | compiled and seen in the simulator, between two Captains and between a Captain and a StopWatch in both roles; fps of the three for two reported from the device (35-41, slowest 104-169 ms), no opinion on the play yet; Deep Dive not reported | `docs/motion-games.md` 13, `docs/two-player-games.md`, `docs/ui/two-players/` |
 
 ### Resuming
 
@@ -71,7 +71,7 @@ Update this section before every interruption: what is halfway, what blocks, nex
 - **AI assistant:** steps 1-3 done in 0.25.0, tests in `docs/ai-assistant.md`. Next, on request: Note taker and voice.
   The user enters the key from the phone: never in chat, in the repository or in the logs.
 - **Towards 1.0:** the user has to choose among the proposals of `docs/version-1.0.md`.
-- **Next step:** the user was installing 0.24.0, outcome not reported; 0.35.0 being installed on 2026-12-28, outcome to ask; 0.38.0 is on the device; ok asked for the flash of 0.41.0 (it contains 0.40.0), on
+- **Next step:** the user was installing 0.24.0, outcome not reported; 0.35.0 being installed on 2026-12-28, outcome to ask; 0.38.0 is on the device; 0.41.0 (it contains 0.40.0) is on the device, its light is the suspect for the slow pictures of the games for two: proposal in `docs/two-player-games.md`, waiting; on
   `capitano` since 2027-01-01 with the ok of the user (0.26.0 to
   0.29.0 not reported). Tests of 0.30.0 in `docs/system.md`, Menu. Tests of 0.29.0 in `docs/shortcuts.md`. Tests of 0.28.0 in `docs/review-0.28.0.md`. Tests of Water and Pet
   in row Q. Tests of `docs/lan-ports.md` and `docs/phase-11.md`, first of all Power Save (the sleep of the processor cannot be

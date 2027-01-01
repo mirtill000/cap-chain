@@ -154,3 +154,23 @@ radio of the devices, the fps and the light are not tested by the simulator.
 | Pet Visit, turn a device off while the pet is away | it is at home, on its device, with its food and fun |
 | Log `HAL-LINK: started` | internal memory with the radio on: to write in `docs/size.md` |
 | Weather after a game | Wi-Fi works again |
+
+### Frames per second on the device
+
+Reported by the user on 2027-01-01, from Check-up. Goal: 30 on average.
+
+| Game | Average | Slowest picture |
+|---|---|---|
+| Liar's Dice | 41 | 104 ms |
+| Blind Pilot | 39 | 169 ms |
+| Tug of Worlds | 35 | 118 ms |
+| Ring Pong | 32 | 112 ms |
+
+All over the goal. The slowest picture is always over 100 ms, while in the five games for one it was from 20 to 67 ms. Likely cause, **not proved**:
+the light. Among the games only those for two use it, with six messages on the I2C bus each time it turns on and six when it turns off, inside the
+main loop. When a message is lost, the library of the pin expander waits 50 ms before it tries again (`M5IOE1_I2C_RETRY_DELAY_MS`). Two lost
+messages and a picture of 25 ms give about 125 ms. The power chip has the same wait, and is asked every 3 seconds, in all the games: one lost message would
+also explain the 67 ms of Mail Plane. The radio is the other difference, not excluded.
+
+Proposal, waiting for the user: the messages of the light in a task of their own, so that the game does not wait for them, and in Check-up
+the part of the loop that took longest (light, power chip, sensor, radio, drawing), to know instead of guessing.
