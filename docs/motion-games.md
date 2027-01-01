@@ -23,6 +23,7 @@ Stop also if the firmware goes over 85% of the partition or a game stays under 3
 | 10 | Paper Pilot | compiled and seen in the simulator |
 | 11 | Sky Glider | compiled and seen in the simulator |
 | 12 | Mail Plane | compiled and seen in the simulator |
+| 13 | Deep Dive (0.41.0), from the StopWatch | compiled and seen in the simulator |
 
 ## Rules of the twelve games
 
@@ -50,7 +51,7 @@ LVGL, M5GFX or HAL, tested in `tests/`.
   closing: it is the place for other data in NVS.
 - After an interruption, such as an alarm, the game pauses by itself.
 - `motion_game/random.h`: repeatable random numbers for the rules and their tests.
-- `motion_game/drawing`: texts, sprites, points on a circle and the turning device, for the instructions.
+- `motion_game/drawing`: texts, sprites, points on a circle, soft dots between the pixels and the turning device, for the instructions.
 - To rotate a sprite use `common/rotated_picture`: `pushRotateZoomWithAA` of M5GFX is wrong in the simulator.
 
 ## 1. Safe Cracker
@@ -196,6 +197,20 @@ The island seen from above, all on the screen. Seven houses in ever new places.
 - For the first three deliveries a red target shows where the parcel would fall. The wind starts after 18 seconds and changes every
   18, stronger and stronger: the windsock at the bottom left shows it.
 - 120 seconds; at first one house waits, then two, then three together. Near the edge the airplane turns back by itself.
+
+## 13. Deep Dive
+
+A submarine in a dark cave, made for the StopWatch (0.44.0) and brought here in 0.41.0. `dive_rules` is the same file on both; the
+drawing is for the square display. Pictures: `docs/ui/motion/deep_dive.png`.
+
+- Tilt to move, OK for the sonar: the sound goes away as a ring, and the cave shows itself where it passes, for about three seconds. It can
+  be used again after 1.2 seconds. OK held is the pause, and does not use the sonar.
+- Pearls shine in the dark, 25 points each. The fish have a light as gold as a pearl: only the sonar tells them apart. But they hear it, from
+  105 pixels, and come to where it was. They wake up by themselves when the submarine is at 46.
+- The air lasts 60 seconds. Bubbles give 12, only the sonar finds them; a wall costs 3, a bite 8. Going down the cave is narrower, with more fish.
+- Score: a point for each metre, and the pearls. Simulated players (`tests/dive_rules_test.cpp`): 199 still, 475 without sonar, 730 with it
+  every 2.5 seconds, 696 always. Medals at 300, 700 and 1200: to be seen with real players.
+- To try on the device: the tilt, whether the dark is readable outdoors, whether the walls seem to tremble, and the fps (goal 30).
 
 ## Shared modules
 

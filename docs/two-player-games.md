@@ -1,4 +1,4 @@
-# Games for two devices, version 0.39.0
+# Games for two devices, version 0.41.0
 
 Two Capitanos that play together without a network: Chain Captain and StopWatch, or two equal ones. In Games, **Two Players**.
 Status: compiled, tested with logic tests and between two simulators, Captain and StopWatch too, also with packets lost and late. **Tried on the two
@@ -52,6 +52,29 @@ Pictures: `docs/ui/two-players/sumo.png`, `defuse.png` (the bomb, and the manual
   - Lights: a sequence of colors, a button for each. A mistake starts it again.
   - Dial: a letter and how many lamps are lit tell the number.
 
+## Blind Pilot, Liar's Dice and Tug of Worlds, 0.41.0
+
+Made for the StopWatch (0.44.0, `58df2fa`) and brought here: rules and messages are the same files, a Captain and a StopWatch play together.
+Compiled, tested with logic tests and in the simulators (Checks, below). **Not tried on the devices.** Pictures in `docs/ui/two-players/`:
+`blind-pilot.png`, `liars-dice.png`, `tug-of-worlds.png`, and `new-games-with-stopwatch.png`.
+
+| Game | What it is | Hands |
+|---|---|---|
+| **Blind Pilot** | together: one steers a submarine without seeing the mines, the other one has the chart and talks; then they change | the pilot tilts; any button of the other one lights up the sea |
+| **Liar's Dice** | say how many dice of a face there are in all, always more, or call the lie; the first to three points | shake or OK to roll; PREV and NEXT through what can be said, OK |
+| **Tug of Worlds** | grow with the small worlds until the other planet can be eaten; the first to two points | tilt; any button is a dash |
+
+- **Blind Pilot:** 90 seconds, three chests and then the port at the top. Three mines sink the submarine. The pilot sees only the water
+  that goes by; the edge, the sound and the light tell that a mine is near, not on which side. Who has the chart can light up the sea around the submarine twice,
+  for a second and a half. Each time they arrive there are two more mines, and from the second level some of them move. Everything can
+  always be reached: tested on 2400 seas. Only the pilot moves things; the other device is told. The time is written on the water, under everything.
+- **Liar's Dice:** five dice each. A one counts as any face, so nobody says ones. Who is wrong gives a point, loses a die and begins. The
+  dice come from the same seed on both: no message carries them. "Liar!" comes before the least that can be said.
+- **Tug of Worlds:** bouts of 75 seconds at most; in the last 45 the space closes. Gray worlds with a red edge are larger: they take away
+  12%. The other one can be eaten when it is 12% smaller, and both are told. A dash costs 6%. When the time is up the larger one wins. Both
+  devices know where every world is from the seed and the clock; each one decides only for its own planet, also whether it was eaten, and the host
+  gives the points. The square shows about as much space as the round glass: 90 units to the sides, 127 to the corners, against 98.
+
 ## Protocol, version 1
 
 ESP-NOW on channel 1, not encrypted: what travels are moves of a game, and nothing that arrives can command the device. Never
@@ -63,7 +86,7 @@ changes a message increases `ProtocolVersion`, so that an older firmware says "A
 | 0-1 | `C`, `P` |
 | 2 | version |
 | 3 | type: 0 Hello, 1 Data, 2 State, 3 Alive, 4 Bye |
-| 4 | game: 1 Duel, 2 Sea Battle, 3 Ring Pong, 4 Safe Heist, 5 Pet Visit, 6 Sumo, 7 Defuse |
+| 4 | game: 1 Duel, 2 Sea Battle, 3 Ring Pong, 4 Safe Heist, 5 Pet Visit, 6 Sumo, 7 Defuse, 8 Blind Pilot, 9 Liar's Dice, 10 Tug of Worlds |
 | 5 | bit 0: this player said yes |
 | 6-9 | number of the sender, another one each time, little endian |
 | 10-13 | number of the receiver, 0 before it is known |
@@ -85,6 +108,9 @@ changes a message increases `ProtocolVersion`, so that an older firmware says "A
 | Safe Heist | 1, events of `safe_rules.h`, safes, score (2 bytes); 2 stop | clicks, nearness, on the number, alarm, found, seconds |
 | Sumo | 1, bout, push of the dash (x, y, each 1/100); 2, bout, 1 if the host fell, points of the host, of the guest | host: bout, seconds (2 bytes, 1/20), its marble and the other one (x, y 1/50, speeds 1/20, each 2 bytes), its push, step, round trip (1/10 of a step); guest: bout, push, last step of the host |
 | Defuse | 1, events of `defuse_rules.h`, parts done, mistakes, tenths of a second left (2 bytes) | parts done, mistakes, tenths left (2 bytes) |
+| Blind Pilot | 1 light; 2 what happened: event, mines gone (3 bytes), chests, hull, time | pilot: place, speed, time, every 3 steps |
+| Liar's Dice | 1 hand, count, face; 2 hand, liar | none |
+| Tug of Worlds | 1 bout, world, its number, when the next one comes; 2 bout, dash; 3 bout, I was eaten; 4 bout, host won, eaten | both: bout, time, place, speed, radius, every 2 steps |
 | Pet Visit | 1 and the text of the pet, 2 leaves, 3 treat, 4 ball, 5 ball together | |
 
 ## Code
@@ -93,9 +119,23 @@ changes a message increases `ProtocolVersion`, so that an older firmware says "A
 - `Hal::startLink()` and companions: `main/hal/hal_link.cpp` (ESP-NOW), `simu/hal/hal_link.cpp` (sockets in a common folder).
 - `common/duo_game`: `DuoGameApp` does all that is around a game, `DuoGame` is the game. Only `this_device.h` and `feel.cpp` change
   from a device to another.
-- Rules without display or hardware: `duel_rules`, `sea_rules`, `ring_rules`, `visit_rules`, `sumo_rules`, `defuse_rules`, and `safe_rules` of Safe Cracker.
-  Test: `tests/duo_games_test.cpp`.
+- Rules without display or hardware: `duel_rules`, `sea_rules`, `ring_rules`, `visit_rules`, `sumo_rules`, `defuse_rules`, `pilot_rules`, `liars_rules`, `tug_rules`, and
+  `safe_rules` of Safe Cracker. Tests: `tests/duo_games_test.cpp`, `tests/pilot_rules_test.cpp`.
 - Two simulators: `tools/simu_duo.sh`; `DUO_RANDOM=NUMBER` repeats the same game; by hand, open two of them: they meet in the folder of the temporary files.
+
+## Checks in the simulator, 0.41.0
+
+On 2027-01-01, this version with the StopWatch at `58df2fa`. A temporary log on both sides wrote places, points and dice. "Worse radio": 10% of
+the packets lost and 60 ms late. The Captain was the host in one play and the guest in another one, for each row with the StopWatch.
+
+| | Captain and StopWatch, perfect radio | Captain and StopWatch, worse radio | Two Captains, worse radio, AddressSanitizer |
+|---|---|---|---|
+| Blind Pilot | a round to its result and the next one with the roles exchanged; mines, chests, hull and lights the same, the submarine within 1 unit | the same | the same |
+| Liar's Dice | whole matches; dice, bids and points always the same | hands and points always the same | the same |
+| Tug of Worlds | bouts to 2 points; points always the same, worlds within 0.2 units, planets within 12 | the same, planets within 22: what they move in the delay | a match to its result |
+
+AddressSanitizer found only the known alignment warnings of M5GFX, also with the edge of the space whose center is out of the screen. The
+radio of the devices, the fps and the light are not tested by the simulator.
 
 ## Tests on the devices
 
@@ -107,6 +147,9 @@ changes a message increases `ProtocolVersion`, so that an older firmware says "A
 | Safe Heist, one game each role | with the eyes closed the right number is felt |
 | Sumo, three games, then with the roles of host and guest exchanged | the marbles never jump, nobody wins because of the device; the tilt is right |
 | Defuse, two bombs, one each role | the manual can be read aloud, the time is right |
+| Blind Pilot, two rounds, one each role | the chart is readable; the pilot understands from sound and light that a mine is near |
+| Liar's Dice, a match | the shake rolls the dice once; the dice shown at the end are the same on both |
+| Tug of Worlds, three matches | the planets never jump, both agree on who was eaten; at least 30 fps |
 | Walk away during a game | how far it goes; "Waiting for the other", then it goes on |
 | Pet Visit, turn a device off while the pet is away | it is at home, on its device, with its food and fun |
 | Log `HAL-LINK: started` | internal memory with the radio on: to write in `docs/size.md` |
