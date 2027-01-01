@@ -129,10 +129,7 @@ private:
     bool _peer_paused          = false;
     std::uint32_t _paused_time = 0;
 
-    std::uint32_t _last_frame  = 0;
-    std::uint32_t _frames      = 0;
-    std::uint32_t _frame_time  = 0;
-    std::uint32_t _worst_frame = 0;
+    std::uint32_t _last_frame = 0;
 };
 
 }  // namespace duo

@@ -6,13 +6,23 @@
 #pragma once
 
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace settings {
 
+struct CheckupLine {
+    CheckupLine(std::string text, std::string value = {}) : text(std::move(text)), value(std::move(value))
+    {
+    }
+    std::string text;
+    // Smaller, below it.
+    std::string value;
+};
+
 struct CheckupPart {
     std::string title;
-    std::vector<std::string> lines;
+    std::vector<CheckupLine> lines;
 };
 
 // How the device is doing, measured when the page opens. Nothing leaves the device.

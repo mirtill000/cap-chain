@@ -6,6 +6,7 @@
 #include "drawing.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <array>
 #include <cmath>
 #include <hal/hal.h>
@@ -45,8 +46,8 @@ bool shows(float x, float y, float radius)
 void drawDot(lgfx::LGFX_Sprite& canvas, float x, float y, float radius, std::uint32_t color)
 {
     if (shows(x, y, radius)) {
-        canvas.fillSmoothCircle(static_cast<int>(std::lround(x)), static_cast<int>(std::lround(y)),
-                                static_cast<int>(std::lround(radius)), color);
+        gfx::fillSmoothCircle(canvas, static_cast<int>(std::lround(x)), static_cast<int>(std::lround(y)),
+                              static_cast<int>(std::lround(radius)), color);
     }
 }
 
@@ -72,7 +73,7 @@ void drawDevice(lgfx::LGFX_Sprite& canvas, int x, int y, float degrees, std::uin
     const auto fill = [&](float radius, std::uint32_t color) {
         for (std::size_t index = 0; index < all.size(); ++index) {
             const Point next = all[(index + 1) % all.size()];
-            canvas.drawWideLine(all[index].x, all[index].y, next.x, next.y, radius, color);
+            gfx::drawWideLine(canvas, all[index].x, all[index].y, next.x, next.y, radius, color);
         }
         canvas.fillTriangle(all[0].x, all[0].y, all[1].x, all[1].y, all[2].x, all[2].y, color);
         canvas.fillTriangle(all[0].x, all[0].y, all[2].x, all[2].y, all[3].x, all[3].y, color);

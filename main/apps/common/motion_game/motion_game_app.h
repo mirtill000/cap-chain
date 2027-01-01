@@ -99,10 +99,7 @@ private:
     uitk::AnimateValue _card;
 
     // Frames drawn in a row while playing.
-    std::uint32_t _last_frame  = 0;
-    std::uint32_t _frames      = 0;
-    std::uint32_t _frame_time  = 0;
-    std::uint32_t _worst_frame = 0;
+    std::uint32_t _last_frame = 0;
 };
 
 }  // namespace motion_game

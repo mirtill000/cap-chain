@@ -6,6 +6,7 @@
 #include "game_app.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <apps/common/frame_log/frame_log.h>
@@ -83,11 +84,9 @@ void GameApp::onOpen()
     }
     _key_manager = {};
     _new_record  = false;
-    _frames      = 0;
-    _frame_time  = 0;
-    _worst_frame = 0;
-    _last_frame  = 0;
-    _game        = createGame();
+    frame_log::meter().reset();
+    _last_frame = 0;
+    _game       = createGame();
     _game->start();
     _resumed = _info.savedKey[0] != '\0' && _game->load(GetHAL().loadAppText(_info.savedKey));
     _state   = State::Ready;
@@ -101,7 +100,8 @@ void GameApp::onRunning()
     }
 
     const std::uint32_t now = GetHAL().millis();
-    const auto event        = _key_manager.update();
+    frame_log::meter().turn(frame_log::clockNow());
+    const auto event = _key_manager.update();
     if (event == input::KeyEvent::Home) {
         audio::play_ui_sfx(audio::UiSfx::Back);
         close();
@@ -142,8 +142,14 @@ void GameApp::onRunning()
     const bool moving      = _state == State::Playing && _game->animating();
     if (_dirty || card_moving || moving || event != input::KeyEvent::None) {
         _dirty = card_moving || moving;
-        draw();
-        GetHAL().presentGfx();
+        {
+            const frame_log::Timed timed(frame_log::Part::Drawing);
+            draw();
+        }
+        {
+            const frame_log::Timed timed(frame_log::Part::Display);
+            GetHAL().presentGfx();
+        }
         if (_state == State::Playing) {
             _game->presented();
         }
@@ -159,10 +165,9 @@ void GameApp::onRunning()
 void GameApp::onClose()
 {
     mclog::tagInfo(_info.name, "on close");
-    if (_frame_time > 0) {
-        frame_log::add(_info.name, _frames, _frame_time, _worst_frame);
-        mclog::tagInfo(_info.name, "{} frames, {} fps, slowest {} ms", _frames, _frames * 1000U / _frame_time,
-                       _worst_frame);
+    if (!frame_log::meter().empty()) {
+        frame_log::meter().save(_info.name);
+        mclog::tagInfo(_info.name, "{} fps", frame_log::meter().framesPerSecond());
     }
     if (_game != nullptr && _state == State::Playing) {
         saveGame();
@@ -217,10 +222,7 @@ void GameApp::showCard()
 void GameApp::countFrame(std::uint32_t now)
 {
     if (_last_frame != 0) {
-        const std::uint32_t elapsed = now - _last_frame;
-        ++_frames;
-        _frame_time += elapsed;
-        _worst_frame = std::max(_worst_frame, elapsed);
+        frame_log::meter().count(now - _last_frame);
     }
     _last_frame = now;
 }
@@ -281,8 +283,8 @@ void GameApp::drawCard(lgfx::LGFX_Sprite& canvas)
 
     const int x = (ScreenSize - CardWidth) / 2;
     const int y = CardY + static_cast<int>(std::lround((1.0F - _card.directValue()) * 60.0F));
-    canvas.fillSmoothRoundRect(x - 5, y - 5, CardWidth + 10, CardHeight + 10, 27, _info.theme.accent);
-    canvas.fillSmoothRoundRect(x, y, CardWidth, CardHeight, 22, _info.theme.surface);
+    gfx::fillSmoothRoundRect(canvas, x - 5, y - 5, CardWidth + 10, CardHeight + 10, 27, _info.theme.accent);
+    gfx::fillSmoothRoundRect(canvas, x, y, CardWidth, CardHeight, 22, _info.theme.surface);
     canvas.setTextDatum(lgfx::textdatum_t::middle_center);
     canvas.setBaseColor(_info.theme.surface);
     canvas.setTextColor(_info.theme.secondary);

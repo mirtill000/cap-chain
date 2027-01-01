@@ -9,6 +9,7 @@
 #include "this_device.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
 #include <apps/common/frame_log/frame_log.h>
@@ -123,12 +124,10 @@ void DuoGameApp::onOpen()
         return;
     }
     _key_manager = {};
-    _frames      = 0;
-    _frame_time  = 0;
-    _worst_frame = 0;
-    _radio       = false;
-    _session     = {};
-    _game        = createGame();
+    frame_log::meter().reset();
+    _radio   = false;
+    _session = {};
+    _game    = createGame();
     show(State::Title, GetHAL().millis());
 }
 
@@ -138,7 +137,8 @@ void DuoGameApp::onRunning()
         return;
     }
     const std::uint32_t now = GetHAL().millis();
-    auto event              = _key_manager.update();
+    frame_log::meter().turn(frame_log::clockNow());
+    auto event = _key_manager.update();
     if (_asking) {
         answer(event, now);
         event = input::KeyEvent::None;
@@ -155,10 +155,13 @@ void DuoGameApp::onRunning()
         close();
         return;
     }
-    talk(now);
+    {
+        const frame_log::Timed timed(frame_log::Part::Radio);
+        talk(now);
+    }
     feel::update(now);
     if (_state == State::Calibrating || (_info.motion && (_state == State::Playing || _state == State::Waiting))) {
-        if (!_sensor.update()) {
+        if (const frame_log::Timed timed(frame_log::Part::Sensor); !_sensor.update()) {
             hangUp();
             show(State::NoSensor, now);
         }
@@ -180,8 +183,14 @@ void DuoGameApp::onRunning()
     if (_dirty || playing || (!still && now - _drawn_at >= FrameMs)) {
         _dirty    = false;
         _drawn_at = now;
-        draw(now);
-        GetHAL().presentGfx();
+        {
+            const frame_log::Timed timed(frame_log::Part::Drawing);
+            draw(now);
+        }
+        {
+            const frame_log::Timed timed(frame_log::Part::Display);
+            GetHAL().presentGfx();
+        }
         if (playing && !paused()) {
             _game->shown(gameTime(GetHAL().millis()));
         }
@@ -195,8 +204,8 @@ void DuoGameApp::onRunning()
 void DuoGameApp::onClose()
 {
     mclog::tagInfo(_info.name, "on close");
-    if (_frame_time > 0) {
-        frame_log::add(_info.name, _frames, _frame_time, _worst_frame);
+    if (!frame_log::meter().empty()) {
+        frame_log::meter().save(_info.name);
         GetHAL().logMemory(_info.name);
     }
     if (_game != nullptr) {
@@ -536,10 +545,7 @@ void DuoGameApp::play(std::uint32_t now, input::KeyEvent event)
 void DuoGameApp::countFrame(std::uint32_t now)
 {
     if (_last_frame != 0) {
-        const std::uint32_t elapsed = now - _last_frame;
-        ++_frames;
-        _frame_time += elapsed;
-        _worst_frame = std::max(_worst_frame, elapsed);
+        frame_log::meter().count(now - _last_frame);
     }
     _last_frame = now;
 }
@@ -570,7 +576,7 @@ void DuoGameApp::draw(std::uint32_t now)
         case State::Playing:
             _game->draw(canvas);
             if (_session.silence(now) >= QuietMs || _peer_paused) {
-                canvas.fillSmoothRoundRect(28, 100, 184, 40, 20, theme.text);
+                gfx::fillSmoothRoundRect(canvas, 28, 100, 184, 40, 20, theme.text);
                 write(canvas, _peer_paused ? "The other one paused" : "Waiting for the other", Center, 120, SmallFont,
                       0xFFFFFF, theme.text);
             }
@@ -604,7 +610,7 @@ void DuoGameApp::drawTitle(lgfx::LGFX_Sprite& canvas) const
 {
     const auto& theme = _info.theme;
     canvas.fillScreen(theme.background);
-    canvas.fillSmoothRoundRect(Center - IconTile / 2, 22, IconTile, IconTile, 26, IconBackground);
+    gfx::fillSmoothRoundRect(canvas, Center - IconTile / 2, 22, IconTile, IconTile, 26, IconBackground);
     const auto& icon = *_info.icon;
     gfx::drawImage(canvas, icon, Center - icon.width / 2, 22 + (IconTile - icon.height) / 2);
     write(canvas, _info.name, Center, 156, TitleFont, theme.text, theme.background);
@@ -625,16 +631,16 @@ void DuoGameApp::drawSearch(lgfx::LGFX_Sprite& canvas, std::uint32_t now) const
         const float part = std::fmod(turn + static_cast<float>(index) / 3.0F, 1.0F);
         const int x      = Center - 26 + static_cast<int>(std::lround(52.0F * part));
         const int radius = 2 + static_cast<int>(std::lround(4.0F * std::sin(part * 3.1416F)));
-        canvas.fillSmoothCircle(x, Y, radius, theme.accent);
+        gfx::fillSmoothCircle(canvas, x, Y, radius, theme.accent);
     }
     for (const int side : {-1, 1}) {
         const bool lit = side < 0 || found;
         const int x    = Center + side * 66;
-        canvas.fillSmoothRoundRect(x - 30, Y - 30, 60, 60, 16, lit ? theme.text : theme.secondary);
-        canvas.fillSmoothRoundRect(x - 25, Y - 25, 50, 50, 12, lit ? theme.surface : theme.background);
+        gfx::fillSmoothRoundRect(canvas, x - 30, Y - 30, 60, 60, 16, lit ? theme.text : theme.secondary);
+        gfx::fillSmoothRoundRect(canvas, x - 25, Y - 25, 50, 50, 12, lit ? theme.surface : theme.background);
         if (lit) {
-            canvas.fillSmoothCircle(x - 9, Y - 3, 4, theme.text);
-            canvas.fillSmoothCircle(x + 9, Y - 3, 4, theme.text);
+            gfx::fillSmoothCircle(canvas, x - 9, Y - 3, 4, theme.text);
+            gfx::fillSmoothCircle(canvas, x + 9, Y - 3, 4, theme.text);
         } else {
             write(canvas, "?", x, Y, TitleFont, theme.secondary, theme.background);
         }
@@ -670,8 +676,8 @@ void DuoGameApp::drawCalibration(lgfx::LGFX_Sprite& canvas) const
     const auto& theme    = _info.theme;
     const float progress = _sensor.input().calibrationProgress();
     canvas.fillScreen(theme.background);
-    canvas.fillSmoothCircle(Center, 96, 54, theme.surface);
-    canvas.fillSmoothCircle(Center, 96, 10 + static_cast<int>(std::lround(progress * 36.0F)), theme.accent);
+    gfx::fillSmoothCircle(canvas, Center, 96, 54, theme.surface);
+    gfx::fillSmoothCircle(canvas, Center, 96, 10 + static_cast<int>(std::lround(progress * 36.0F)), theme.accent);
     write(canvas, "Hold it still", Center, 182, HeaderFont, theme.text, theme.background);
 }
 
@@ -681,8 +687,8 @@ void DuoGameApp::drawWaiting(lgfx::LGFX_Sprite& canvas, std::uint32_t now) const
     canvas.fillScreen(theme.background);
     for (int index = 0; index < 3; ++index) {
         const float phase = static_cast<float>(now % 60000U) * 0.005F - static_cast<float>(index) * 0.8F;
-        canvas.fillSmoothCircle(Center + (index - 1) * 30, 100 - static_cast<int>(std::lround(8.0F * std::sin(phase))),
-                                9, theme.accent);
+        gfx::fillSmoothCircle(canvas, Center + (index - 1) * 30,
+                              100 - static_cast<int>(std::lround(8.0F * std::sin(phase))), 9, theme.accent);
     }
     write(canvas, "Ready!", Center, 152, TitleFont, theme.text, theme.background);
     write(canvas, "Waiting for the other", Center, 184, SmallFont, theme.secondary, theme.background);
@@ -695,15 +701,15 @@ void DuoGameApp::drawQuestion(lgfx::LGFX_Sprite& canvas) const
     constexpr int X      = Center - Width / 2;
     constexpr int Y      = 54;
     const auto& theme    = _info.theme;
-    canvas.fillSmoothRoundRect(X - 5, Y - 5, Width + 10, Height + 10, 27, theme.accent);
-    canvas.fillSmoothRoundRect(X, Y, Width, Height, 22, theme.surface);
+    gfx::fillSmoothRoundRect(canvas, X - 5, Y - 5, Width + 10, Height + 10, 27, theme.accent);
+    gfx::fillSmoothRoundRect(canvas, X, Y, Width, Height, 22, theme.surface);
     write(canvas, "Leave the game?", Center, Y + 32, HeaderFont, theme.text, theme.surface);
     write(canvas, "It ends for both", Center, Y + 58, SmallFont, theme.secondary, theme.surface);
     for (const bool leave : {false, true}) {
         const int x       = leave ? Center + 49 : Center - 49;
         const bool chosen = leave == _leave;
         const auto color  = chosen ? theme.accent : theme.background;
-        canvas.fillSmoothRoundRect(x - 44, Y + 82, 88, 36, 18, color);
+        gfx::fillSmoothRoundRect(canvas, x - 44, Y + 82, 88, 36, 18, color);
         write(canvas, leave ? "Leave" : "Stay", x, Y + 100, SmallFont, chosen ? 0xFFFFFF : theme.text, color);
     }
 }
@@ -716,11 +722,11 @@ void DuoGameApp::drawCard(lgfx::LGFX_Sprite& canvas, const std::string& caption,
     constexpr int X      = Center - Width / 2;
     constexpr int Y      = 54;
     const auto& theme    = _info.theme;
-    canvas.fillSmoothRoundRect(X - 5, Y - 5, Width + 10, Height + 10, 27, theme.accent);
-    canvas.fillSmoothRoundRect(X, Y, Width, Height, 22, theme.surface);
+    gfx::fillSmoothRoundRect(canvas, X - 5, Y - 5, Width + 10, Height + 10, 27, theme.accent);
+    gfx::fillSmoothRoundRect(canvas, X, Y, Width, Height, 22, theme.surface);
     write(canvas, caption.c_str(), Center, Y + 24, SmallFont, theme.secondary, theme.surface);
     write(canvas, title.c_str(), Center, Y + 58, title.size() > 7 ? TitleFont : ScoreFont, theme.text, theme.surface);
-    canvas.fillSmoothRoundRect(Center - 50, Y + 86, 100, 34, 17, theme.accent);
+    gfx::fillSmoothRoundRect(canvas, Center - 50, Y + 86, 100, 34, 17, theme.accent);
     write(canvas, button, Center, Y + 103, SmallFont, 0xFFFFFF, theme.accent);
 }
 

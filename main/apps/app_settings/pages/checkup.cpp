@@ -65,8 +65,12 @@ std::vector<CheckupPart> checkup()
 
     CheckupPart games = {"Frames per second", {}};
     for (const auto& game : frame_log::games()) {
-        games.lines.push_back(game.name + ": " + std::to_string(game.framesPerSecond) + ", slowest " +
-                              std::to_string(game.slowestMs) + " ms");
+        games.lines.emplace_back(game.name + ": " + std::to_string(game.framesPerSecond),
+                                 "Draw " + std::to_string(game.drawingMs) + ", send " + std::to_string(game.displayMs) +
+                                     " of " + std::to_string(game.wholeMs));
+        games.lines.emplace_back(
+            "Slowest " + std::to_string(game.slowestMs) + " ms",
+            std::string("Mostly ") + frame_log::nameOf(game.blame) + ", " + std::to_string(game.blameMs) + " ms");
     }
     if (games.lines.empty()) {
         games.lines.emplace_back("Play a game first");

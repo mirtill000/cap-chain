@@ -6,6 +6,7 @@
 #include "motion_game_app.h"
 
 #include <M5GFX.h>
+#include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/gfx/image.h>
 #include <apps/common/audio/audio.h>
@@ -95,10 +96,8 @@ void MotionGameApp::onOpen()
     _inverted_pitch = _info.pitchOption && motion::loadInvertedPitch();
     _key_manager    = {};
     _new_record     = false;
-    _frames         = 0;
-    _frame_time     = 0;
-    _worst_frame    = 0;
-    _game           = createGame();
+    frame_log::meter().reset();
+    _game = createGame();
     show(State::Title, GetHAL().millis());
 }
 
@@ -108,7 +107,8 @@ void MotionGameApp::onRunning()
         return;
     }
     const std::uint32_t now = GetHAL().millis();
-    const auto event        = _key_manager.update();
+    frame_log::meter().turn(frame_log::clockNow());
+    const auto event = _key_manager.update();
     if (event == input::KeyEvent::Home) {
         audio::play_ui_sfx(audio::UiSfx::Back);
         close();
@@ -116,7 +116,7 @@ void MotionGameApp::onRunning()
     }
     // Also in pause: the angle follows the device.
     if (_state == State::Calibrating || _state == State::Playing || _state == State::Paused) {
-        if (!_sensor.update()) {
+        if (const frame_log::Timed timed(frame_log::Part::Sensor); !_sensor.update()) {
             show(State::NoSensor, now);
         }
     }
@@ -143,8 +143,14 @@ void MotionGameApp::onRunning()
     const bool moving  = playing || _state == State::Hint || _state == State::Calibrating;
     if (_dirty || moving || !_card.done()) {
         _dirty = !_card.done();
-        draw(now);
-        GetHAL().presentGfx();
+        {
+            const frame_log::Timed timed(frame_log::Part::Drawing);
+            draw(now);
+        }
+        {
+            const frame_log::Timed timed(frame_log::Part::Display);
+            GetHAL().presentGfx();
+        }
     }
     if (playing) {
         if (!_game->resting()) {
@@ -159,9 +165,9 @@ void MotionGameApp::onRunning()
 void MotionGameApp::onClose()
 {
     mclog::tagInfo(_info.name, "on close");
-    if (_frame_time > 0) {
-        frame_log::add(_info.name, _frames, _frame_time, _worst_frame);
-        mclog::tagInfo(_info.name, "{} frames, {} fps, slowest {} ms", _frames, framesPerSecond(), _worst_frame);
+    if (!frame_log::meter().empty()) {
+        frame_log::meter().save(_info.name);
+        mclog::tagInfo(_info.name, "{} fps", frame_log::meter().framesPerSecond());
         GetHAL().logMemory(_info.name);
     }
     if (_game != nullptr) {
@@ -288,17 +294,14 @@ void MotionGameApp::finish(std::uint32_t now)
 void MotionGameApp::countFrame(std::uint32_t now)
 {
     if (_last_frame != 0) {
-        const std::uint32_t elapsed = now - _last_frame;
-        ++_frames;
-        _frame_time += elapsed;
-        _worst_frame = std::max(_worst_frame, elapsed);
+        frame_log::meter().count(now - _last_frame);
     }
     _last_frame = now;
 }
 
 int MotionGameApp::framesPerSecond() const
 {
-    return _frame_time == 0 ? 0 : static_cast<int>(_frames * 1000U / _frame_time);
+    return frame_log::meter().framesPerSecond();
 }
 
 /* --------------------------------- Drawing -------------------------------- */
@@ -340,7 +343,7 @@ void MotionGameApp::drawTitle(lgfx::LGFX_Sprite& canvas) const
     }
     const auto& theme = _info.theme;
     canvas.fillScreen(theme.background);
-    canvas.fillSmoothRoundRect(Center - IconTile / 2, 22, IconTile, IconTile, 26, IconBackground);
+    gfx::fillSmoothRoundRect(canvas, Center - IconTile / 2, 22, IconTile, IconTile, 26, IconBackground);
     const auto& icon = *_info.icon;
     gfx::drawImage(canvas, icon, Center - icon.width / 2, 22 + (IconTile - icon.height) / 2);
     write(canvas, _info.name, 156, TitleFont, theme.text, theme.background);
@@ -372,7 +375,7 @@ void MotionGameApp::drawPitch(lgfx::LGFX_Sprite& canvas) const
 {
     constexpr int Y   = 160;
     const auto& theme = _info.theme;
-    canvas.fillSmoothRoundRect(Center - 100, Y - 13, 200, 26, 13, theme.surface);
+    gfx::fillSmoothRoundRect(canvas, Center - 100, Y - 13, 200, 26, 13, theme.surface);
     canvas.fillTriangle(Center - 82, Y - 6, Center - 82, Y + 6, Center - 90, Y, theme.accent);
     canvas.fillTriangle(Center + 82, Y - 6, Center + 82, Y + 6, Center + 90, Y, theme.accent);
     write(canvas, _inverted_pitch ? "Pull: nose down" : "Pull: nose up", Y, SmallFont, theme.text, theme.surface);
@@ -383,8 +386,8 @@ void MotionGameApp::drawCalibration(lgfx::LGFX_Sprite& canvas) const
     const auto& theme    = _info.theme;
     const float progress = _sensor.input().calibrationProgress();
     canvas.fillScreen(theme.background);
-    canvas.fillSmoothCircle(Center, 96, 54, theme.surface);
-    canvas.fillSmoothCircle(Center, 96, 10 + static_cast<int>(std::lround(progress * 36.0F)), theme.accent);
+    gfx::fillSmoothCircle(canvas, Center, 96, 54, theme.surface);
+    gfx::fillSmoothCircle(canvas, Center, 96, 10 + static_cast<int>(std::lround(progress * 36.0F)), theme.accent);
     write(canvas, "Hold it still", 182, HeaderFont, theme.text, theme.background);
 }
 
@@ -407,11 +410,11 @@ void MotionGameApp::drawCard(lgfx::LGFX_Sprite& canvas)
 
     const int x = Center - CardWidth / 2;
     const int y = CardY + static_cast<int>(std::lround((1.0F - _card.directValue()) * 60.0F));
-    canvas.fillSmoothRoundRect(x - 5, y - 5, CardWidth + 10, CardHeight + 10, 27, theme.accent);
-    canvas.fillSmoothRoundRect(x, y, CardWidth, CardHeight, 22, theme.surface);
+    gfx::fillSmoothRoundRect(canvas, x - 5, y - 5, CardWidth + 10, CardHeight + 10, 27, theme.accent);
+    gfx::fillSmoothRoundRect(canvas, x, y, CardWidth, CardHeight, 22, theme.surface);
     write(canvas, caption.c_str(), y + 24, SmallFont, theme.secondary, theme.surface);
     write(canvas, title.c_str(), y + 58, _state == State::Over ? ScoreFont : TitleFont, theme.text, theme.surface);
-    canvas.fillSmoothRoundRect(Center - 50, y + 86, 100, 34, 17, theme.accent);
+    gfx::fillSmoothRoundRect(canvas, Center - 50, y + 86, 100, 34, 17, theme.accent);
     write(canvas, button, y + 103, SmallFont, 0xFFFFFF, theme.accent);
 }
 

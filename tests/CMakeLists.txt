@@ -199,3 +199,7 @@ capitano_test(duo_games_test
     "${ROOT}/main/apps/app_tug_of_worlds/tug_rules.cpp"
     "${ROOT}/main/apps/app_pet/pet.cpp"
 )
+capitano_test(sector_test
+    "${ROOT}/main/apps/common/gfx/sector.cpp"
+)
+capitano_test(frame_log_test)

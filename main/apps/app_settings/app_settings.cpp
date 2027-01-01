@@ -913,7 +913,10 @@ void AppSettings::buildCheckup(Sections& sections)
     for (const auto& part : _checkup) {
         auto& section = sections.emplace_back(part.title);
         for (const auto& line : part.lines) {
-            section.addItem<ActionItem>(line);
+            auto& item = section.addItem<ActionItem>(line.text);
+            if (!line.value.empty()) {
+                item.setValue(line.value);
+            }
         }
     }
 }
