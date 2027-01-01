@@ -299,4 +299,20 @@ Write down the fps: OK held for a second shows them in the pause of all four.
 | Sky Glider | fly through at least ten rings | the distance of the rings is clear, the wind is noticeable |
 | Mail Plane | deliver with and without wind | one learns to drop earlier, the windsock can be read |
 
-Sky Glider and Final Approach are the heaviest to draw: under 30 fps, reduce trees and fields.
+### Frames per second on the device
+
+Reported by the user on 2027-01-01; version of the firmware not told. Goal: 30 on average.
+
+| Game | Average | Slowest picture | |
+|---|---|---|---|
+| Marble Maze | 55 | 20 ms | passed |
+| Mail Plane | 41 | 67 ms | passed; one slow picture, cause not known |
+| Paper Pilot | 36 | 31 ms | passed |
+| Final Approach | 34 | 33 ms | passed, with little margin |
+| Sky Glider | **26** | 50 ms | **under the goal** |
+
+Where the time of drawing goes in Sky Glider, measured on a computer with a pilot that flies by itself (only the proportions count):
+rings 33%, glider 25%, trees and fields 18%, top bar 13%, sky and ground 7%, wind 4%. In the slowest picture, with a ring very near,
+the rings are more than half. Rings and glider are made of wide lines: M5GFX computes the distance of each pixel, one by one. So
+trees and fields are not the first thing to reduce. Proposal, waiting for the user: a faster wide line with the same look, in
+`common/gfx`. Tried outside of the repository: 20% less time on average, a third less in the slowest picture.

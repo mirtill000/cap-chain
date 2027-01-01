@@ -80,7 +80,8 @@ Update this section before every interruption: what is halfway, what blocks, nex
   the firmware (double click read by the software, timer, then `shutdown()`);
   the user chooses among the proposals of `docs/ideas.md` (second series with codes D, L, T, G, S; then LED and first series).
   After the flash of 0.18.0 the user said "Tiny planet is a little masterpiece": do not change `planet_rules`. Opinions on the
-  single games and fps are missing: still to ask. Each motion game is a `motion_game::MotionGame` (`common/motion_game`); the
+  single games are missing; fps of five games in `docs/motion-games.md`: Sky Glider is at 26, under the goal, proposal waiting for the
+  user. Fps of the others still to ask. Each motion game is a `motion_game::MotionGame` (`common/motion_game`); the
   flying ones use `common/flight`.
 - A new game with a record must be added to `scores::AllGames`, before Daily Challenge: it changes the order of the challenges.
   An app opens another one with `launcher::openNext()`. The sound of the microphone is read with `Hal::recentSound()`.
