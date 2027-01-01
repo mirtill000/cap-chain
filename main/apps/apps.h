@@ -11,6 +11,7 @@
 #include "app_ble_remote/app_ble_remote.h"
 #include "app_ble_scan/app_ble_scan.h"
 #include "app_ble_trackers/app_ble_trackers.h"
+#include "app_blind_pilot/app_blind_pilot.h"
 #include "app_bricks/app_bricks.h"
 #include "app_daily_challenge/app_daily_challenge.h"
 #include "app_deep_dive/app_deep_dive.h"

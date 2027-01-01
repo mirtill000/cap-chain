@@ -24,6 +24,7 @@ extern const gfx_image_dsc_t image_app_ble_finder;
 extern const gfx_image_dsc_t image_app_ble_remote;
 extern const gfx_image_dsc_t image_app_ble_scan;
 extern const gfx_image_dsc_t image_app_ble_trackers;
+extern const gfx_image_dsc_t image_app_blind_pilot;
 extern const gfx_image_dsc_t image_app_bricks;
 extern const gfx_image_dsc_t image_app_daily_challenge;
 extern const gfx_image_dsc_t image_app_deep_dive;

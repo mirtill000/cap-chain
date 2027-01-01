@@ -41,6 +41,7 @@ enum class GameId : std::uint8_t {
     PetVisit,
     Sumo,
     Defuse,
+    BlindPilot,
 };
 
 struct Packet {
