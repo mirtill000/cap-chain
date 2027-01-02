@@ -20,6 +20,7 @@ extern "C" {
 extern const gfx_image_dsc_t image_app_alarms;
 extern const gfx_image_dsc_t image_app_assistant;
 extern const gfx_image_dsc_t image_app_beacons;
+extern const gfx_image_dsc_t image_app_black_hole;
 extern const gfx_image_dsc_t image_app_ble_finder;
 extern const gfx_image_dsc_t image_app_ble_remote;
 extern const gfx_image_dsc_t image_app_ble_scan;

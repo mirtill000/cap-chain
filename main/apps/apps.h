@@ -14,6 +14,7 @@
 #include "app_blind_pilot/app_blind_pilot.h"
 #include "app_bricks/app_bricks.h"
 #include "app_daily_challenge/app_daily_challenge.h"
+#include "app_black_hole/app_black_hole.h"
 #include "app_deep_dive/app_deep_dive.h"
 #include "app_defuse/app_defuse.h"
 #include "app_spy_code/app_spy_code.h"

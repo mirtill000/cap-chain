@@ -34,7 +34,7 @@ struct GameScore {
     bool lowerIsBetter = false;
 };
 
-inline constexpr std::array<GameScore, 21> AllGames = {{
+inline constexpr std::array<GameScore, 22> AllGames = {{
     {"Snake", "rec_snake", 10, 25, 45},
     {"Marble Maze", "rec_marble", 3, 6, 10},
     {"Reflex", "rec_reflex", 330, 270, 220, " ms", true},
@@ -55,6 +55,7 @@ inline constexpr std::array<GameScore, 21> AllGames = {{
     {"Ski Slalom", "rec_ski", 250, 700, 1500},
     {"Meteor Field", "rec_meteor", 1000, 2500, 5000},
     {"Deep Dive", "rec_dive", 300, 700, 1200},
+    {"Black Hole", "rec_hole", 400, 1500, 3000},
     // Days in a row, saved by the challenge itself.
     {"Daily Challenge", "rec_daily", 3, 7, 30, " days"},
 }};

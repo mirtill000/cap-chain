@@ -84,6 +84,14 @@ public:
     virtual void drawTitlePage(lgfx::LGFX_Sprite&, int)
     {
     }
+    // The one that was on the screen when the game was chosen, 0 for the title itself. Before start().
+    virtual void choosePage(int)
+    {
+    }
+    // At each turn of the loop, also without a game: for what was read or written in the meantime.
+    virtual void idle()
+    {
+    }
     // The game ended or is being closed: what lasts longer than a game goes to NVS now, if it changed.
     virtual void save()
     {

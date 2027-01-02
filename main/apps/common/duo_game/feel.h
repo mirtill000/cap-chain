@@ -7,7 +7,8 @@
 
 #include <cstdint>
 
-// Something that is noticed without looking at the picture: the light here, the motor on a device that has one.
+// Something that is noticed without looking at the picture: the light here, the motor on a device that has one. The
+// game apps turn it off in time.
 namespace duo::feel {
 
 // From 0 to 1.

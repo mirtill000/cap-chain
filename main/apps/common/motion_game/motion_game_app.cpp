@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <apps/common/gfx/image.h>
 #include <apps/common/audio/audio.h>
+#include <apps/common/duo_game/feel.h>
 #include <apps/common/frame_log/frame_log.h>
 #include <apps/common/scores/score_book.h>
 #include <apps/common/screen_off/screen_off.h>
@@ -108,6 +109,11 @@ void MotionGameApp::onRunning()
     }
     const std::uint32_t now = GetHAL().millis();
     frame_log::meter().turn(frame_log::clockNow());
+    duo::feel::update(now);
+    const int pages = _game->titlePages();
+    _game->idle();
+    // There is a page that was not there.
+    _dirty           = _dirty || (_state == State::Title && _game->titlePages() != pages);
     const auto event = _key_manager.update();
     if (event == input::KeyEvent::Home) {
         audio::play_ui_sfx(audio::UiSfx::Back);
@@ -170,6 +176,7 @@ void MotionGameApp::onClose()
         mclog::tagInfo(_info.name, "{} fps", frame_log::meter().framesPerSecond());
         GetHAL().logMemory(_info.name);
     }
+    duo::feel::stop();
     if (_game != nullptr) {
         _game->save();
     }
@@ -229,6 +236,7 @@ void MotionGameApp::press(std::uint32_t now)
     }
     audio::play_ui_sfx(audio::UiSfx::Confirm);
     if (_state == State::Title) {
+        _game->choosePage(_title_page);
         show(State::Hint, now);
     } else if (_state == State::Paused) {
         show(State::Playing, now);

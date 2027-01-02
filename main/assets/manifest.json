@@ -135,6 +135,13 @@
             "height": 100
         },
         {
+            "source": "images/apps/black_hole.svg",
+            "symbol": "image_app_black_hole",
+            "format": "GFX_INDEXED_RUNS",
+            "width": 100,
+            "height": 100
+        },
+        {
             "source": "images/apps/spy_code.svg",
             "symbol": "image_app_spy_code",
             "format": "GFX_INDEXED_RUNS",
