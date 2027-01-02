@@ -44,6 +44,7 @@ enum class GameId : std::uint8_t {
     BlindPilot,
     LiarsDice,
     TugOfWorlds,
+    SpyCode,
 };
 
 struct Packet {

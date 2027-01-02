@@ -16,6 +16,7 @@
 #include "app_daily_challenge/app_daily_challenge.h"
 #include "app_deep_dive/app_deep_dive.h"
 #include "app_defuse/app_defuse.h"
+#include "app_spy_code/app_spy_code.h"
 #include "app_dice/app_dice.h"
 #include "app_duel/app_duel.h"
 #include "app_final_approach/app_final_approach.h"

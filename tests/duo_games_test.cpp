@@ -12,6 +12,7 @@
 #include <apps/app_pet_visit/visit_rules.h>
 #include <apps/app_ring_pong/ring_rules.h>
 #include <apps/app_sea_battle/sea_rules.h>
+#include <apps/app_spy_code/spy_rules.h>
 #include <apps/app_sumo/sumo_rules.h>
 #include <apps/app_tug_of_worlds/tug_rules.h>
 #include <cmath>
@@ -510,6 +511,104 @@ void testDefuse()
     }
 }
 
+// Tries only what the answers still allow.
+spy_code::Code spyGuess(const spy_code::Side& side)
+{
+    using namespace spy_code;
+    const std::uint32_t from = generator() % 1296U;
+    for (std::uint32_t step = 0; step < 1296U; ++step) {
+        std::uint32_t rest = (from + step) % 1296U;
+        Code code{};
+        for (auto& number : code) {
+            number = static_cast<std::uint8_t>(1U + rest % 6U);
+            rest /= 6U;
+        }
+        bool possible = true;
+        for (std::size_t index = 0; index < side.count && possible; ++index) {
+            const Answer answer = compare(code, side.tries[index].code);
+            possible            = answer.right == side.tries[index].answer.right &&
+                       answer.elsewhere == side.tries[index].answer.elsewhere;
+        }
+        if (possible) {
+            return code;
+        }
+    }
+    CHECK(false);
+    return {1, 1, 1, 1};
+}
+
+void testSpy()
+{
+    using namespace spy_code;
+    CHECK(compare({1, 2, 3, 4}, {1, 2, 3, 4}).open());
+    CHECK(compare({1, 1, 2, 2}, {2, 2, 1, 1}).right == 0 && compare({1, 1, 2, 2}, {2, 2, 1, 1}).elsewhere == 4);
+    CHECK(compare({1, 1, 2, 3}, {1, 4, 1, 1}).right == 1 && compare({1, 1, 2, 3}, {1, 4, 1, 1}).elsewhere == 1);
+    CHECK(compare({5, 5, 5, 5}, {1, 2, 3, 4}).right == 0 && compare({5, 5, 5, 5}, {1, 2, 3, 4}).elsewhere == 0);
+
+    int won[2] = {}, draws = 0, closed = 0, tries = 0, opened = 0, late = 0;
+    for (int game = 0; game < 2000; ++game) {
+        Rules rules[2];
+        Mail<Bytes> mail[2];
+        rules[0].start();
+        rules[1].start();
+        // The second one thinks for longer. Sometimes somebody does not play at all.
+        const bool lazy = game % 50 == 0;
+        int now         = 0;
+        for (; now < 60000; ++now) {
+            for (int side = 0; side < 2; ++side) {
+                auto& mine = rules[side];
+                Bytes bytes;
+                while (mail[side].take(now, bytes)) {
+                    mine.receive(bytes);
+                    // Something that comes twice changes nothing.
+                    const auto count = mine.their().count;
+                    mine.receive(bytes);
+                    CHECK(mine.their().count == count);
+                }
+                const auto before = mine.phase();
+                mine.step({1, 2, 3, 4}, 0.1F);
+                late += lazy && mine.phase() != before ? 1 : 0;
+                if (!(lazy && side == 1) && generator() % (side == 0 ? 60U : 70U) == 0) {
+                    if (mine.phase() == Phase::Hiding) {
+                        CHECK((mine.enter({0, 1, 2, 3}) | mine.enter({1, 2, 3, 7})) == 0);
+                        CHECK((mine.enter(spyGuess({})) & Hidden) != 0);
+                    } else if (mine.phase() == Phase::Trying) {
+                        CHECK((mine.enter(spyGuess(mine.mine())) & Tried) != 0);
+                    }
+                }
+                while (auto told = mine.takeNews()) {
+                    mail[1 - side].put(now, 1 + static_cast<int>(generator() % 30U), *told);
+                }
+            }
+            if (rules[0].phase() == Phase::Shown && rules[1].phase() == Phase::Shown) {
+                break;
+            }
+        }
+        CHECK(rules[0].phase() == Phase::Shown && rules[1].phase() == Phase::Shown);
+        CHECK(rules[0].secret() == rules[1].theirSecret() && rules[1].secret() == rules[0].theirSecret());
+        const End ends[2] = {rules[0].end(), rules[1].end()};
+        CHECK((ends[0] == End::Won) == (ends[1] == End::Lost) && (ends[0] == End::Lost) == (ends[1] == End::Won));
+        if (ends[0] == End::Draw) {
+            ++draws;
+            closed += rules[0].mine().opened() ? 0 : 1;
+        } else if (!lazy) {
+            ++won[ends[0] == End::Won ? 0 : 1];
+        }
+        for (const auto& mine : rules) {
+            if (mine.mine().opened() && !lazy) {
+                tries += static_cast<int>(mine.mine().count);
+                ++opened;
+            }
+        }
+        rules[0].finish();
+        CHECK(rules[0].phase() == Phase::Over && rules[0].end() == ends[0]);
+    }
+    CHECK(late > 0);
+    std::printf("spy code: %d and %d wins, %d draws (%d closed), %.2f tries to open\n", won[0], won[1], draws, closed,
+                double(tries) / opened);
+    CHECK(won[0] > 850 && won[1] > 800 && draws < 40);
+}
+
 // What one thinks: how many dice of a face there are, with its own and a third of the others. Sometimes it lies.
 void liarsTurn(liars_dice::Rules& rules, int brave, int& lies)
 {
@@ -777,6 +876,7 @@ int main()
 {
     testDuel();
     testLiars();
+    testSpy();
     testTug();
     testSea();
     testRing();

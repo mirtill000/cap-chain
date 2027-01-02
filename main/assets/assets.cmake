@@ -66,6 +66,7 @@ set(CHAIN_CAPTAIN_ASSET_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_snake.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_sound_maker.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_spectrum.c"
+    "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_spy_code.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_stopwatch.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_sumo.c"
     "${CMAKE_CURRENT_LIST_DIR}/res_c/image_app_tea_time.c"

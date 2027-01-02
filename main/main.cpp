@@ -98,6 +98,7 @@ extern "C" void app_main(void)
     launcher::installInFolder(launcher::Folder::Duo, std::make_unique<AppTugOfWorlds>());
     launcher::installInFolder(launcher::Folder::Duo, std::make_unique<AppSafeHeist>());
     launcher::installInFolder(launcher::Folder::Duo, std::make_unique<AppDefuse>());
+    launcher::installInFolder(launcher::Folder::Duo, std::make_unique<AppSpyCode>());
     launcher::installInFolder(launcher::Folder::Duo, std::make_unique<AppBlindPilot>());
     launcher::installInFolder(launcher::Folder::Duo, std::make_unique<AppPetVisit>());
     // Opened from the pages of Settings.
