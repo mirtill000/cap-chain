@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <apps/app_alarms/alarm_service.h>
+#include <apps/app_pet/pet_steps.h>
 #include <apps/app_launcher/favorites.h>
 #include <apps/app_launcher/folders.h>
 #include <apps/app_launcher/next_app.h>
@@ -726,6 +727,8 @@ void AppSettings::buildBattery(Sections& sections)
     battery.addItem<RollerItem>(
         "Turn off after", std::move(labels), power_save::powerOffTime(), false, RollerItem::ChangedCallback{},
         [this](int index) { return saved(power_save::setPowerOffTime(index), "the power off"); });
+    battery.addItem<SwitchItem>("Count Steps", pet::stepsEnabled(),
+                                [this](bool enabled) { return saved(pet::setStepsEnabled(enabled), "the steps"); });
     auto& state = sections.emplace_back("State");
     keepValue(state.addItem<ActionItem>("Charge"), _page_stack.size() + 1, []() {
         char text[24] = {};

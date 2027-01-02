@@ -512,6 +512,10 @@ public:
 
     /* ----------------------------------- IMU ---------------------------------- */
     bool updateImuData();
+    // The motion sensor counts the steps on its own, also while everything else rests. False when it does not answer.
+    bool setStepCounting(bool enabled);
+    // Since the device was turned on. Empty when it is not counting, or does not answer.
+    std::optional<std::uint32_t> stepCount();
     const ImuData& getImuData() const
     {
         return _imu_data;

@@ -8,11 +8,14 @@
 #include "pet.h"
 #include "pet_body.h"
 #include "pet_draw.h"
+#include "pet_games.h"
+#include "pet_home.h"
 
 #include <apps/common/key_manager/key_manager.h>
 #include <apps/common/list_view/list_view.h>
 #include <apps/common/motion/motion_sensor.h>
 #include <cstdint>
+#include <memory>
 #include <mooncake.h>
 #include <smooth_ui_toolkit.hpp>
 #include <string>
@@ -49,7 +52,28 @@ private:
         Refuse,
     };
 
+    enum class Page : std::uint8_t {
+        Room,
+        // The same room, with the games on the buttons.
+        Games,
+        Shop,
+    };
+    enum class Game : std::uint8_t {
+        None,
+        Ball,
+        Berries,
+        Cups,
+    };
+
     void press(std::uint32_t now);
+    void showPage(Page page, int selected = 0);
+    void startGame(Game game, std::uint32_t now);
+    void stepGame(float seconds, float tilt, std::uint32_t now);
+    void chooseCup(int place);
+    void updateShop(std::uint32_t now, input::KeyEvent event);
+    void fillShop();
+    void grow(std::uint32_t now);
+    std::string status(std::uint32_t now) const;
     void warmEgg(std::uint32_t now);
     // What it does when the device moves.
     void move(std::uint32_t now);
@@ -59,6 +83,8 @@ private:
     pet::Pose pose(std::uint32_t now) const;
     void draw(std::uint32_t now);
     void drawBall(int x) const;
+    void drawBerries() const;
+    void drawCups() const;
     void drawStars(int x, std::uint32_t now) const;
     void drawMeters() const;
     void drawButtons();
@@ -68,8 +94,14 @@ private:
     pet::Pet _pet;
     pet::Body _body;
     motion::MotionSensor _sensor;
-    bool _playing = false;
-    Act _act      = Act::None;
+    pet::Berries _berries;
+    pet::Cups _cups;
+    std::unique_ptr<::view::ListView> _shop;
+    Page _page = Page::Room;
+    Game _game = Game::None;
+    // The place under the selector, in Cups.
+    int _cup = 1;
+    Act _act = Act::None;
     std::string _message;
     int _selected             = 0;
     std::uint32_t _act_at     = 0;

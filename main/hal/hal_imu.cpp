@@ -59,9 +59,47 @@ constexpr std::uint32_t GyroStartMs = 70;
 bool imu_awake            = false;
 std::uint32_t imu_read_at = 0;
 
+// The sensor counts the steps by itself, with the accelerometer only, slow and mostly asleep.
+constexpr std::array<std::uint8_t, 1> AccelOnly = {BMI2_ACCEL};
+constexpr std::array<std::uint8_t, 1> GyroOnly  = {BMI2_GYRO};
+constexpr std::array<std::uint8_t, 1> StepsOnly = {BMI2_STEP_COUNTER};
+
+bool counting_steps = false;
+bool accel_slow     = false;
+
+bool setAccelSlow(bool slow)
+{
+    if (accel_slow == slow) {
+        return true;
+    }
+    bmi2_sens_config config    = {};
+    config.type                = BMI2_ACCEL;
+    config.cfg.acc.odr         = slow ? BMI2_ACC_ODR_50HZ : BMI2_ACC_ODR_200HZ;
+    config.cfg.acc.range       = BMI2_ACC_RANGE_4G;
+    config.cfg.acc.bwp         = BMI2_ACC_NORMAL_AVG4;
+    config.cfg.acc.filter_perf = slow ? BMI2_POWER_OPT_MODE : BMI2_PERF_OPT_MODE;
+    if (bmi2_set_sensor_config(&config, 1, &imu) != BMI2_OK) {
+        return false;
+    }
+    accel_slow = slow;
+    return true;
+}
+
+// Nobody reads the movement: only what the steps need stays on.
+bool restImu()
+{
+    bool done = bmi270_sensor_disable(GyroOnly.data(), GyroOnly.size(), &imu) == BMI2_OK;
+    if (counting_steps) {
+        done = done && setAccelSlow(true) && bmi270_sensor_enable(AccelOnly.data(), AccelOnly.size(), &imu) == BMI2_OK;
+    } else {
+        done = done && bmi270_sensor_disable(AccelOnly.data(), AccelOnly.size(), &imu) == BMI2_OK;
+    }
+    return done && bmi2_set_adv_power_save(BMI2_ENABLE, &imu) == BMI2_OK;
+}
+
 bool wakeImu()
 {
-    const bool done = bmi2_set_adv_power_save(BMI2_DISABLE, &imu) == BMI2_OK &&
+    const bool done = bmi2_set_adv_power_save(BMI2_DISABLE, &imu) == BMI2_OK && setAccelSlow(false) &&
                       bmi270_sensor_enable(ImuSensors.data(), ImuSensors.size(), &imu) == BMI2_OK;
     if (!done) {
         ESP_LOGE(Tag, "failed to enable the BMI270 sensors");
@@ -143,13 +181,12 @@ void imuUpdate(std::uint32_t now)
     }
     // Again later, if it does not answer.
     imu_read_at = now;
-    if (bmi270_sensor_disable(ImuSensors.data(), ImuSensors.size(), &imu) != BMI2_OK) {
+    if (!restImu()) {
         ESP_LOGW(Tag, "the BMI270 stays on");
         return;
     }
     imu_awake = false;
-    bmi2_set_adv_power_save(BMI2_ENABLE, &imu);
-    ESP_LOGI(Tag, "BMI270 off");
+    ESP_LOGI(Tag, "%s", counting_steps ? "BMI270 counts steps" : "BMI270 off");
 }
 
 }  // namespace hal::internal
@@ -181,4 +218,40 @@ bool Hal::updateImuData()
     _imu_data.gyroY  = data.gyr.x / GyroScale;
     _imu_data.gyroZ  = -data.gyr.z / GyroScale;
     return true;
+}
+
+bool Hal::setStepCounting(bool enabled)
+{
+    if (!imu_ready || enabled == counting_steps) {
+        return imu_ready;
+    }
+    // Its features are changed only while it is awake.
+    bool done = bmi2_set_adv_power_save(BMI2_DISABLE, &imu) == BMI2_OK &&
+                (enabled ? bmi270_sensor_enable(StepsOnly.data(), StepsOnly.size(), &imu)
+                         : bmi270_sensor_disable(StepsOnly.data(), StepsOnly.size(), &imu)) == BMI2_OK;
+    if (done) {
+        counting_steps = enabled;
+    }
+    if (!imu_awake) {
+        done = restImu() && done;
+    }
+    ESP_LOGI(Tag, "step counter %s%s", enabled ? "on" : "off", done ? "" : ", failed");
+    return done;
+}
+
+std::optional<std::uint32_t> Hal::stepCount()
+{
+    if (!imu_ready || !counting_steps) {
+        return std::nullopt;
+    }
+    if (!imu_awake && bmi2_set_adv_power_save(BMI2_DISABLE, &imu) != BMI2_OK) {
+        return std::nullopt;
+    }
+    bmi2_feat_sensor_data data = {};
+    data.type                  = BMI2_STEP_COUNTER;
+    const bool done            = bmi270_get_feature_data(&data, 1, &imu) == BMI2_OK;
+    if (!imu_awake) {
+        bmi2_set_adv_power_save(BMI2_ENABLE, &imu);
+    }
+    return done ? std::optional<std::uint32_t>(data.sens_data.step_counter_output) : std::nullopt;
 }

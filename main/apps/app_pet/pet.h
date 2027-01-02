@@ -53,6 +53,8 @@ public:
     Reply play();
     // More fun for each time that it caught the ball, up to a limit.
     void enjoy(int catches);
+    // As if it were born so many days earlier.
+    void grow(int days);
     void sleep();
     void wake();
 

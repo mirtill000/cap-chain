@@ -6,6 +6,7 @@
 #pragma once
 
 #include "pet.h"
+#include "pet_home.h"
 
 #include <cstdint>
 
@@ -34,6 +35,10 @@ struct Pose {
 };
 
 // Standing on the ground at y, with x in the middle. The size is the width of an adult.
-void draw(lgfx::LGFX_Sprite& canvas, const Pet& pet, int x, int y, int size, const Pose& pose);
+// The things are those that it wears: an egg wears none.
+void draw(lgfx::LGFX_Sprite& canvas, const Pet& pet, int x, int y, int size, const Pose& pose, Things things = 0);
+
+// Behind the pet: the ground is at y, with x in the middle. Seconds move what moves.
+void drawRoom(lgfx::LGFX_Sprite& canvas, Things things, int x, int y, float seconds);
 
 }  // namespace pet

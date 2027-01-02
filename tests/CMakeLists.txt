@@ -40,6 +40,8 @@ target_include_directories(ir_protocol_test BEFORE PRIVATE "${CMAKE_CURRENT_SOUR
 capitano_test(pet_test
     "${ROOT}/main/apps/app_pet/pet.cpp"
     "${ROOT}/main/apps/app_pet/pet_body.cpp"
+    "${ROOT}/main/apps/app_pet/pet_games.cpp"
+    "${ROOT}/main/apps/app_pet/pet_home.cpp"
 )
 capitano_test(sound_meter_test)
 capitano_test(image_reader_test)

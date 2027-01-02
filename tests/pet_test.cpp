@@ -8,6 +8,8 @@
 #include <algorithm>
 #include <apps/app_pet/pet.h>
 #include <apps/app_pet/pet_body.h>
+#include <apps/app_pet/pet_games.h>
+#include <apps/app_pet/pet_home.h>
 #include <apps/common/calendar/calendar.h>
 #include <cmath>
 #include <random>
@@ -248,8 +250,137 @@ void testAnyHand()
 
 }  // namespace
 
+namespace {
+
+void testHome()
+{
+    using pet::Home;
+    using pet::Thing;
+    Home home;
+    home.walk(499, 100);
+    CHECK(home.stars() == 0 && home.stepsToday() == 499);
+    home.walk(1, 100);
+    CHECK(home.stars() == 1 && home.takeGrowth() == 0);
+    home.walk(3500, 100);
+    CHECK(home.stars() == 8 && home.takeGrowth() == 1 && home.takeGrowth() == 0);
+    // At most two days in a day.
+    home.walk(20000, 100);
+    CHECK(home.takeGrowth() == 1 && home.stars() == 48);
+    // Without a clock it is still the same day.
+    home.walk(100, -1);
+    CHECK(home.stepsToday() == 24100);
+    home.walk(0, 101);
+    CHECK(home.stepsToday() == 0);
+
+    CHECK(home.win(7, 101) == 7 && home.win(7, 101) == 3 && home.win(7, 101) == 0 && home.win(-5, 101) == 0);
+    CHECK(home.win(4, 102) == 4 && home.stars() == 62);
+
+    CHECK(!home.buy(Thing::Crown) && home.stars() == 62);
+    CHECK(home.buy(Thing::Bow) && !home.buy(Thing::Bow) && has(home.used(), Thing::Bow));
+    CHECK(home.buy(Thing::Flower) && has(home.used(), Thing::Flower) && !has(home.used(), Thing::Bow));
+    CHECK(home.buy(Thing::Rug) && has(home.used(), Thing::Flower) && home.stars() == 32);
+    home.use(Thing::Bow, true);
+    CHECK(has(home.used(), Thing::Bow) && !has(home.used(), Thing::Flower) && has(home.owned(), Thing::Flower));
+    home.use(Thing::Bow, false);
+    home.use(Thing::Crown, true);
+    CHECK(!has(home.used(), Thing::Bow) && !has(home.used(), Thing::Crown));
+
+    home.walk(4100, 102);
+    Home read;
+    read.load(home.save());
+    CHECK(read.save() == home.save() && read.takeGrowth() == 1);
+    for (const char* text : {"", "1", "2 5 0 0 1 0 0 0 0 0", "1 -5 0 0 1 0 0 0 0 0", "1 5 1 2 1 0 0 0 0 0",
+                             "1 5 999999 0 1 0 0 0 0 0", "1 5 0 0 1 0 0 0 0 500", "1 5 0 0 1 0 99 0 0 0"}) {
+        read.load(text);
+        CHECK(read.stars() == 0 && read.owned() == 0 && read.stepsToday() == 0);
+    }
+}
+
+void testGrowth()
+{
+    Pet pet;
+    pet.grow(3);
+    CHECK(pet.stage() == Stage::Egg);
+    pet = hatched();
+    pet.grow(2);
+    CHECK(pet.day() == 3 && pet.stage() == Stage::Young);
+    Pet read;
+    read.load(pet.save());
+    CHECK(read.day() == 3 && read.save() == pet.save());
+}
+
+void testBerries()
+{
+    using pet::Berries;
+    float still  = 0.0F;
+    float chased = 0.0F;
+    for (std::uint32_t seed = 1; seed <= 200; ++seed) {
+        for (const bool chase : {false, true}) {
+            Berries game;
+            CHECK(!game.playing() && game.step(0.1F, 1.0F) == Berries::Nothing);
+            game.start(seed);
+            int steps = 0;
+            while (game.playing()) {
+                // The lowest berry that it can still reach.
+                float tilt = 0.0F;
+                float low  = 1000.0F;
+                for (const auto& item : game.items()) {
+                    if (chase && item.flying && !item.chili && item.y > Berries::Mouth && item.y < low) {
+                        low  = item.y;
+                        tilt = std::clamp((item.x - game.x()) / 20.0F, -1.0F, 1.0F);
+                    }
+                }
+                game.step(1.0F / 30.0F, tilt);
+                CHECK(std::abs(game.x()) <= Berries::Reach);
+                CHECK(++steps < 700);
+            }
+            (chase ? chased : still) += static_cast<float>(game.eaten()) / 200.0F;
+        }
+    }
+    std::printf("berries: %.1f standing still, %.1f running\n", static_cast<double>(still),
+                static_cast<double>(chased));
+    CHECK(still < 8.0F && chased > 12.0F && chased > still * 2.0F);
+}
+
+void testCups()
+{
+    using pet::Cups;
+    for (std::uint32_t seed = 1; seed <= 200; ++seed) {
+        Cups cups;
+        CHECK(cups.phase() == Cups::Phase::Over && !cups.choose(0));
+        cups.start(seed);
+        int steps = 0;
+        int asked = 0;
+        while (cups.phase() != Cups::Phase::Over) {
+            cups.step(1.0F / 30.0F);
+            float sum = 0.0F;
+            for (int cup = 0; cup < Cups::Count; ++cup) {
+                CHECK(cups.placeOf(cup) >= 0.0F && cups.placeOf(cup) <= 2.0F);
+                CHECK(cups.liftOf(cup) >= 0.0F && cups.liftOf(cup) <= 1.0F);
+                sum += cups.placeOf(cup);
+            }
+            CHECK(std::abs(sum - 3.0F) < 0.001F);
+            if (cups.phase() == Cups::Phase::Choose) {
+                const int place = static_cast<int>(std::lround(cups.placeOf(cups.berry())));
+                const bool good = asked % 2 == 0;
+                CHECK(!cups.choose(3) && !cups.choose(-1));
+                CHECK(cups.choose(good ? place : (place + 1) % 3) && cups.right() == good && !cups.choose(place));
+                ++asked;
+            }
+            CHECK(++steps < 3000);
+        }
+        CHECK(asked == Cups::Rounds && cups.found() == 3);
+    }
+}
+
+}  // namespace
+
 int main()
 {
+    testHome();
+    testGrowth();
+    testBerries();
+    testCups();
     testSlide();
     testGame();
     testDizzy();

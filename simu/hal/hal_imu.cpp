@@ -7,6 +7,7 @@
 #include "simulated_motion.h"
 
 #include <SDL.h>
+#include <cstdlib>
 
 namespace {
 
@@ -14,7 +15,8 @@ SimulatedMotion motion;
 SimulatedMotion::Keys previous_keys;
 std::uint32_t last_update = 0;
 // The keyboard takes the place of the debugger from its first use.
-bool keyboard_used = false;
+bool keyboard_used  = false;
+bool counting_steps = false;
 
 }  // namespace
 
@@ -56,4 +58,20 @@ bool Hal::updateImuData()
     _imu_data         = {output.acceleration[0], output.acceleration[1], output.acceleration[2],
                          output.rotation[0],     output.rotation[1],     output.rotation[2]};
     return true;
+}
+
+bool Hal::setStepCounting(bool enabled)
+{
+    counting_steps = enabled;
+    return true;
+}
+
+// As many as CHAIN_CAPTAIN_SIMU_STEPS tells, all at once.
+std::optional<std::uint32_t> Hal::stepCount()
+{
+    if (!counting_steps) {
+        return std::nullopt;
+    }
+    const char* const steps = std::getenv("CHAIN_CAPTAIN_SIMU_STEPS");
+    return steps != nullptr ? static_cast<std::uint32_t>(std::strtoul(steps, nullptr, 10)) : 0U;
 }

@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <apps/app_alarms/alarm_service.h>
+#include <apps/app_pet/pet_steps.h>
 #include <apps/app_launcher/next_app.h>
 #include <apps/common/screen_off/screen_off.h>
 #include <hal/hal.h>
@@ -161,6 +162,7 @@ void update(std::uint32_t now)
             break;
         case Step::PowerOff:
             mclog::tagInfo(Tag, "turning off");
+            pet::countSteps();
             if (!GetHAL().powerOff()) {
                 mclog::tagWarn(Tag, "the device stays on");
             }

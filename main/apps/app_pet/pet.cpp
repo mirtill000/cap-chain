@@ -120,6 +120,13 @@ void Pet::enjoy(int catches)
     change(_fun, 2.0F * static_cast<float>(std::clamp(catches, 0, MostCatches)));
 }
 
+void Pet::grow(int days)
+{
+    if (_warmth >= HatchWarmth && days > 0) {
+        _born -= days * Day;
+    }
+}
+
 void Pet::sleep()
 {
     _asleep = true;
