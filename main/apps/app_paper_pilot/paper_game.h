@@ -7,6 +7,7 @@
 
 #include "paper_rules.h"
 
+#include <apps/common/flight/ghost_game.h>
 #include <apps/common/motion_game/motion_game.h>
 #include <apps/common/particles/particles.h>
 #include <cstdint>
@@ -23,8 +24,12 @@ inline constexpr motion_game::Theme Theme = {
 };
 
 // Seen from the side. The rising air is drawn, so that it can be looked for.
-class PaperGame : public motion_game::MotionGame {
+class PaperGame : public flight::GhostGame {
 public:
+    PaperGame() : GhostGame("PAPER", Theme, 0.125F)
+    {
+    }
+
     void start() override;
     void step(const motion_game::Controls& controls) override;
     void draw(lgfx::LGFX_Sprite& canvas) override;

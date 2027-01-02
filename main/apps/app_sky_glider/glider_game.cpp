@@ -26,7 +26,10 @@ constexpr float Behind      = 17.0F;
 constexpr float Above       = 4.5F;
 constexpr float LastSeconds = 6.0F;
 constexpr int RingParts     = 18;
-constexpr int GliderY       = 150;
+// Of the ghost, in metres.
+constexpr float Wings = 9.0F;
+
+constexpr int GliderY = 150;
 
 constexpr std::uint32_t Sky      = 0xCBE8F2;
 constexpr std::uint32_t NextRing = 0xF6A53C;
@@ -93,7 +96,7 @@ void GliderGame::start()
     _perfect     = false;
     _streaks     = 0.0F;
     _sparks.clear();
-    _rules.start(GetHAL().randomU32());
+    _rules.start(beginFlight(GetHAL().randomU32()));
     _view_heading = _rules.plane().heading;
     _view_pitch   = 0.0F;
     _view_bank    = 0.0F;
@@ -108,6 +111,7 @@ void GliderGame::step(const motion_game::Controls& controls)
     _show_points = std::max(0.0F, _show_points - Seconds);
 
     const auto events = _rules.step(controls.motion.tiltX(), controls.noseUp(), controls.okTapped, Seconds);
+    follow({_rules.plane().x, _rules.plane().y, _rules.plane().height, _rules.plane().bank, _rules.score()});
     if ((events & Through) != 0) {
         _show_points     = 0.9F;
         _perfect         = (events & Perfect) != 0;
@@ -266,6 +270,9 @@ void GliderGame::draw(lgfx::LGFX_Sprite& canvas)
     for (std::size_t index = Rules::RingCount; index-- > 0;) {
         drawRing(canvas, _rules.rings()[index], index == 0);
     }
+    if (const auto then = ghost()) {
+        drawGhost(canvas, _camera.project({then->x, then->y, then->height}), then->angle - _view_bank, Wings);
+    }
     const auto seen = _camera.project({plane.x, plane.y, plane.height});
     const int x     = seen.visible ? std::clamp(rounded(seen.position.x), 40, 200) : Middle;
     const int y     = seen.visible ? std::clamp(rounded(seen.position.y), 110, 200) : GliderY;
@@ -284,6 +291,7 @@ void GliderGame::draw(lgfx::LGFX_Sprite& canvas)
     }
     drawArrow(canvas);
     drawTop(canvas);
+    drawGap(canvas, 35, 49);
     if (_show_points > 0.0F) {
         const int y_text = 66 - rounded((0.9F - _show_points) * 18.0F);
         const int width  = _perfect ? 116 : 56;

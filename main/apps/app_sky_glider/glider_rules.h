@@ -102,6 +102,7 @@ private:
 
     flight::FlightModel _plane;
     motion_game::Random _random;
+    motion_game::Random _wind_random;
     std::array<Ring, RingCount> _rings{};
     flight::Air _wind;
     flight::Air _wind_goal;

@@ -96,7 +96,7 @@ void ApproachGame::start()
     _engine_pause = 0.0F;
     _alarm_pause  = 0.0F;
     _called       = 1000;
-    _rules.start(GetHAL().randomU32());
+    _rules.start(beginFlight(GetHAL().randomU32()));
 }
 
 void ApproachGame::step(const motion_game::Controls& controls)
@@ -115,6 +115,9 @@ void ApproachGame::step(const motion_game::Controls& controls)
     const int power   = _rules.power();
     const bool flaps  = _rules.flaps();
     const auto events = _rules.step(input, Seconds);
+    if (_rules.phase() != Phase::Over) {
+        follow({_rules.plane().x, _rules.plane().y, _rules.plane().height, _rules.plane().bank, _rules.score()});
+    }
     if (_rules.power() != power) {
         audio::play_ui_sfx(audio::UiSfx::Navigate);
     } else if (input.powerChange != 0 && _rules.phase() == Phase::Flying) {
@@ -329,6 +332,9 @@ void ApproachGame::draw(lgfx::LGFX_Sprite& canvas)
     }
     drawAirport(canvas);
     flight::drawCountry(canvas, _camera, plane.x, plane.y, nearRunway);
+    if (const auto then = ghost()) {
+        drawGhost(canvas, _camera.project({then->x, then->y, then->height + 1.0F}), then->angle - plane.bank, 11.0F);
+    }
     if (_rules.phase() == Phase::Flying) {
         drawBeacon(canvas);
         drawAim(canvas);

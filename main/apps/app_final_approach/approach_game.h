@@ -8,6 +8,7 @@
 #include "approach_rules.h"
 
 #include <apps/common/flight/camera.h>
+#include <apps/common/flight/ghost_game.h>
 #include <apps/common/motion_game/motion_game.h>
 #include <cstdint>
 #include <string>
@@ -23,8 +24,12 @@ inline constexpr motion_game::Theme Theme = {
 };
 
 // Seen from the cockpit. The small ring shows where the plane really goes, with the wind.
-class ApproachGame : public motion_game::MotionGame {
+class ApproachGame : public flight::GhostGame {
 public:
+    ApproachGame() : GhostGame("APPROACH", Theme, 0.25F)
+    {
+    }
+
     void start() override;
     void step(const motion_game::Controls& controls) override;
     void draw(lgfx::LGFX_Sprite& canvas) override;

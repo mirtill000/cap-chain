@@ -24,21 +24,25 @@ constexpr int Middle        = ScreenSize / 2;
 constexpr float Radians     = 3.14159265F / 180.0F;
 constexpr float LastSeconds = 10.0F;
 
-constexpr std::uint32_t Sea                                              = 0x93D0E0;
-constexpr std::uint32_t Shallow                                          = 0xB4E1E9;
-constexpr std::uint32_t Sand                                             = 0xF6E3B4;
-constexpr std::uint32_t Grass                                            = 0xBCDD9C;
-constexpr std::uint32_t Garden                                           = 0xA6CF86;
-constexpr std::uint32_t Leaves                                           = 0x7FB77A;
-constexpr std::uint32_t Path                                             = 0xEAD9A9;
-constexpr std::uint32_t White                                            = 0xFFFFFF;
-constexpr std::uint32_t Dark                                             = 0x2E5B73;
-constexpr std::uint32_t Shadow                                           = 0x86AE80;
-constexpr std::uint32_t Wings                                            = 0xF6C453;
-constexpr std::uint32_t Box                                              = 0xD8A877;
-constexpr std::uint32_t BoxTape                                          = 0xA87748;
-constexpr std::uint32_t Chute                                            = 0xF29BAE;
-constexpr std::uint32_t Danger                                           = 0xE0566A;
+constexpr std::uint32_t Sea     = 0x93D0E0;
+constexpr std::uint32_t Shallow = 0xB4E1E9;
+constexpr std::uint32_t Sand    = 0xF6E3B4;
+constexpr std::uint32_t Grass   = 0xBCDD9C;
+constexpr std::uint32_t Garden  = 0xA6CF86;
+constexpr std::uint32_t Leaves  = 0x7FB77A;
+constexpr std::uint32_t Path    = 0xEAD9A9;
+constexpr std::uint32_t White   = 0xFFFFFF;
+constexpr std::uint32_t Dark    = 0x2E5B73;
+constexpr std::uint32_t Shadow  = 0x86AE80;
+constexpr std::uint32_t Wings   = 0xF6C453;
+constexpr std::uint32_t Box     = 0xD8A877;
+constexpr std::uint32_t BoxTape = 0xA87748;
+constexpr std::uint32_t Chute   = 0xF29BAE;
+constexpr std::uint32_t Danger  = 0xE0566A;
+// The plane of the best flight, as if the island were seen through it.
+constexpr std::uint32_t GhostWings                                       = 0xE3EBE6;
+constexpr std::uint32_t GhostBody                                        = 0xF2F6F4;
+constexpr std::uint32_t GhostEdge                                        = 0x9DB7BF;
 constexpr std::uint32_t SockLine                                         = 0xE9697B;
 constexpr std::array<std::uint32_t, mail_plane::Rules::HouseCount> Roofs = {0xE9857B, 0x8FA9DC, 0xF2A66B, 0xB79BE0,
                                                                             0xE58FB0, 0x7FC0C9, 0xD6A25E};
@@ -52,7 +56,8 @@ int rounded(float value)
 }
 
 // From above. Degrees clockwise, 0 goes up.
-void drawPlane(lgfx::LGFX_Sprite& canvas, float x, float y, float degrees, float bank, float size, float turn)
+void drawPlane(lgfx::LGFX_Sprite& canvas, float x, float y, float degrees, float bank, float size, float turn,
+               std::uint32_t wings = Wings, std::uint32_t body = White, std::uint32_t edge = Dark)
 {
     const float sine   = std::sin(degrees * Radians) * size;
     const float cosine = std::cos(degrees * Radians) * size;
@@ -64,14 +69,14 @@ void drawPlane(lgfx::LGFX_Sprite& canvas, float x, float y, float degrees, float
     // The lower wing looks shorter.
     const float left  = -16.0F * (1.0F - 0.25F * std::max(0.0F, -bank));
     const float right = 16.0F * (1.0F - 0.25F * std::max(0.0F, bank));
-    line(left, -2.0F, right, -2.0F, 5.0F, Dark);
-    line(0.0F, -11.0F, 0.0F, 12.0F, 4.5F, Dark);
-    line(-6.0F, 12.0F, 6.0F, 12.0F, 3.5F, Dark);
-    line(left, -2.0F, right, -2.0F, 2.8F, Wings);
-    line(-6.0F, 12.0F, 6.0F, 12.0F, 1.5F, Wings);
-    line(0.0F, -11.0F, 0.0F, 12.0F, 2.4F, White);
+    line(left, -2.0F, right, -2.0F, 5.0F, edge);
+    line(0.0F, -11.0F, 0.0F, 12.0F, 4.5F, edge);
+    line(-6.0F, 12.0F, 6.0F, 12.0F, 3.5F, edge);
+    line(left, -2.0F, right, -2.0F, 2.8F, wings);
+    line(-6.0F, 12.0F, 6.0F, 12.0F, 1.5F, wings);
+    line(0.0F, -11.0F, 0.0F, 12.0F, 2.4F, body);
     const float blade = 7.0F * std::cos(turn);
-    line(-blade, -15.0F, blade, -15.0F, 1.0F, Dark);
+    line(-blade, -15.0F, blade, -15.0F, 1.0F, edge);
 }
 
 void drawHouse(lgfx::LGFX_Sprite& canvas, int x, int y, std::uint32_t roof)
@@ -93,7 +98,7 @@ void drawParcel(lgfx::LGFX_Sprite& canvas, int x, int y, int half)
 
 namespace mail_plane {
 
-MailGame::MailGame() : _island(motion_game::createSprite(ScreenSize, ScreenSize))
+MailGame::MailGame() : GhostGame("MAIL", Theme, 0.125F), _island(motion_game::createSprite(ScreenSize, ScreenSize))
 {
 }
 
@@ -106,7 +111,7 @@ void MailGame::start()
     _show_points  = 0.0F;
     _wasted       = false;
     _puffs.clear();
-    _rules.start(GetHAL().randomU32());
+    _rules.start(beginFlight(GetHAL().randomU32()));
     if (_island != nullptr) {
         drawIsland(*_island);
     }
@@ -121,6 +126,7 @@ void MailGame::step(const motion_game::Controls& controls)
     _puffs.step(Seconds, 0.0F, 2.0F);
     // The far side down goes faster.
     showEvents(_rules.step(controls.motion.tiltX(), -controls.motion.tiltY(), controls.okTapped, Seconds));
+    follow({_rules.plane().x, _rules.plane().y, 0.0F, _rules.heading(), _rules.score()});
     if (_engine_pause <= 0.0F) {
         _engine_pause    = 0.12F;
         const float tone = 98.0F - 14.0F * std::clamp(controls.motion.tiltY(), -1.0F, 1.0F);
@@ -300,9 +306,13 @@ void MailGame::draw(lgfx::LGFX_Sprite& canvas)
         gfx::fillSmoothCircle(canvas, x, y, 2, Danger);
     }
     drawParcels(canvas);
+    if (const auto then = ghost()) {
+        drawPlane(canvas, then->x, then->y, then->angle, 0.0F, 0.9F, _time * 37.0F, GhostWings, GhostBody, GhostEdge);
+    }
     const auto& plane = _rules.plane();
     drawPlane(canvas, plane.x, plane.y, _rules.heading(), _rules.bank(), 1.0F, _time * 37.0F);
     drawWind(canvas);
+    drawGap(canvas, ScreenSize / 2, 19);
 
     gfx::fillSmoothRoundRect(canvas, 6, 6, 58, 26, 13, Theme.surface);
     write(canvas, std::to_string(_rules.score()).c_str(), 35, 19, SmallFont, Theme.text, Theme.surface);

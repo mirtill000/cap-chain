@@ -29,6 +29,9 @@ capitano_test(flight_test
     "${ROOT}/main/apps/common/flight/flight_model.cpp"
     "${ROOT}/main/apps/common/flight/camera.cpp"
 )
+capitano_test(ghost_track_test
+    "${ROOT}/main/apps/common/flight/ghost_track.cpp"
+)
 capitano_test(particles_test)
 capitano_test(ir_protocol_test
     "${ROOT}/main/apps/app_remotes/ir_protocol.cpp"

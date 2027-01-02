@@ -74,6 +74,8 @@ Rules::Rules() : _plane(glider())
 void Rules::start(std::uint32_t seed)
 {
     _random = motion_game::Random(seed);
+    // On its own, so that the rings are the same whichever of them are missed.
+    _wind_random = motion_game::Random(seed ^ 0x5A17C0DEU);
     flight::State state;
     state.height = StartHeight;
     state.speed  = Speed;
@@ -122,7 +124,7 @@ void Rules::changeWind()
 {
     // Across the way to the next ring.
     const float hard = std::min(1.0F, static_cast<float>(_made) / HardestRing);
-    const float side = (_random.part() < 0.5F ? -1.0F : 1.0F) * mix(FirstWind, LastWind, hard);
+    const float side = (_wind_random.part() < 0.5F ? -1.0F : 1.0F) * mix(FirstWind, LastWind, hard);
     const float way  = _rings[0].heading * Radians;
     _wind_goal       = {std::cos(way) * side, -std::sin(way) * side, 0.0F};
 }

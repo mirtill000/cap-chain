@@ -39,6 +39,10 @@ constexpr std::uint32_t DownAir  = 0xDCDDE6;
 constexpr std::uint32_t DownMark = 0x8F9BBB;
 constexpr std::uint32_t White    = 0xFFFFFF;
 constexpr std::uint32_t Danger   = 0xD9485A;
+// As if the sky were seen through it.
+constexpr std::uint32_t GhostSheet = 0xFCF3E8;
+constexpr std::uint32_t GhostShade = 0xF5D2BC;
+constexpr std::uint32_t GhostEdge  = 0xCBA994;
 
 const lgfx::LVGLFont TinyFont{&font_noto_sans_semibold_14};
 const lgfx::LVGLFont SmallFont{&font_noto_sans_semibold_16};
@@ -50,7 +54,8 @@ int rounded(float value)
 }
 
 // A folded sheet that goes to the right.
-void drawPlane(lgfx::LGFX_Sprite& canvas, int x, int y, float pitch, float size)
+void drawPlane(lgfx::LGFX_Sprite& canvas, int x, int y, float pitch, float size, std::uint32_t sheet = White,
+               std::uint32_t shade = paper_pilot::Theme.accent, std::uint32_t edge = paper_pilot::Theme.text)
 {
     const float sine   = std::sin(pitch * Radians) * size;
     const float cosine = std::cos(pitch * Radians) * size;
@@ -61,10 +66,10 @@ void drawPlane(lgfx::LGFX_Sprite& canvas, int x, int y, float pitch, float size)
     const auto wing = at(-15.0F, 8.0F);
     const auto fold = at(-9.0F, 0.0F);
     const auto keel = at(-12.0F, -8.0F);
-    canvas.fillTriangle(nose.x, nose.y, fold.x, fold.y, keel.x, keel.y, paper_pilot::Theme.accent);
-    canvas.fillTriangle(nose.x, nose.y, wing.x, wing.y, fold.x, fold.y, White);
+    canvas.fillTriangle(nose.x, nose.y, fold.x, fold.y, keel.x, keel.y, shade);
+    canvas.fillTriangle(nose.x, nose.y, wing.x, wing.y, fold.x, fold.y, sheet);
     const auto line = [&](const motion_game::Point& from, const motion_game::Point& to) {
-        gfx::drawWideLine(canvas, from.x, from.y, to.x, to.y, 1.3F * size, paper_pilot::Theme.text);
+        gfx::drawWideLine(canvas, from.x, from.y, to.x, to.y, 1.3F * size, edge);
     };
     line(nose, wing);
     line(wing, fold);
@@ -94,7 +99,7 @@ void PaperGame::start()
     _trail_pause = 0.0F;
     _wind_pause  = 0.0F;
     _trail.clear();
-    _rules.start(GetHAL().randomU32());
+    _rules.start(beginFlight(GetHAL().randomU32()));
     _view_y = std::max(0.0F, _rules.height() - 36.0F);
 }
 
@@ -126,6 +131,10 @@ void PaperGame::step(const motion_game::Controls& controls)
     if ((events & Ground) != 0) {
         audio::play_effect({EffectShape::Noise, 1600.0F, 500.0F, 0.25F, 0.3F, 0.0F});
         audio::play_effect({EffectShape::Triangle, 330.0F, 196.0F, 0.35F, 0.25F, 0.1F});
+    }
+
+    if (_rules.phase() == Phase::Flying || (events & Ground) != 0) {
+        follow({_rules.x(), 0.0F, _rules.height(), _rules.plane().pitch, _rules.score()});
     }
 
     _view_x += (_rules.x() - PlaneX - _view_x) * std::min(1.0F, Seconds * 8.0F);
@@ -252,6 +261,13 @@ void PaperGame::draw(lgfx::LGFX_Sprite& canvas)
                                   item.color);
         }
     }
+    if (racing()) {
+        // It stays where it landed.
+        const auto then = ghost().value_or(best().last());
+        if (const int x = screenX(then.x); x > -20 && x < ScreenSize + 20) {
+            drawPlane(canvas, x, screenY(then.height) - 3, then.angle, 1.0F, GhostSheet, GhostShade, GhostEdge);
+        }
+    }
     const auto& plane = _rules.plane();
     const bool ready  = _rules.phase() == Phase::Ready;
     const int bob     = ready ? rounded(std::sin(_time * 3.0F) * 3.0F) : 0;
@@ -259,6 +275,7 @@ void PaperGame::draw(lgfx::LGFX_Sprite& canvas)
 
     gfx::fillSmoothRoundRect(canvas, Middle - 46, 6, 92, 28, 14, Theme.surface);
     write(canvas, scoreText(_rules.score()).c_str(), Middle, 20, HeaderFont, Theme.text, Theme.surface);
+    drawGap(canvas, 200, 20);
     if (ready) {
         gfx::fillSmoothRoundRect(canvas, Middle - 66, 200, 132, 30, 15, Theme.surface);
         write(canvas, "Flick to throw", Middle, 215, SmallFont, Theme.text, Theme.surface);
