@@ -5,10 +5,12 @@
  */
 #pragma once
 
+#include "marble_rules.h"
+
 #include <apps/common/game/game.h>
-#include <array>
+
 #include <cstdint>
-#include <vector>
+#include <string>
 
 namespace marble {
 
@@ -20,53 +22,39 @@ inline constexpr game::Theme Theme = {
     .accent     = 0xE3B34C,
 };
 
-inline constexpr int MaximumCells = 8;
-
 // Roll the marble to the hole by tilting. Each maze adds time.
 class MarbleGame : public game::Game {
 public:
+    MarbleGame();
+
     void start() override;
-    bool input(input::KeyEvent event) override
+    bool input(input::KeyEvent) override
     {
-        (void)event;
         return false;
     }
     void step() override;
     void draw(lgfx::LGFX_Sprite& canvas, float progress) override;
     bool over() const override
     {
-        return _time_left <= 0;
+        return _rules.over();
     }
     int score() const override
     {
-        return _solved;
+        return _rules.score();
     }
     std::string status() const override;
+    std::string choice() const override
+    {
+        return _level == Level::Hard ? "Hard, points x2" : "Normal";
+    }
+    void choose(int direction) override;
 
 private:
-    struct Wall {
-        float left;
-        float top;
-        float right;
-        float bottom;
-    };
-
-    void buildMaze();
     void readTilt();
-    void collide(const Wall& wall);
+    void drawWalls(lgfx::LGFX_Sprite& canvas, float seen) const;
 
-    // Walls on the right and below each cell.
-    std::array<std::array<bool, MaximumCells>, MaximumCells> _right_wall = {};
-    std::array<std::array<bool, MaximumCells>, MaximumCells> _lower_wall = {};
-    std::vector<Wall> _walls;
-    int _cells     = 0;
-    int _solved    = 0;
-    int _time_left = 0;
-    float _x       = 0.0F;
-    float _y       = 0.0F;
-    float _speed_x = 0.0F;
-    float _speed_y = 0.0F;
-    float _radius  = 0.0F;
+    Rules _rules;
+    Level _level = Level::Normal;
     // The way the device is held at the start counts as level.
     bool _level_known       = false;
     float _level_x          = 0.0F;

@@ -9,6 +9,7 @@
 #include <apps/common/gfx/smooth_shapes.h>
 #include <algorithm>
 #include <apps/common/audio/audio.h>
+#include <apps/common/duo_game/feel.h>
 #include <apps/common/frame_log/frame_log.h>
 #include <apps/common/scores/score_book.h>
 #include <apps/common/screen_off/screen_off.h>
@@ -101,6 +102,7 @@ void GameApp::onRunning()
 
     const std::uint32_t now = GetHAL().millis();
     frame_log::meter().turn(frame_log::clockNow());
+    duo::feel::update(now);
     const auto event = _key_manager.update();
     if (event == input::KeyEvent::Home) {
         audio::play_ui_sfx(audio::UiSfx::Back);
@@ -117,6 +119,15 @@ void GameApp::onRunning()
             saveGame();
             showCard();
         }
+    } else if ((event == input::KeyEvent::Previous || event == input::KeyEvent::Next) && choosing() &&
+               (_state == State::Ready || now - _over_since >= RestartAfterMs)) {
+        audio::play_ui_sfx(audio::UiSfx::Navigate);
+        _game->choose(event == input::KeyEvent::Next ? 1 : -1);
+        if (_state == State::Ready) {
+            // What is behind the card is already the next game.
+            _game->start();
+        }
+        _dirty = true;
     } else if (event == input::KeyEvent::OkPressed && (_state != State::Over || now - _over_since >= RestartAfterMs)) {
         audio::play_ui_sfx(audio::UiSfx::Confirm);
         if (_state == State::Over) {
@@ -169,6 +180,7 @@ void GameApp::onClose()
         frame_log::meter().save(_info.name);
         mclog::tagInfo(_info.name, "{} fps", frame_log::meter().framesPerSecond());
     }
+    duo::feel::stop();
     if (_game != nullptr && _state == State::Playing) {
         saveGame();
     }
@@ -210,6 +222,11 @@ void GameApp::finish(std::uint32_t now)
     _state      = State::Over;
     _over_since = now;
     showCard();
+}
+
+bool GameApp::choosing() const
+{
+    return ((_state == State::Ready && !_resumed) || _state == State::Over) && !_game->choice().empty();
 }
 
 void GameApp::showCard()
@@ -294,6 +311,18 @@ void GameApp::drawCard(lgfx::LGFX_Sprite& canvas)
     canvas.setTextColor(_info.theme.text);
     canvas.setFont(large ? &ScoreFont : &TitleFont);
     canvas.drawString(title.c_str(), ScreenSize / 2, y + 62);
+    if (choosing()) {
+        // Under the card.
+        const int line = y + CardHeight + 27;
+        gfx::fillSmoothRoundRect(canvas, x - 5, line - 15, CardWidth + 10, 30, 15, _info.theme.text);
+        canvas.fillTriangle(x + 14, line - 6, x + 14, line + 6, x + 6, line, _info.theme.surface);
+        canvas.fillTriangle(x + CardWidth - 14, line - 6, x + CardWidth - 14, line + 6, x + CardWidth - 6, line,
+                            _info.theme.surface);
+        canvas.setBaseColor(_info.theme.text);
+        canvas.setTextColor(_info.theme.surface);
+        canvas.setFont(&SmallFont);
+        canvas.drawString(_game->choice().c_str(), ScreenSize / 2, line);
+    }
 }
 
 }  // namespace game

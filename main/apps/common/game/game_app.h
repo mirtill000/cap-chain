@@ -56,6 +56,7 @@ private:
     void finish(std::uint32_t now);
     void saveGame() const;
     void showCard();
+    bool choosing() const;
     void draw();
     void drawHeader(lgfx::LGFX_Sprite& canvas) const;
     void drawCard(lgfx::LGFX_Sprite& canvas);

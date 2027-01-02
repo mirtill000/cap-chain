@@ -15,6 +15,7 @@ AppMarbleMaze::AppMarbleMaze()
           .icon      = &image_app_marble_maze,
           .recordKey = "rec_marble",
           .hint      = "Tilt to roll",
+          .ownHeader = true,
           .theme     = marble::Theme,
       })
 {

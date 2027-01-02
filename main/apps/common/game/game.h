@@ -66,6 +66,15 @@ public:
         (void)saved;
         return false;
     }
+    // Something to choose with PREV and NEXT before playing, such as how hard it is. Empty when there is nothing.
+    virtual std::string choice() const
+    {
+        return {};
+    }
+    virtual void choose(int direction)
+    {
+        (void)direction;
+    }
     // Right side of the header, the record when empty.
     virtual std::string status() const
     {
