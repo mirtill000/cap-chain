@@ -34,7 +34,8 @@ while they are open, and an alarm closes them to ring.
   one repeats, three easy days, three medium and one hard. Any play of that game counts, also when opened from the folder.
   Skipping a day resets the streak. Since 0.40.0 Beat Tap is no longer one of the games: **the order of the challenges changed**, so a device with an
   older version shows another game for the same day. The streak stays. The old record `rec_beat` stays in the memory of the device, unused.
-  Since 0.41.0 Deep Dive is one of the games: the order changed again. The table is now the same as on the StopWatch since 0.44.0.
+  Since 0.41.0 Deep Dive is one of the games: the order changed again. Since 0.44.0 Black Hole is one of them too (order changed again, twenty-one
+  games). The table is the same as on the StopWatch since its 0.49.0.
 - **Flight School**: twelve lessons with Paper Pilot, Sky Glider, Mail Plane and Final Approach, to pass in order; a license
   every four (Student pilot, Pilot, Captain). New plays count, not old records.
 - **Beat Tap** (removed in 0.40.0): 32 bars made up each time, from 96 to 120 beats per minute. "Perfect" within 50 ms, "Good" within 120. The bar

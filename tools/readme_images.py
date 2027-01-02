@@ -23,11 +23,11 @@ STRIPS = {
     "control": ["universal/tv", "quick-keys/keys", "phase3/remote", "phase7/ble_remote", "phase8/ir_analyzer_nec"],
     "lab": ["phase4/wifi_list", "phase7/wifi_guard", "phase7/lan_devices", "lan-ports/ports", "phase7/ble_trackers"],
     "tools": ["phase10/tuner", "phase10/spectrum", "sound-maker/tone", "phase10/stopwatch", "phase10/angle"],
-    "games-motion": ["motion/tiny_planet_play", "motion/gone_fishing_pull", "motion/moon_lander_play",
+    "games-motion": ["motion/tiny_planet_play", "new-games/black-hole", "motion/moon_lander_play",
                      "motion/lighthouse_wide", "motion/tea_time_play"],
     "games-flying": ["motion/paper_pilot_up", "motion/sky_glider_ring", "motion/mail_plane_play",
                      "motion/final_approach_play", "phase10/flight_school"],
-    "games-classics": ["phase5/snake", "phase7/bricks", "phase7/2048", "turns/coin", "phase8/pet_adult"],
+    "games-classics": ["phase5/snake", "phase7/bricks", "phase7/2048", "turns/coin", "new-games/pet-room"],
     "games-two": ["two-players/sea-battle", "two-players/tug-of-worlds:1", "two-players/liars-dice:1",
                   "two-players/sumo", "two-players/blind-pilot:1"],
 }

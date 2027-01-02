@@ -52,6 +52,17 @@ Pictures: `docs/ui/two-players/sumo.png`, `defuse.png` (the bomb, and the manual
   - Lights: a sequence of colors, a button for each. A mistake starts it again.
   - Dial: a letter and how many lamps are lit tell the number.
 
+## Spy Code, 0.44.0
+
+Made for the StopWatch (0.49.0, `9eff6dd`): rules and messages are the same files. Compiled, tested with logic tests, between two Captains and
+between a Captain and a StopWatch in both roles, also with 30% of the packets lost. **Not tried on the devices.** Pictures: `docs/ui/two-players/spy-code.png`,
+and `spy-code-with-stopwatch.png`.
+
+- Both hide four numbers from 1 to 6, also twice, in 45 seconds. Then both try at the same time to open the code of the other one: eight tries, 60
+  seconds each. A full dot for each number in its place, a ring for each one that is elsewhere.
+- PREV and NEXT change the number, OK goes to the next place; on "Hide" or "Try" OK sends. The dots of the other one are at the right.
+- Who opens with fewer tries wins; with the same tries, who took less time.
+
 ## Blind Pilot, Liar's Dice and Tug of Worlds, 0.41.0
 
 Made for the StopWatch (0.44.0, `58df2fa`) and brought here: rules and messages are the same files, a Captain and a StopWatch play together.
@@ -86,7 +97,7 @@ changes a message increases `ProtocolVersion`, so that an older firmware says "A
 | 0-1 | `C`, `P` |
 | 2 | version |
 | 3 | type: 0 Hello, 1 Data, 2 State, 3 Alive, 4 Bye |
-| 4 | game: 1 Duel, 2 Sea Battle, 3 Ring Pong, 4 Safe Heist, 5 Pet Visit, 6 Sumo, 7 Defuse, 8 Blind Pilot, 9 Liar's Dice, 10 Tug of Worlds |
+| 4 | game: 1 Duel, 2 Sea Battle, 3 Ring Pong, 4 Safe Heist, 5 Pet Visit, 6 Sumo, 7 Defuse, 8 Blind Pilot, 9 Liar's Dice, 10 Tug of Worlds, 11 Spy Code |
 | 5 | bit 0: this player said yes |
 | 6-9 | number of the sender, another one each time, little endian |
 | 10-13 | number of the receiver, 0 before it is known |
@@ -111,6 +122,7 @@ changes a message increases `ProtocolVersion`, so that an older firmware says "A
 | Blind Pilot | 1 light; 2 what happened: event, mines gone (3 bytes), chests, hull, time | pilot: place, speed, time, every 3 steps |
 | Liar's Dice | 1 hand, count, face; 2 hand, liar | none |
 | Tug of Worlds | 1 bout, world, its number, when the next one comes; 2 bout, dash; 3 bout, I was eaten; 4 bout, host won, eaten | both: bout, time, place, speed, radius, every 2 steps |
+| Spy Code | 1, the four numbers of the own code; 2, try (from 1), its four numbers, time so far (2 bytes, tenths of a second) | none: each one checks the tries on its own device |
 | Pet Visit | 1 and the text of the pet, 2 leaves, 3 treat, 4 ball, 5 ball together | |
 
 ## Code
@@ -119,7 +131,7 @@ changes a message increases `ProtocolVersion`, so that an older firmware says "A
 - `Hal::startLink()` and companions: `main/hal/hal_link.cpp` (ESP-NOW), `simu/hal/hal_link.cpp` (sockets in a common folder).
 - `common/duo_game`: `DuoGameApp` does all that is around a game, `DuoGame` is the game. Only `this_device.h` and `feel.cpp` change
   from a device to another.
-- Rules without display or hardware: `duel_rules`, `sea_rules`, `ring_rules`, `visit_rules`, `sumo_rules`, `defuse_rules`, `pilot_rules`, `liars_rules`, `tug_rules`, and
+- Rules without display or hardware: `duel_rules`, `sea_rules`, `ring_rules`, `visit_rules`, `sumo_rules`, `defuse_rules`, `pilot_rules`, `liars_rules`, `tug_rules`, `spy_rules`, and
   `safe_rules` of Safe Cracker. Tests: `tests/duo_games_test.cpp`, `tests/pilot_rules_test.cpp`.
 - Two simulators: `tools/simu_duo.sh`; `DUO_RANDOM=NUMBER` repeats the same game; by hand, open two of them: they meet in the folder of the temporary files.
 
@@ -149,6 +161,7 @@ radio of the devices, the fps and the light are not tested by the simulator.
 | Defuse, two bombs, one each role | the manual can be read aloud, the time is right |
 | Blind Pilot, two rounds, one each role | the chart is readable; the pilot understands from sound and light that a mine is near |
 | Liar's Dice, a match | the shake rolls the dice once; the dice shown at the end are the same on both |
+| Spy Code, two games | both see the same result; the dots are understood without reading; 60 seconds for a try are enough |
 | Tug of Worlds, three matches | the planets never jump, both agree on who was eaten; at least 30 fps |
 | Walk away during a game | how far it goes; "Waiting for the other", then it goes on |
 | Pet Visit, turn a device off while the pet is away | it is at home, on its device, with its food and fun |

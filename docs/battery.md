@@ -88,3 +88,7 @@ If something is wrong with the display off, turn off Power Save and try again: t
 
 Simulator: `CHAIN_CAPTAIN_SIMU_REST=1` (on battery), `CHAIN_CAPTAIN_SIMU_SCREEN_OFF=10`, `CHAIN_CAPTAIN_SIMU_SPEED=60` (with the
 display off a minute lasts a second).
+
+Since 0.44.0, with a pet, the motion sensor stays on to count the steps: the gyroscope off, the accelerometer at 50 Hz in its saving mode.
+It keeps its current in standby and in the deep rest too, where only the panel and the codec lose theirs (read in the code, not tried on the
+device). It is read every 10 minutes. Its consumption was not measured; Settings, Battery, Count Steps turns it off.

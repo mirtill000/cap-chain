@@ -24,6 +24,7 @@ Stop also if the firmware goes over 85% of the partition or a game stays under 3
 | 11 | Sky Glider | compiled and seen in the simulator |
 | 12 | Mail Plane | compiled and seen in the simulator |
 | 13 | Deep Dive (0.41.0), from the StopWatch | compiled and seen in the simulator |
+| 14 | Black Hole (0.44.0), from the StopWatch | compiled and seen in the simulator |
 
 ## Rules of the twelve games
 
@@ -211,6 +212,30 @@ drawing is for the square display. Pictures: `docs/ui/motion/deep_dive.png`.
 - Score: a point for each metre, and the pearls. Simulated players (`tests/dive_rules_test.cpp`): 199 still, 475 without sonar, 730 with it
   every 2.5 seconds, 696 always. Medals at 300, 700 and 1200: to be seen with real players.
 - To try on the device: the tilt, whether the dark is readable outdoors, whether the walls seem to tremble, and the fps (goal 30).
+
+## 14. Black Hole
+
+Since 0.44.0, compiled and seen in the simulator; made for the StopWatch (0.49.0), `hole_rules` is the same file on both. A hole under a
+city seen from above: what fits falls in, and the hole gets larger. 90 seconds, and each clock that falls in gives 6 more. Eleven kinds of
+things, from traffic cones to towers; the small ones are pulled from one meter around. Tilt moves the hole. The players of
+`tests/hole_rules_test.cpp` make 273 (beginner), 2186 (usual) and 3678 points (good). Record `rec_hole`, medals at 400, 1500 and 3000.
+Pictures: `docs/ui/new-games/black-hole*.png`.
+
+To try: the frames of Check-up when the hole is large, and if 90 seconds are enough to reach the towers.
+
+## Ghost of the flying games
+
+Since 0.44.0, compiled and seen in the simulator: Paper Pilot, Sky Glider, Mail Plane and Final Approach remember the best flight. From
+the title NEXT goes to "Race your ghost": the same sky as that time, with that plane in it and the difference in points at the top (not in Final
+Approach, where points come only at the landing). The title itself always gives a new sky, and a better flight there takes the place of the
+ghost. The best flight is that since 0.44.0: the older records have no way to follow. Pictures: `docs/ui/new-games/ghost-*.png`.
+
+- `common/flight/ghost_track.*`: a place every 0.2 seconds, 920 at most, 10 bytes each, without hardware (`tests/ghost_track_test.cpp`).
+- `common/flight/ghost_game.*`: `GhostGame` keeps, reads and writes it, in `ghosts/NAME.txt` of the storage (10 KB at most), in its own task.
+- A game gives `beginFlight()` to its rules as seed and calls `follow()` at each step. The same seed must give the same sky: in Sky Glider
+  the wind has its own random numbers, because the rings that are missed changed those of the next ones.
+
+To try: that the plane of the best flight is easy to tell from the own one, outdoors too; the frames of Sky Glider and Final Approach in a race.
 
 ## Shared modules
 

@@ -13,7 +13,7 @@ The first menu went from 17 items to 10. Under each name there is its value, kep
 | | Display | Brightness, Night Mode, Rotation |
 | | Sound | Volume, Key Sounds |
 | | Date & Time | **Sync Now**, Automatic Sync, Time Zone, Set by hand, 24-Hour Clock |
-| | Battery | Power Save, Turn off after, Charge, Last standby |
+| | Battery | Power Save, Turn off after, Count Steps (0.44.0), Charge, Last standby |
 | Personal | Home & Buttons | Dashboard, Favorites, Shortcuts |
 | | Standby | Screensaver, Preview, Screen Off, Pocket Lock (were in Display) |
 | | Motion | Sensitivity, Inverted flight (only in Motion Test and in the games before), Motion Test |

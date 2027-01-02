@@ -76,22 +76,22 @@ only on the network you are connected to, and ask for confirmation the first tim
 
 ### Games
 
-**Motion**: tilt, turn and flick the device. Tiny Planet, Deep Dive, Gone Fishing, Moon Lander, Ski Slalom, Meteor Field, Safe Cracker, Gyro Pong, Lighthouse, Tea Time,
-Marble Maze.
+**Motion**: tilt, turn and flick the device. Tiny Planet, Deep Dive, Black Hole, Gone Fishing, Moon Lander, Ski Slalom, Meteor Field, Safe Cracker, Gyro Pong, Lighthouse, Tea Time,
+Marble Maze, with a new maze every time and a hard level.
 
-![Tiny Planet, Gone Fishing, Moon Lander, Lighthouse and Tea Time](docs/ui/readme/games-motion.png)
+![Tiny Planet, Black Hole, Moon Lander, Lighthouse and Tea Time](docs/ui/readme/games-motion.png)
 
-**Flying**: Flight School, Paper Pilot, Sky Glider, Mail Plane, Final Approach.
+**Flying**: Flight School, Paper Pilot, Sky Glider, Mail Plane, Final Approach. In the last four you can race the ghost of your best flight.
 
 ![Paper Pilot, Sky Glider, Mail Plane, Final Approach and Flight School](docs/ui/readme/games-flying.png)
 
-**Classics**: Snake, Bricks, 2048, Sequence, Reflex, Dice, and Your Turn for coin, draws, teams and turn clock. Then a **Pet** to look after, a Daily Challenge and
-Trophies.
+**Classics**: Snake, Bricks, 2048, Sequence, Reflex, Dice, and Your Turn for coin, draws, teams and turn clock. Then a **Pet** that grows with your steps,
+with things to buy for it and three small games, a Daily Challenge and Trophies.
 
 ![Snake, Bricks, 2048, Your Turn and Pet](docs/ui/readme/games-classics.png)
 
-**Two Players**: two devices with Capitano play together directly, without a network. Duel, Sea Battle, Liar's Dice, Ring Pong, Sumo and Tug of Worlds one against the
-other; Safe Heist, Defuse, Blind Pilot and Pet Visit together. The other one can also be an M5Stack StopWatch with its own Capitano.
+**Two Players**: two devices with Capitano play together directly, without a network. Duel, Sea Battle, Liar's Dice, Ring Pong, Sumo, Spy Code and Tug of Worlds
+one against the other; Safe Heist, Defuse, Blind Pilot and Pet Visit together. The other one can also be an M5Stack StopWatch with its own Capitano.
 
 ![Sea Battle, Tug of Worlds, Liar's Dice, Sumo and Blind Pilot](docs/ui/readme/games-two.png)
 

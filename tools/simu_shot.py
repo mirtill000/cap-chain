@@ -161,6 +161,8 @@ def main() -> None:
                     raise RuntimeError(f"the simulator exited after {step}")
         finally:
             simulator.close()
+            if "SIMU_SHOT_KEEP" in os.environ:
+                shutil.copytree(storage, os.environ["SIMU_SHOT_KEEP"], dirs_exist_ok=True)
 
 
 if __name__ == "__main__":

@@ -54,9 +54,9 @@ The codes are for choosing: D Daily, L Lab, T Tools, G Games, S system.
 - G5 (N) Minefield: minesweeper with the buttons.
 - G6 (N) Picture Cross: hidden pictures to uncover with numbers.
 - G7 (N) Sea Battle: battleship between two Capitanos by infrared.
-- G8 (E) Marble Maze: ever new mazes and hard levels.
-- G9 (E) Flying games: the ghost of your own best flight.
-- G10 (E) Pet: grows with your steps, has objects and small games.
+- **Done, 0.44.0.** G8 (E) Marble Maze: ever new mazes and hard levels.
+- **Done, 0.44.0.** G9 (E) Flying games: the ghost of your own best flight.
+- **Done, 0.44.0.** G10 (E) Pet: grows with your steps, has objects and small games.
 - **Done, 0.24.0.** S1 (E) Power saving: processor at rest with the display off, to last longer.
 - S2 (E) LED for notifications, with brightness and silence at night (see below).
 - **Done, 0.24.0.** S3 (E) Dashboard: more tiles, to choose and scroll.

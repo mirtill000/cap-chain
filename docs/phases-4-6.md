@@ -18,6 +18,10 @@ Status: compiled and seen in the simulator; **to be tried on the device**.
 - Shared engine in `main/apps/common/game/`: fixed 10 ms steps, pause with OK, result and record in NVS.
 - Snake: PREV turns left, NEXT right. Marble Maze: the tilt at the start of the game counts as level; each maze solved adds 12
   s. Reflex: average of five tries, the lowest time wins.
+- Marble Maze since 0.44.0: each maze is made in one of three ways (winding, branching, with rings), and start and goal change corner.
+  From the third one there can be holes, a key to take first, or darkness with a lamp around the marble. PREV/NEXT on the title, or at the end, choose
+  Normal or Hard: all of it from the first maze, and the points count twice. Rules in `marble_rules.*`, the same file as on the StopWatch;
+  `tests/marble_rules_test.cpp` checks that every maze can be solved without falling. Pictures: `docs/ui/new-games/marble-*.png`.
 - On closing, the log reports frames per second and the slowest frame, for the 30 fps test.
 
 ## Daily: Weather
